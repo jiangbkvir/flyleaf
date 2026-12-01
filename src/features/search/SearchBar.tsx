@@ -33,7 +33,6 @@ export function SearchBar({
   const showEngineName = settings.search.showEngineName === true
   const dailyQuote = useDailyQuote()
   const typedQuote = useTypewriter(dailyQuote)
-  const placeholder = typedQuote ? `/ 聚焦搜索 · ${typedQuote}` : '/ 聚焦搜索'
   const suggestions = useMemo(
     () => buildSearchSuggestions(visibleCategories, query),
     [query, visibleCategories],
@@ -253,7 +252,7 @@ export function SearchBar({
           aria-activedescendant={
             suggestionsVisible ? `search-suggestion-${highlightedIndex}` : undefined
           }
-          placeholder={placeholder}
+          placeholder={typedQuote}
           className="search-input h-full min-w-0 flex-1 bg-transparent px-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle md:text-base"
           spellCheck={false}
           autoComplete="off"
