@@ -44,7 +44,7 @@ function Home() {
       <Header onOpenSettings={() => openSettings('appearance')} />
 
       <main className={cn(showNavOnHome && 'flex min-h-0 flex-1 flex-col')}>
-        <div className={showNavOnHome ? 'my-auto flex w-full flex-col' : 'contents'}>
+        <div className={showNavOnHome ? 'flex min-h-0 w-full flex-1 flex-col' : 'contents'}>
           <section
             className={cn(
               'relative flex flex-col items-center px-4 sm:px-6',
@@ -91,7 +91,7 @@ function Home() {
             className={cn(
               'relative',
               showNavOnHome
-                ? 'pb-2'
+                ? 'flex min-h-0 flex-1 flex-col pb-2'
                 : 'border-t border-white/5 pb-8 pt-10 md:pt-14',
             )}
           >

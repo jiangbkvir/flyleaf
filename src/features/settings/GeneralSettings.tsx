@@ -32,6 +32,7 @@ import type { BackupFile, ClockDateFormat, ClockTemplate } from '@/types'
 export function GeneralSettings() {
   const {
     settings,
+    sites,
     updateClock,
     updateSearch,
     createBackup,
@@ -42,6 +43,7 @@ export function GeneralSettings() {
   const { clock } = settings
   const fileRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<BackupFile | null>(null)
+  const [replaceTarget, setReplaceTarget] = useState<BackupFile | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
 
   function onFileChange(file: File | undefined) {
@@ -259,21 +261,16 @@ export function GeneralSettings() {
             </DialogDescription>
           </DialogHeader>
           <div className="mt-5 rounded-xl bg-tile px-3 py-2.5 text-[11px] leading-relaxed text-fg-muted">
-            覆盖导入会替换当前全部设置与数据；合并导入只补充当前不存在的分类与引擎。
+            <p>覆盖导入会替换当前全部设置与数据；合并导入只补充当前不存在的分类与引擎。</p>
+            {pending && pending.sites.categories.length < sites.categories.length ? (
+              <p className="mt-2 font-medium text-amber-500">
+                当前有 {sites.categories.length} 个分类，这个备份只有{' '}
+                {pending.sites.categories.length} 个。覆盖后当前分类会消失，建议使用合并导入。
+              </p>
+            ) : null}
           </div>
           <div className="mt-5 flex flex-col gap-2">
             <Button
-              size="sm"
-              onClick={() => {
-                if (pending) importBackup(pending, 'replace')
-                setPending(null)
-                toast.success('已覆盖导入备份')
-              }}
-            >
-              覆盖导入
-            </Button>
-            <Button
-              variant="secondary"
               size="sm"
               onClick={() => {
                 if (pending) importBackup(pending, 'merge')
@@ -281,7 +278,18 @@ export function GeneralSettings() {
                 toast.success('已合并导入备份')
               }}
             >
-              合并导入
+              合并导入（推荐）
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-red-500 hover:text-red-500"
+              onClick={() => {
+                if (pending) setReplaceTarget(pending)
+                setPending(null)
+              }}
+            >
+              覆盖导入
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setPending(null)}>
               取消
@@ -289,6 +297,23 @@ export function GeneralSettings() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(replaceTarget)}
+        onOpenChange={(open) => {
+          if (!open) setReplaceTarget(null)
+        }}
+        title="覆盖导入会清空当前分类"
+        description={`当前 ${sites.categories.length} 个分类将被备份中的 ${
+          replaceTarget?.sites.categories.length ?? 0
+        } 个分类替换，此操作无法撤销。`}
+        confirmLabel="确认覆盖"
+        onConfirm={() => {
+          if (replaceTarget) importBackup(replaceTarget, 'replace')
+          setReplaceTarget(null)
+          toast.success('已覆盖导入备份')
+        }}
+      />
 
       <ConfirmDialog
         open={confirmReset}

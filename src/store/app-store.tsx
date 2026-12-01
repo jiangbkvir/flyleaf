@@ -65,6 +65,7 @@ interface AppContextValue {
   deleteCategory: (id: string) => void
   toggleCategory: (id: string) => void
   moveCategory: (id: string, toIndex: number) => void
+  restoreDefaultCategories: () => void
   addGroup: (categoryId: string, name: string) => void
   renameGroup: (groupId: string, name: string) => void
   deleteGroup: (groupId: string) => void
@@ -298,6 +299,18 @@ export function AppProvider({
       const [moved] = next.splice(index, 1)
       next.splice(Math.max(0, Math.min(toIndex, next.length)), 0, moved)
       return { ...current, categories: reindexCategories(next) }
+    })
+  }, [])
+
+  const restoreDefaultCategories = useCallback(() => {
+    setSitesState((current) => {
+      const existing = new Set(current.categories.map((category) => category.id))
+      const missing = SEED_SITES.categories.filter((category) => !existing.has(category.id))
+      if (missing.length === 0) return current
+      return {
+        ...current,
+        categories: reindexCategories([...current.categories, ...missing]),
+      }
     })
   }, [])
 
@@ -610,6 +623,7 @@ export function AppProvider({
     deleteCategory,
     toggleCategory,
     moveCategory,
+    restoreDefaultCategories,
     addGroup,
     renameGroup,
     deleteGroup,

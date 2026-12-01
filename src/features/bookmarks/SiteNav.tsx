@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LinkFormDialog } from '@/components/LinkFormDialog'
@@ -41,6 +41,13 @@ export function SiteNav({
   const [editing, setEditing] = useState<LinkItem | null>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [deleting, setDeleting] = useState<LinkItem | null>(null)
+  const tabBarRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const [scrollbar, setScrollbar] = useState({
+    visible: false,
+    top: 0,
+    height: 0,
+  })
 
   useEffect(() => {
     const available = new Set(visibleCategories.map((category) => category.id))
@@ -49,6 +56,18 @@ export function SiteNav({
       setActiveId(defaultTabId)
     }
   }, [activeId, defaultTabId, showFrequent, visibleCategories])
+
+  useEffect(() => {
+    const bar = tabBarRef.current
+    const active = bar?.querySelector<HTMLElement>('[data-active="true"]')
+    if (!bar || !active) return
+    const barRect = bar.getBoundingClientRect()
+    const activeRect = active.getBoundingClientRect()
+    bar.scrollBy({
+      left: activeRect.left - barRect.left - (bar.clientWidth - activeRect.width) / 2,
+      behavior: 'smooth',
+    })
+  }, [activeId])
 
   const isFrequent = activeId === FREQUENT_CATEGORY_ID
   const activeCategory = visibleCategories.find((category) => category.id === activeId)
@@ -59,6 +78,40 @@ export function SiteNav({
         : activeCategory?.groups.flatMap((group) => group.links) ?? [],
     [activeCategory, frequentLinks, isFrequent],
   )
+
+  const syncScrollbar = useCallback(() => {
+    const element = listRef.current
+    if (!element) return
+    const maxScroll = element.scrollHeight - element.clientHeight
+    if (maxScroll <= 1) {
+      setScrollbar({ visible: false, top: 0, height: 0 })
+      return
+    }
+    const track = Math.max(element.clientHeight - 8, 0)
+    const height = Math.min(
+      Math.max((element.clientHeight / element.scrollHeight) * track, 28),
+      track,
+    )
+    setScrollbar({
+      visible: true,
+      top: (element.scrollTop / maxScroll) * Math.max(track - height, 0),
+      height,
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!dense) return
+    syncScrollbar()
+    const frame = requestAnimationFrame(syncScrollbar)
+    const element = listRef.current
+    if (!element) return () => cancelAnimationFrame(frame)
+    const observer = new ResizeObserver(syncScrollbar)
+    observer.observe(element)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [dense, activeId, links.length, syncScrollbar])
 
   const addButton = readOnly || isFrequent ? null : (
     <div className={cn('flex shrink-0 justify-center', dense ? 'mt-1 mb-2' : 'mt-10')}>
@@ -105,7 +158,7 @@ export function SiteNav({
       id="bookmarks"
       className={cn(
         'mx-auto w-full max-w-6xl px-4 md:px-6',
-        dense ? 'flex flex-col pb-1' : 'pb-28',
+        dense ? 'flex min-h-0 flex-1 flex-col pb-1' : 'pb-28',
         className,
       )}
     >
@@ -118,11 +171,15 @@ export function SiteNav({
         )}
         style={{ animationDelay: '210ms' }}
       >
-        <div className="no-scrollbar glass-tile flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5">
+        <div
+          ref={tabBarRef}
+          className="no-scrollbar glass-tile flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5"
+        >
           {showFrequent ? (
             <button
               key={FREQUENT_CATEGORY_ID}
               type="button"
+              data-active={isFrequent}
               onClick={() => setActiveId(FREQUENT_CATEGORY_ID)}
               className={cn(
                 'relative shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow,transform] duration-300 active:scale-95 md:px-5 md:text-sm',
@@ -138,6 +195,7 @@ export function SiteNav({
             <button
               key={category.id}
               type="button"
+              data-active={activeId === category.id}
               onClick={() => setActiveId(category.id)}
               className={cn(
                 'relative shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow,transform] duration-300 active:scale-95 md:px-5 md:text-sm',
@@ -154,42 +212,62 @@ export function SiteNav({
 
       <div
         key={activeCategory?.id}
-        className={cn(
-          'animate-fade-rise',
-          dense ? 'no-scrollbar pb-1' : 'space-y-7 md:space-y-8',
-        )}
+        className={cn('animate-fade-rise', dense ? 'relative min-h-0 flex-1' : 'space-y-7 md:space-y-8')}
       >
         <div
+          ref={dense ? listRef : undefined}
+          onScroll={dense ? syncScrollbar : undefined}
           className={cn(
-            'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6',
-            dense ? 'gap-2.5 md:gap-3 [@media(min-height:900px)]:gap-3.5' : 'gap-2',
+            dense
+              ? 'no-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain pb-2 pr-2'
+              : 'contents',
           )}
         >
-          {links.map((link, linkIndex) => (
-            <LinkCard
-              key={link.id}
-              link={link}
-              dense={dense}
-              readOnly={readOnly}
-              showManage={!isFrequent}
-              className="animate-stagger-item"
-              style={{ animationDelay: `${Math.min(linkIndex * 24, 300)}ms` }}
-              onVisit={readOnly ? undefined : (item) => recordLinkVisit(item)}
-              onEdit={(item) => {
-                setEditing(item)
-                setEditOpen(true)
-              }}
-              onDelete={(item) => setDeleting(item)}
-              onHide={(item) => toggleLink(item.id)}
-            />
-          ))}
+          <div
+            className={cn(
+              'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6',
+              dense ? 'gap-2.5 md:gap-3 [@media(min-height:900px)]:gap-3.5' : 'gap-2',
+            )}
+          >
+            {links.map((link, linkIndex) => (
+              <LinkCard
+                key={link.id}
+                link={link}
+                dense={dense}
+                readOnly={readOnly}
+                showManage={!isFrequent}
+                className="animate-stagger-item"
+                style={{ animationDelay: `${Math.min(linkIndex * 24, 300)}ms` }}
+                onVisit={readOnly ? undefined : (item) => recordLinkVisit(item)}
+                onEdit={(item) => {
+                  setEditing(item)
+                  setEditOpen(true)
+                }}
+                onDelete={(item) => setDeleting(item)}
+                onHide={(item) => toggleLink(item.id)}
+              />
+            ))}
+          </div>
+          {links.length === 0 ? (
+            <div className="flex h-[52px] items-center justify-center rounded-[15px] border border-dashed border-[var(--line)] text-xs text-fg-subtle">
+              {isFrequent
+                ? '还没有常用记录，点击任意书签后会自动出现在这里'
+                : '这个分类还是空的'}
+            </div>
+          ) : null}
+          {dense ? addButton : null}
         </div>
-        {links.length === 0 ? (
-          <div className="flex h-[52px] items-center justify-center rounded-[15px] border border-dashed border-[var(--line)] text-xs text-fg-subtle">
-            {isFrequent ? '还没有常用记录，点击任意书签后会自动出现在这里' : '这个分类还是空的'}
+        {dense && scrollbar.visible ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-1 right-0 w-1.5 rounded-full bg-[color-mix(in_srgb,var(--fg)_8%,transparent)]"
+          >
+            <div
+              className="absolute inset-x-0 rounded-full bg-[color-mix(in_srgb,var(--fg)_34%,transparent)] transition-[background-color] duration-200"
+              style={{ height: scrollbar.height, transform: `translateY(${scrollbar.top}px)` }}
+            />
           </div>
         ) : null}
-        {dense ? addButton : null}
       </div>
 
       {dense ? null : addButton}

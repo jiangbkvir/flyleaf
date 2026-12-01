@@ -15,7 +15,15 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { EyeOff, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  EyeOff,
+  GripVertical,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -29,6 +37,7 @@ import { LinkFormDialog } from '@/components/LinkFormDialog'
 import { Switch } from '@/components/ui/switch'
 import { TextPromptDialog } from '@/components/TextPromptDialog'
 import { LinkIcon } from '@/features/bookmarks/LinkCard'
+import { SEED_SITES } from '@/config/seed-sites'
 import { useApp } from '@/store/app-store'
 import type { BookmarkGroup, LinkItem } from '@/types'
 import { cn, hostnameOf } from '@/lib/utils'
@@ -100,6 +109,7 @@ export function SiteSettings() {
     renameCategory,
     deleteCategory,
     toggleCategory,
+    restoreDefaultCategories,
     addLink,
     updateLink,
     deleteLink,
@@ -127,6 +137,9 @@ export function SiteSettings() {
   )
 
   const selectedCategory = sites.categories.find((category) => category.id === selectedCategoryId)
+  const missingSeedCount = SEED_SITES.categories.filter(
+    (category) => !sites.categories.some((item) => item.id === category.id),
+  ).length
 
   const selectedLinks = useMemo(
     () => selectedCategory?.groups.flatMap((group) => group.links) ?? [],
@@ -186,6 +199,19 @@ export function SiteSettings() {
           <Plus className="size-3" />
           新建分类
         </button>
+        {missingSeedCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              restoreDefaultCategories()
+              toast.success(`已补充 ${missingSeedCount} 个内置分类`)
+            }}
+            className="flex shrink-0 items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--line)] px-3 py-2 text-[11px] text-fg-subtle transition hover:border-accent/40 hover:text-fg md:w-full"
+          >
+            <RotateCcw className="size-3" />
+            恢复内置分类
+          </button>
+        ) : null}
       </div>
 
       {selectedCategory ? (
