@@ -65,11 +65,7 @@ Vite 会把 `/api` 代理到 `http://127.0.0.1:8787`。未启动 Worker 时，�
 npx wrangler d1 create flyleaf
 ```
 
-将命令输出的 `database_id` 填入 `wrangler.jsonc`，替换：
-
-```text
-REPLACE_WITH_YOUR_D1_DATABASE_ID
-```
+将命令输出的 `database_id` 填入 `wrangler.jsonc`。当前仓库已填入本项目生产环境使用的 D1 ID；如果你 fork 到自己的账号，请替换为自己的 ID。
 
 ### 2. 创建 R2
 
@@ -101,21 +97,26 @@ npm run deploy
 
 仓库已包含 `.github/workflows/deploy.yml`。推送到 `main` 或手动触发 workflow 时会：
 
-1. 安装依赖并构建前端。
-2. 执行远端 D1 迁移。
-3. 同步可选的 Turnstile Secret。
-4. 发布 Worker。
+1. 安装依赖并校验 Cloudflare 凭据。
+2. 构建前端并运行测试。
+3. 执行远端 D1 迁移。
+4. 同步可选的 Turnstile Secret。
+5. 发布 Worker。
 
 在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中配置：
 
 | Secret | 必填 | 说明 |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | 是 | 需要 Workers Scripts、D1、R2 与 Workers Routes 权限 |
+| `CLOUDFLARE_API_TOKEN` | 是 | 需要 Workers Scripts、D1 与 R2 编辑权限；使用自定义域时再加 Workers Routes |
 | `CLOUDFLARE_ACCOUNT_ID` | 是 | Cloudflare Account ID |
 | `VITE_TURNSTILE_SITE_KEY` | 否 | Turnstile 前端 Site Key，构建时写入 |
 | `TURNSTILE_SECRET` | 否 | Turnstile 服务端 Secret |
 
-首次部署前仍需手动创建 D1/R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
+API Token 可在 Cloudflare Dashboard 的 `My Profile → API Tokens → Create Token` 创建。推荐直接选择「编辑 Cloudflare Workers」模板，再额外添加当前账户的 `D1: 编辑` 权限；只有绑定自定义域或路由时才需要 `Workers Routes: 编辑`。为降低泄露风险，建议给 Token 设置有效期并定期轮换。
+
+首次部署前仍需手动创建 D1 与 R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
+
+配置完成后，每次推送到 `main` 都会自动部署；也可以在 GitHub 的 `Actions → Deploy to Cloudflare → Run workflow` 手动触发。
 
 ## Turnstile（可选）
 
@@ -215,7 +216,7 @@ public/
 
 ## 安全说明
 
-- 密码使用 PBKDF2-SHA256、随机盐与 21 万次迭代存储，不保存明文。
+- 密码使用 PBKDF2-SHA256、随机盐与 10 万次迭代存储，不保存明文；10 万次是 Cloudflare Workers WebCrypto 支持的上限。
 - Session 存在 D1，浏览器只保存 HttpOnly、SameSite=Lax 的随机 Token Cookie；HTTPS 下启用 Secure。
 - 登录与注册接口按 IP 限流。
 - 写接口校验同源 Origin。
