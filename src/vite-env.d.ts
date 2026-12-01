@@ -1,5 +1,14 @@
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  readonly VITE_STATIC_MODE?: string
+  readonly VITE_BASE_PATH?: string
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}
+
 interface TurnstileWidgetOptions {
   sitekey: string
   theme?: 'auto' | 'light' | 'dark'

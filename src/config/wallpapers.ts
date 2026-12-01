@@ -1,4 +1,5 @@
 import type { WallpaperItem } from '@/types'
+import { publicAsset } from '@/lib/runtime'
 
 const officialSeeds: Array<[string, string, string]> = [
   ['dawn-ridge', '晨雾山脊', '山川'],
@@ -27,8 +28,8 @@ export const OFFICIAL_WALLPAPERS: WallpaperItem[] = officialSeeds.map(
     title,
     tag,
     subtitle: `扉页官方 · ${String(index + 1).padStart(2, '0')}`,
-    url: `/wallpapers/official/${id}.svg`,
-    poster: `/wallpapers/official/${id}.svg`,
+    url: publicAsset(`/wallpapers/official/${id}.svg`),
+    poster: publicAsset(`/wallpapers/official/${id}.svg`),
   }),
 )
 
@@ -75,14 +76,14 @@ const dynamicSeeds = [
   ...mintabSeeds.map(([id, posterExtension]) => ({
     key: `dynamic:${id}`,
     id,
-    url: `/wallpapers/dynamic/video/${id}.mp4`,
-    poster: `/wallpapers/dynamic/poster/${id}.${posterExtension}`,
+    url: publicAsset(`/wallpapers/dynamic/video/${id}.mp4`),
+    poster: publicAsset(`/wallpapers/dynamic/poster/${id}.${posterExtension}`),
   })),
   ...ijijianSeeds.map(([id]) => ({
     key: `dynamic:ijijian:${id}`,
     id: `ijijian:${id}`,
-    url: `/wallpapers/dynamic/video/${id}.mp4`,
-    poster: `/wallpapers/dynamic/poster/${id}.webp`,
+    url: publicAsset(`/wallpapers/dynamic/video/${id}.mp4`),
+    poster: publicAsset(`/wallpapers/dynamic/poster/${id}.webp`),
   })),
 ]
 

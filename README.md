@@ -2,6 +2,11 @@
 
 一个以个人为中心的信息枢纽：大搜索框、每日时间与农历、常用网址、壁纸与主题设置，组成每天打开浏览器的第一页。
 
+## 在线地址
+
+- **GitHub Pages（纯静态、无需登录）**：https://jiangbkvir.github.io/flyleaf/
+- **Cloudflare（含同步与公开主页）**：https://flyleaf.jiangbkvir.workers.dev/
+
 扉页默认是**纯本地模式**。不注册、不登录也能完整使用搜索、书签、壁纸、主题、导入导出等全部本机功能。登录仅用于两件事：
 
 - 多设备同步设置、搜索引擎、分类与网址。
@@ -117,6 +122,23 @@ API Token 可在 Cloudflare Dashboard 的 `My Profile → API Tokens → Create 
 首次部署前仍需手动创建 D1 与 R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
 
 配置完成后，每次推送到 `main` 都会自动部署；也可以在 GitHub 的 `Actions → Deploy to Cloudflare → Run workflow` 手动触发。
+
+## GitHub Pages 静态版
+
+仓库同时包含 `.github/workflows/pages.yml`，会把同一套界面构建为纯静态站点并发布到 GitHub Pages：
+
+```text
+https://jiangbkvir.github.io/flyleaf/
+```
+
+静态版使用 `VITE_STATIC_MODE=true` 构建，特点：
+
+- 不需要后端、注册或登录，打开即可使用。
+- 设置、搜索引擎与网址只保存在当前浏览器的 `localStorage`。
+- 隐藏登录、云端同步和公开主页入口，不发起 `/api` 请求。
+- 壁纸、必应快照等资源自动适配仓库子路径。
+
+在 GitHub 仓库的 `Settings → Pages` 中把 Source 设置为 `GitHub Actions` 后，推送到 `main` 会自动发布；也可以在 `Actions → Deploy static site to GitHub Pages` 手动触发。
 
 ## Turnstile（可选）
 

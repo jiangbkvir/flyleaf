@@ -4,6 +4,7 @@ import { SITE } from '@/config/site'
 import { useApp } from '@/store/app-store'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
+import { STATIC_MODE } from '@/lib/runtime'
 
 export function Header({
   onOpenSettings,
@@ -73,7 +74,7 @@ export function Header({
           </a>
         ) : (
           <>
-            <AccountButton />
+            {STATIC_MODE ? null : <AccountButton />}
             <button
               type="button"
               onClick={onOpenSettings}

@@ -1,5 +1,6 @@
 import { readBingCache, writeBingCache } from './storage'
 import { bingWallpapersSchema } from './schema'
+import { publicAsset } from './runtime'
 import type { BingWallpaper } from '@/types'
 
 const SOURCE = 'https://bing.biturl.top/?resolution=1920&format=json&mkt=zh-CN&index='
@@ -44,7 +45,7 @@ async function fetchRemote(): Promise<BingWallpaper[]> {
 }
 
 async function fetchSnapshot(): Promise<BingWallpaper[]> {
-  const response = await fetch('/data/bing-wallpapers.json', { cache: 'no-cache' })
+  const response = await fetch(publicAsset('/data/bing-wallpapers.json'), { cache: 'no-cache' })
   if (!response.ok) return []
   const parsed = bingWallpapersSchema.safeParse(await response.json())
   return parsed.success ? parsed.data : []

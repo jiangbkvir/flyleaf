@@ -2,7 +2,7 @@ import { bingWallpapersSchema, enginesSchema, settingsSchema, siteDataSchema } f
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
-import { DYNAMIC_WALLPAPERS } from '@/config/wallpapers'
+import { findWallpaperItem } from '@/config/wallpapers'
 import { reindexSiteData } from '@/lib/site-data'
 import type {
   BingWallpaper,
@@ -24,8 +24,8 @@ function canUseStorage() {
 }
 
 function localizeWallpaper<T extends WallpaperState>(wallpaper: T): T {
-  if (wallpaper.kind !== 'dynamic') return wallpaper
-  const local = DYNAMIC_WALLPAPERS.find((item) => item.id === wallpaper.id)
+  if (wallpaper.kind !== 'official' && wallpaper.kind !== 'dynamic') return wallpaper
+  const local = findWallpaperItem(wallpaper.kind, wallpaper.id)
   if (!local) return wallpaper
   return { ...wallpaper, url: local.url, poster: local.poster }
 }

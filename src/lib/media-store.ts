@@ -1,5 +1,6 @@
 import { createStore, del, get, keys, set } from 'idb-keyval'
 import type { WallpaperState } from '@/types'
+import { STATIC_MODE } from '@/lib/runtime'
 
 const store = createStore('flyleaf-media', 'files')
 
@@ -40,7 +41,7 @@ export async function resolveWallpaperUrl(wallpaper: WallpaperState): Promise<st
   const record = await getMedia(customId)
   if (!record) {
     if (wallpaper.url && !wallpaper.url.startsWith('blob:')) return wallpaper.url
-    return `/api/media/${encodeURIComponent(customId)}`
+    return STATIC_MODE ? null : `/api/media/${encodeURIComponent(customId)}`
   }
   const url = URL.createObjectURL(record.blob)
   objectUrls.set(customId, url)

@@ -13,6 +13,7 @@ import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
 import { getMedia } from '@/lib/media-store'
+import { STATIC_MODE } from '@/lib/runtime'
 import {
   ApiError,
   getMyProfile,
@@ -113,7 +114,7 @@ function payloadOf(settings: ProfilePayload['settings'], sites: ProfilePayload['
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { settings, sites, engines, replaceAllData } = useApp()
-  const [status, setStatus] = useState<AccountStatus>('loading')
+  const [status, setStatus] = useState<AccountStatus>(STATIC_MODE ? 'anon' : 'loading')
   const [user, setUser] = useState<CloudUser | null>(null)
   const [meta, setMeta] = useState<ProfileMeta | null>(null)
   const [syncState, setSyncState] = useState<SyncState>('idle')
@@ -144,6 +145,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const performSync = useCallback(async (force = false) => {
+    if (STATIC_MODE) return
     const currentUser = userRef.current
     if (!currentUser) return
     if (!readyRef.current && !force) return
@@ -234,6 +236,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
+    if (STATIC_MODE) {
+      setStatus('anon')
+      return
+    }
     let cancelled = false
     async function bootstrap() {
       try {

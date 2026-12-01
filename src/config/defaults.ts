@@ -1,16 +1,17 @@
 import type { Settings } from '@/types'
+import { publicAsset } from '@/lib/runtime'
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
   clock: {
     showTime: true,
     showDate: true,
-    showSeconds: true,
+    showSeconds: false,
     showWeekday: true,
     hour12: false,
     dateFormat: 'monthDay',
     showLunar: true,
-    template: 'card',
+    template: 'plain',
   },
   search: {
     openInNewTab: true,
@@ -21,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
     showNavOnHome: true,
   },
   appearance: {
-    scheme: 'auto',
+    scheme: 'dark',
     accent: '#5db31f',
     effect: 'soft',
     overlayOpacity: 30,
@@ -29,9 +30,10 @@ export const DEFAULT_SETTINGS: Settings = {
     fit: 'cover',
     wallpaper: {
       kind: 'official',
-      id: 'official:dawn-ridge',
-      url: '/wallpapers/official/dawn-ridge.svg',
-      title: '晨雾山脊',
+      id: 'dusk-mesh',
+      url: publicAsset('/wallpapers/official/dusk-mesh.svg'),
+      poster: publicAsset('/wallpapers/official/dusk-mesh.svg'),
+      title: '暮色网格',
     },
     favorites: [],
   },

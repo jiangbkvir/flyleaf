@@ -5,9 +5,12 @@ import App from './App'
 import { AppProvider } from '@/store/app-store'
 import { AccountProvider } from '@/store/account-store'
 import { PublicPage } from '@/features/public/PublicPage'
+import { STATIC_MODE } from '@/lib/runtime'
 
 function Root() {
-  const publicMatch = window.location.pathname.match(/^\/u\/([a-z0-9-]+)\/?$/i)
+  const publicMatch = STATIC_MODE
+    ? null
+    : window.location.pathname.match(/^\/u\/([a-z0-9-]+)\/?$/i)
 
   if (publicMatch) {
     return <PublicPage slug={publicMatch[1].toLowerCase()} />

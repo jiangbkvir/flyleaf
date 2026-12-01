@@ -13,6 +13,7 @@ import { PendingDialog } from '@/features/account/PendingDialog'
 import { useApp } from '@/store/app-store'
 import { SITE } from '@/config/site'
 import { cn } from '@/lib/utils'
+import { STATIC_MODE } from '@/lib/runtime'
 
 function Home() {
   const { settings } = useApp()
@@ -113,8 +114,12 @@ function Home() {
         onOpenWallpaper={() => setWallpaperOpen(true)}
       />
       <WallpaperDialog open={wallpaperOpen} onOpenChange={setWallpaperOpen} />
-      <AccountDialog />
-      <PendingDialog />
+      {STATIC_MODE ? null : (
+        <>
+          <AccountDialog />
+          <PendingDialog />
+        </>
+      )}
       <Toaster
         position="top-center"
         offset={18}
