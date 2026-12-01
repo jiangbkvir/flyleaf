@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Home, Loader2 } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { BackgroundLayer } from '@/features/wallpaper/BackgroundLayer'
@@ -34,7 +35,7 @@ function PublicHome({ data }: { data: PublicProfile }) {
       />
 
       <main className={cn(showNavOnHome && 'flex min-h-0 flex-1 flex-col')}>
-        <div className={showNavOnHome ? 'my-auto flex w-full flex-col' : 'contents'}>
+        <div className={showNavOnHome ? 'flex min-h-0 w-full flex-1 flex-col' : 'contents'}>
           <section
             className={cn(
               'relative flex flex-col items-center px-4 sm:px-6',
@@ -80,7 +81,9 @@ function PublicHome({ data }: { data: PublicProfile }) {
           <div
             className={cn(
               'relative',
-              showNavOnHome ? 'pb-2' : 'border-t border-white/5 pb-8 pt-10 md:pt-14',
+              showNavOnHome
+                ? 'flex min-h-0 flex-1 flex-col pb-2'
+                : 'border-t border-white/5 pb-8 pt-10 md:pt-14',
             )}
           >
             <SiteNav dense={showNavOnHome} readOnly />
@@ -94,11 +97,14 @@ function PublicHome({ data }: { data: PublicProfile }) {
         </footer>
       )}
 
-      <Toaster
-        position="top-center"
-        offset={18}
-        toastOptions={{ classNames: { toast: 'sonner-toast' } }}
-      />
+      {createPortal(
+        <Toaster
+          position="top-center"
+          offset={18}
+          toastOptions={{ classNames: { toast: 'sonner-toast' } }}
+        />,
+        document.body,
+      )}
     </div>
   )
 }

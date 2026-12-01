@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { BackgroundLayer } from '@/features/wallpaper/BackgroundLayer'
@@ -120,15 +121,18 @@ function Home() {
           <PendingDialog />
         </>
       )}
-      <Toaster
-        position="top-center"
-        offset={18}
-        toastOptions={{
-          classNames: {
-            toast: 'sonner-toast',
-          },
-        }}
-      />
+      {createPortal(
+        <Toaster
+          position="top-center"
+          offset={18}
+          toastOptions={{
+            classNames: {
+              toast: 'sonner-toast',
+            },
+          }}
+        />,
+        document.body,
+      )}
     </div>
   )
 }
