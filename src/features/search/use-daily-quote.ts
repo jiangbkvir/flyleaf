@@ -1,41 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const QUOTE_API = 'https://60s.jiangbkvir.workers.dev/v2/hitokoto?encoding=text'
-const CACHE_KEY = 'flyleaf:daily-quote'
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000
 
-interface QuoteCache {
-  text: string
-  expiresAt: number
-}
+const TYPE_SPEED_MS = 70
+const DELETE_SPEED_MS = 30
+const HOLD_AFTER_TYPING_MS = 2200
+const HOLD_BEFORE_TYPING_MS = 700
 
-function readCache(): QuoteCache | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY)
-    if (!raw) return null
-    const cached = JSON.parse(raw) as QuoteCache
-    if (typeof cached?.text !== 'string' || typeof cached?.expiresAt !== 'number') return null
-    return cached
-  } catch {
-    return null
-  }
+function wait(ms: number): { promise: Promise<void>; clear: () => void } {
+  let timer = 0
+  const promise = new Promise<void>((resolve) => {
+    timer = window.setTimeout(resolve, ms)
+  })
+  return { promise, clear: () => window.clearTimeout(timer) }
 }
 
 export function useDailyQuote(): string | null {
-  const [quote, setQuote] = useState<string | null>(() => {
-    const cached = readCache()
-    if (cached && cached.expiresAt > Date.now()) return cached.text
-    return null
-  })
+  const [quote, setQuote] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    const cached = readCache()
-    if (cached && cached.expiresAt > Date.now()) {
-      setQuote(cached.text)
-      return
-    }
-
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 8000)
 
@@ -44,14 +28,6 @@ export function useDailyQuote(): string | null {
         if (!response.ok) return
         const text = (await response.text()).trim()
         if (!text || cancelled) return
-        try {
-          localStorage.setItem(
-            CACHE_KEY,
-            JSON.stringify({ text, expiresAt: Date.now() + CACHE_TTL_MS }),
-          )
-        } catch {
-          // 忽略存储失败，只影响占位符缓存
-        }
         setQuote(text)
       })
       .catch(() => {
@@ -66,4 +42,53 @@ export function useDailyQuote(): string | null {
   }, [])
 
   return quote
+}
+
+export function useTypewriter(text: string | null): string {
+  const [typed, setTyped] = useState('')
+  const textRef = useRef(text)
+  textRef.current = text
+
+  useEffect(() => {
+    let cancelled = false
+    const pending: Array<() => void> = []
+
+    async function sleep(ms: number) {
+      const { promise, clear } = wait(ms)
+      pending.push(clear)
+      await promise
+    }
+
+    async function run() {
+      while (!cancelled) {
+        const current = textRef.current ?? ''
+        if (!current) {
+          setTyped('')
+          await sleep(HOLD_BEFORE_TYPING_MS)
+          continue
+        }
+
+        for (let i = 0; i <= current.length; i += 1) {
+          if (cancelled) return
+          setTyped(current.slice(0, i))
+          await sleep(i === current.length ? HOLD_AFTER_TYPING_MS : TYPE_SPEED_MS)
+        }
+
+        for (let i = current.length - 1; i >= 0; i -= 1) {
+          if (cancelled) return
+          setTyped(current.slice(0, i))
+          await sleep(DELETE_SPEED_MS)
+        }
+      }
+    }
+
+    void run()
+
+    return () => {
+      cancelled = true
+      pending.forEach((clear) => clear())
+    }
+  }, [])
+
+  return typed
 }

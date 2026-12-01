@@ -9,7 +9,7 @@ import { buildSearchSuggestions, type SearchSuggestion } from '@/lib/search-sugg
 import { cn, parseDirectUrl } from '@/lib/utils'
 import { toast } from 'sonner'
 import { LinkIcon } from '@/features/bookmarks/LinkCard'
-import { useDailyQuote } from './use-daily-quote'
+import { useDailyQuote, useTypewriter } from './use-daily-quote'
 import { EngineIcon } from './EngineIcon'
 import { EnginePanel } from './EnginePanel'
 
@@ -32,9 +32,8 @@ export function SearchBar({
   const isMobile = useIsMobile()
   const showEngineName = settings.search.showEngineName === true
   const dailyQuote = useDailyQuote()
-  const placeholder = dailyQuote
-    ? `${dailyQuote} · Enter 搜索`
-    : '/ 聚焦搜索 · Enter 搜索'
+  const typedQuote = useTypewriter(dailyQuote)
+  const placeholder = typedQuote ? `/ 聚焦搜索 · ${typedQuote}` : '/ 聚焦搜索'
   const suggestions = useMemo(
     () => buildSearchSuggestions(visibleCategories, query),
     [query, visibleCategories],
