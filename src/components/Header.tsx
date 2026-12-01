@@ -40,7 +40,7 @@ export function Header({
   return (
     <header
       className={cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-4 md:px-7 md:py-5',
+        'pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-4 md:px-7 md:py-5',
         className,
       )}
     >
