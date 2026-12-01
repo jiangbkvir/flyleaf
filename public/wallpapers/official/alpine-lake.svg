@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>高山湖泊</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#D9EEF1"/><stop offset=".45" stop-color="#9FC6D3"/><stop offset=".62" stop-color="#6B95A6"/><stop offset="1" stop-color="#244A5C"/>
+  </linearGradient>
+  <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#6E9EAB"/><stop offset=".4" stop-color="#37677A"/><stop offset="1" stop-color="#12303D"/>
+  </linearGradient>
+  <linearGradient id="snow" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#F5FBFC"/><stop offset="1" stop-color="#B8D7DF"/>
+  </linearGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1480" cy="225" r="62" fill="#F4FAF7" opacity=".8"/>
+  <path d="M0 600 230 430 390 535 590 300 790 505 990 360 1210 540 1430 335 1640 500 1810 405 1920 480V690H0Z" fill="#496D7E"/>
+  <path d="M540 345 590 300 655 370 615 365 590 385 570 355 550 380Z" fill="url(#snow)"/>
+  <path d="M1380 380 1430 335 1500 408 1455 393 1430 420 1408 390 1384 420Z" fill="url(#snow)"/>
+  <path d="M0 665 260 585 510 660 750 570 1010 670 1260 580 1510 665 1750 590 1920 650V760H0Z" fill="#2D5160"/>
+  <path d="M0 708H1920V1080H0Z" fill="url(#lake)"/>
+  <path d="M590 710 790 930 990 710Z" fill="#315A69" opacity=".35" filter="url(#blur)"/>
+  <path d="M1380 710 1480 850 1580 710Z" fill="#315A69" opacity=".25" filter="url(#blur)"/>
+  <g stroke="#D7EBEE" stroke-linecap="round" opacity=".24">
+    <path d="M210 800h420M720 850h360M1210 810h500M300 930h600M1080 960h460" stroke-width="2"/>
+    <path d="M470 875h250M1480 900h300" stroke-width="1.2"/>
+  </g>
+  <path d="M0 1025 230 960 450 1010 690 945 920 1020 1180 955 1450 1020 1700 950 1920 1000V1080H0Z" fill="#0A1D25"/>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>

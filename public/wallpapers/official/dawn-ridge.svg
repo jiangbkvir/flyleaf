@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>晨雾山脊</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#F8D3B2"/><stop offset=".38" stop-color="#EFA985"/><stop offset=".7" stop-color="#8A7289"/><stop offset="1" stop-color="#334357"/>
+  </linearGradient>
+  <radialGradient id="sun" cx="0" cy="0" r="1" gradientTransform="translate(1190 470) rotate(90) scale(330)" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFF4D8"/><stop offset=".45" stop-color="#FFD9A3" stop-opacity=".82"/><stop offset="1" stop-color="#FFC58E" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="mist"><feGaussianBlur stdDeviation="28"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1190" cy="470" r="330" fill="url(#sun)"/>
+  <circle cx="1190" cy="470" r="74" fill="#FFF1D4" opacity=".95"/>
+  <path d="M0 555C130 500 255 520 380 470 520 414 650 520 800 472 950 424 1070 500 1220 452 1370 404 1500 500 1640 462 1760 428 1850 452 1920 432V1080H0Z" fill="#596579" opacity=".55"/>
+  <path d="M0 668C155 610 300 678 452 622 610 564 740 658 892 610 1044 562 1180 650 1340 602 1500 554 1620 650 1780 612 1862 592 1902 600 1920 596V1080H0Z" fill="#33465A" opacity=".82"/>
+  <ellipse cx="720" cy="665" rx="820" ry="72" fill="#EBD7CB" opacity=".3" filter="url(#mist)"/>
+  <path d="M0 782C188 712 362 792 542 732 722 672 882 782 1062 736 1242 690 1402 790 1582 742 1722 704 1832 744 1920 718V1080H0Z" fill="#1D2D38"/>
+  <ellipse cx="1230" cy="760" rx="950" ry="92" fill="#D9CCC6" opacity=".2" filter="url(#mist)"/>
+  <path d="M0 912C220 852 422 922 642 872 862 822 1042 902 1262 862 1482 822 1682 892 1920 846V1080H0Z" fill="#101D25"/>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>

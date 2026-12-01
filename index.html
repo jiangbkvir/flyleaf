@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta
+      name="description"
+      content="扉页 Flyleaf —— 你的个人导航首页，一个搜索、书签、壁纸与每日信息起点。"
+    />
+    <title>扉页 Flyleaf · 你的一天，从这里翻开</title>
+    <script>
+      try {
+        const saved = JSON.parse(localStorage.getItem('flyleaf.v1.settings') || 'null')
+        const appearance = saved && saved.appearance
+        let scheme = appearance && appearance.scheme
+        if (!scheme || scheme === 'auto') {
+          scheme =
+            appearance && appearance.wallpaper && appearance.wallpaper.kind !== 'color'
+              ? 'dark'
+              : 'light'
+        }
+        document.documentElement.dataset.scheme = scheme
+        if (appearance && appearance.accent) {
+          document.documentElement.style.setProperty('--accent', appearance.accent)
+        }
+      } catch {
+        document.documentElement.dataset.scheme = 'dark'
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>潮汐线</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#EAF1EF"/><stop offset=".55" stop-color="#C3D8D7"/><stop offset="1" stop-color="#7FA6A8"/>
+  </linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#8FB3B4"/><stop offset=".45" stop-color="#5F8A8E"/><stop offset="1" stop-color="#274E56"/>
+  </linearGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1320" cy="350" r="200" fill="#FFF8E6" opacity=".35" filter="url(#soft)"/>
+  <circle cx="1320" cy="350" r="76" fill="#FFF7E0" opacity=".82"/>
+  <path d="M0 600H1920V1080H0Z" fill="url(#sea)"/>
+  <path d="M0 600H1920" stroke="#F5F7EB" stroke-width="2" opacity=".35"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M0 665C260 625 460 700 700 665 960 626 1180 695 1420 660 1610 632 1780 660 1920 648" stroke="#EAF4F1" stroke-width="10" opacity=".18"/>
+    <path d="M0 735C290 690 500 770 780 728 1010 694 1240 760 1480 730 1670 706 1810 730 1920 718" stroke="#D9EBEA" stroke-width="6" opacity=".2"/>
+    <path d="M0 815C300 780 560 845 820 815 1080 785 1300 840 1520 820 1710 803 1830 815 1920 805" stroke="#C5DFDF" stroke-width="4" opacity=".18"/>
+    <path d="M0 895C330 860 590 920 880 895 1140 872 1360 918 1590 900 1740 888 1850 895 1920 888" stroke="#B7D6D7" stroke-width="3" opacity=".16"/>
+    <path d="M0 975C380 940 640 1000 940 972 1220 946 1450 995 1700 980 1800 974 1870 978 1920 974" stroke="#A9CDCF" stroke-width="2" opacity=".14"/>
+  </g>
+  <g fill="#FFF6DD" opacity=".4">
+    <rect x="1240" y="640" width="180" height="4" rx="2"/><rect x="1290" y="700" width="100" height="3" rx="1.5"/><rect x="1210" y="760" width="240" height="3" rx="1.5"/>
+  </g>
+  <path d="M0 980C250 940 480 1000 760 975 1040 950 1290 1000 1560 985 1720 977 1840 982 1920 978V1080H0Z" fill="#17383F" opacity=".48"/>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>

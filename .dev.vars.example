@@ -1,0 +1,2 @@
+# 可选：Cloudflare Turnstile Secret。未配置时后端跳过人机验证。
+TURNSTILE_SECRET=

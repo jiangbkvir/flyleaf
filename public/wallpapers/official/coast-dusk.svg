@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>海岸暮色</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#F8B46D"/><stop offset=".34" stop-color="#EE7D63"/><stop offset=".64" stop-color="#9A5B76"/><stop offset="1" stop-color="#322C49"/>
+  </linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#D58B71"/><stop offset=".45" stop-color="#6D5968"/><stop offset="1" stop-color="#1E2B3D"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(1310 520) rotate(90) scale(350 640)" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFE1AE" stop-opacity=".88"/><stop offset="1" stop-color="#FFB07A" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1310" cy="520" r="350" fill="url(#glow)"/>
+  <circle cx="1310" cy="520" r="86" fill="#FFEAC2" opacity=".96"/>
+  <g fill="#F7C5A3" opacity=".18" filter="url(#soft)">
+    <ellipse cx="480" cy="270" rx="330" ry="54"/><ellipse cx="1100" cy="345" rx="410" ry="42"/><ellipse cx="1660" cy="235" rx="290" ry="60"/>
+  </g>
+  <path d="M0 620H1920V1080H0Z" fill="url(#sea)"/>
+  <g stroke="#FFDDA9" stroke-linecap="round" opacity=".5">
+    <path d="M1180 655h260M1130 690h350M1210 730h230M1160 775h310M1230 825h190M1190 880h260M1250 940h170" stroke-width="5"/>
+    <path d="M1100 665h120M1490 710h150M1110 810h120M1430 875h130" stroke-width="2" opacity=".7"/>
+  </g>
+  <path d="M0 620 90 590 160 560 245 585 310 625 390 650 430 700 380 760 300 785 260 860 170 910 80 890 0 930Z" fill="#1A2230"/>
+  <path d="M1920 650 1830 610 1770 565 1700 590 1635 620 1580 680 1600 745 1680 790 1740 870 1830 900 1920 950Z" fill="#121A27"/>
+  <g fill="#0E1725">
+    <path d="M0 940 360 900 720 940 1080 905 1440 945 1800 905 1920 930V1080H0Z" opacity=".75"/>
+  </g>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>

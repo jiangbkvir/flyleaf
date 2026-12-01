@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>青柠薄雾</title>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#D9EE9A"/><stop offset=".45" stop-color="#A9D45C"/><stop offset="1" stop-color="#5E9E35"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(1200 360) rotate(90) scale(520)" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFFFD7" stop-opacity=".7"/><stop offset="1" stop-color="#FFFFD7" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="bokeh" cx="0" cy="0" r="1" gradientTransform="translate(0 0) rotate(90) scale(1)" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#F8FFE3" stop-opacity=".8"/><stop offset="1" stop-color="#F8FFE3" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#bg)"/>
+  <circle cx="1200" cy="360" r="520" fill="url(#glow)" filter="url(#blur)"/>
+  <g opacity=".55">
+    <circle cx="380" cy="300" r="190" fill="#F4FFD9" filter="url(#blur)"/>
+    <circle cx="1600" cy="760" r="260" fill="#2E6B2C" opacity=".35" filter="url(#blur)"/>
+    <circle cx="860" cy="900" r="230" fill="#E7FFAF" opacity=".5" filter="url(#blur)"/>
+  </g>
+  <g fill="#F9FFE8" opacity=".45">
+    <circle cx="620" cy="260" r="34"/><circle cx="700" cy="340" r="18"/><circle cx="1510" cy="300" r="46"/><circle cx="1370" cy="200" r="22"/>
+    <circle cx="340" cy="700" r="28"/><circle cx="1660" cy="580" r="16"/><circle cx="1100" cy="820" r="38"/><circle cx="930" cy="700" r="14"/>
+  </g>
+  <g fill="none" stroke="#F5FFDE" stroke-linecap="round" opacity=".3">
+    <path d="M120 940C360 820 520 860 720 760 940 650 1140 690 1360 590 1540 510 1720 540 1840 480" stroke-width="3"/>
+    <path d="M220 1010C480 900 660 940 880 850 1090 764 1290 800 1500 720" stroke-width="2"/>
+  </g>
+  <path d="M0 1000C320 940 580 1000 860 970 1140 940 1410 990 1680 970 1780 962 1860 966 1920 962V1080H0Z" fill="#407A2D" opacity=".32"/>
+  <g fill="#2F6426" opacity=".22">
+    <ellipse cx="330" cy="990" rx="260" ry="60"/><ellipse cx="1540" cy="1000" rx="300" ry="54"/>
+  </g>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>

@@ -1,0 +1,203 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { LinkFormDialog } from '@/components/LinkFormDialog'
+import { useApp } from '@/store/app-store'
+import type { LinkItem } from '@/types'
+import { cn } from '@/lib/utils'
+import { LinkCard } from './LinkCard'
+
+export function SiteNav({
+  className,
+  dense = false,
+  readOnly = false,
+}: {
+  className?: string
+  dense?: boolean
+  readOnly?: boolean
+}) {
+  const { visibleCategories, sites, updateLink, deleteLink, toggleLink, moveLink, addLink } =
+    useApp()
+  const [activeId, setActiveId] = useState<string>('')
+  const [editing, setEditing] = useState<LinkItem | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleting, setDeleting] = useState<LinkItem | null>(null)
+
+  useEffect(() => {
+    if (!visibleCategories.some((category) => category.id === activeId)) {
+      setActiveId(visibleCategories[0]?.id ?? '')
+    }
+  }, [activeId, visibleCategories])
+
+  const activeCategory = visibleCategories.find((category) => category.id === activeId)
+  const links = useMemo(
+    () => activeCategory?.groups.flatMap((group) => group.links) ?? [],
+    [activeCategory],
+  )
+
+  const addButton = readOnly ? null : (
+    <div className={cn('flex shrink-0 justify-center', dense ? 'mt-1 mb-2' : 'mt-10')}>
+      <button
+        type="button"
+        onClick={() => {
+          setEditing(null)
+          setEditOpen(true)
+        }}
+        className="group flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-fg-subtle transition-colors duration-200 hover:bg-tile hover:text-fg"
+      >
+        <Plus className="size-3.5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+        快捷添加网址
+      </button>
+    </div>
+  )
+
+  if (visibleCategories.length === 0) {
+    return (
+      <section
+        id="bookmarks"
+        className={cn(
+          'mx-auto w-full max-w-6xl px-5',
+          dense ? 'pb-2' : 'pb-24',
+          className,
+        )}
+      >
+        <div className="glass-panel rounded-3xl px-6 py-12 text-center">
+          <p className="text-sm text-fg-muted">
+            {readOnly ? '这个主页还没有公开的网址' : '还没有可展示的网址'}
+          </p>
+          <p className="mt-1 text-xs text-fg-subtle">
+            {readOnly
+              ? '主人添加并公开网址后，会显示在这里。'
+              : '打开右上角设置，在「网址管理」中添加你的常用站点。'}
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section
+      id="bookmarks"
+      className={cn(
+        'mx-auto w-full max-w-6xl px-4 md:px-6',
+        dense ? 'flex flex-col pb-1' : 'pb-28',
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          'animate-enter flex justify-center',
+          dense
+            ? 'mb-4 shrink-0 md:mb-5 [@media(min-height:900px)]:mb-6'
+            : 'mb-7 md:mb-9',
+        )}
+        style={{ animationDelay: '210ms' }}
+      >
+        <div className="no-scrollbar glass-tile flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5">
+          {visibleCategories.map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              onClick={() => setActiveId(category.id)}
+              className={cn(
+                'relative shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow,transform] duration-300 active:scale-95 md:px-5 md:text-sm',
+                activeId === category.id
+                  ? 'accent-solid accent-glow'
+                  : 'text-fg-muted hover:bg-tile hover:text-fg',
+              )}
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        key={activeCategory?.id}
+        className={cn(
+          'animate-fade-rise',
+          dense ? 'no-scrollbar pb-1' : 'space-y-7 md:space-y-8',
+        )}
+      >
+        <div
+          className={cn(
+            'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6',
+            dense ? 'gap-2.5 md:gap-3 [@media(min-height:900px)]:gap-3.5' : 'gap-2',
+          )}
+        >
+          {links.map((link, linkIndex) => (
+            <LinkCard
+              key={link.id}
+              link={link}
+              dense={dense}
+              readOnly={readOnly}
+              className="animate-stagger-item"
+              style={{ animationDelay: `${Math.min(linkIndex * 24, 300)}ms` }}
+              onEdit={(item) => {
+                setEditing(item)
+                setEditOpen(true)
+              }}
+              onDelete={(item) => setDeleting(item)}
+              onHide={(item) => toggleLink(item.id)}
+            />
+          ))}
+        </div>
+        {links.length === 0 ? (
+          <div className="flex h-[52px] items-center justify-center rounded-[15px] border border-dashed border-[var(--line)] text-xs text-fg-subtle">
+            这个分类还是空的
+          </div>
+        ) : null}
+        {dense ? addButton : null}
+      </div>
+
+      {dense ? null : addButton}
+
+      {readOnly ? null : (
+      <>
+      <LinkFormDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        initial={editing ?? undefined}
+        mode={editing ? 'edit' : 'add'}
+        defaultGroupId={
+          editing
+            ? sites.categories
+                .flatMap((category) => category.groups)
+                .find((group) => group.links.some((link) => link.id === editing.id))?.id
+            : activeCategory?.groups[0]?.id
+        }
+        onSubmit={(data, groupId) => {
+          if (editing) {
+            updateLink(editing.id, data)
+            const currentGroup = sites.categories
+              .flatMap((category) => category.groups)
+              .find((group) => group.links.some((link) => link.id === editing.id))
+            if (currentGroup && currentGroup.id !== groupId) {
+              const target = sites.categories
+                .flatMap((category) => category.groups)
+                .find((group) => group.id === groupId)
+              moveLink(editing.id, groupId, target?.links.length ?? 0)
+            }
+          } else if (groupId) {
+            addLink(groupId, data)
+          }
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+        title={`删除「${deleting?.title ?? ''}」？`}
+        description="删除后无法恢复，可在导入的备份中找回。"
+        onConfirm={() => {
+          if (deleting) deleteLink(deleting.id)
+          setDeleting(null)
+        }}
+      />
+      </>
+      )}
+    </section>
+  )
+}

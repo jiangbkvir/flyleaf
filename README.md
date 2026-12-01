@@ -1,0 +1,236 @@
+# 扉页 Flyleaf
+
+一个以个人为中心的信息枢纽：大搜索框、每日时间与农历、常用网址、壁纸与主题设置，组成每天打开浏览器的第一页。
+
+扉页默认是**纯本地模式**。不注册、不登录也能完整使用搜索、书签、壁纸、主题、导入导出等全部本机功能。登录仅用于两件事：
+
+- 多设备同步设置、搜索引擎、分类与网址。
+- 生成一个公开主页，把自己的首页分享给别人。
+
+## 功能
+
+- **搜索起点**：一体化搜索框，支持 `/` 聚焦、Enter 搜索、直接输入网址打开；左侧引擎可只显示图标，也可在设置中显示完整名称。
+- **搜索引擎库**：内置 51 个引擎，覆盖搜索、AI、社区、影音、购物、生活、工具、图片 8 个分类；支持启用/隐藏、自定义添加、拖拽排序与恢复默认。
+- **时间日期**：时钟、日期、星期与农历；日期支持年月日、`YYYY-MM-DD`、`YYYYMMDD` 等格式；时间卡片可切换为磨砂卡片或无卡片。
+- **个人书签**：分类 + 一级分组 + 网址卡片，支持添加、编辑、隐藏、删除与分类切换；首页展示开关可一键切换。
+- **壁纸库**：官方自制壁纸、必应每日壁纸、31 段动态壁纸、纯色壁纸、本机图片/视频、收藏与参数微调。
+- **主题系统**：主题色是系统强调色；纯色壁纸可叠加柔光、极光、暮光、弥散、素纸等模糊光晕，也可调整遮罩、模糊与填充方式。
+- **设置抽屉**：桌面端右侧抽屉、移动端底部面板；外观、搜索、网址、通用四个分页。
+- **账户与云端**：可选注册登录。本机继续优先读写，登录后自动同步；版本冲突时可选择保留本机或云端。
+- **公开主页**：访问 `/u/<slug>` 即可查看分享者的实时主页；隐藏的网址、分组、分类、收藏夹与邮箱不会公开。
+
+## 技术栈
+
+- Vite 6 + React 19 + TypeScript
+- Tailwind CSS v4
+- shadcn/ui 风格组件 + Radix UI + Lucide React
+- Cloudflare Workers Static Assets + Hono
+- Cloudflare D1（用户、Session、主页快照、媒体索引）
+- Cloudflare R2（自定义图片/视频）
+- Zod（本地数据校验）
+- idb-keyval（本机媒体存储）
+
+## 本地运行
+
+只使用本地功能时，不需要 D1、R2 或任何环境变量：
+
+```bash
+npm install
+npm run dev
+```
+
+默认地址：`http://localhost:5173`
+
+如果要在本机调试注册、登录、同步和分享，需要同时启动 Vite 与 Worker：
+
+```bash
+npm run build
+npm run db:migrate:local
+npm run dev:worker
+```
+
+另开一个终端：
+
+```bash
+npm run dev
+```
+
+Vite 会把 `/api` 代理到 `http://127.0.0.1:8787`。未启动 Worker 时，页面会把账户状态视为未登录，本地功能仍可正常使用。
+
+## Cloudflare 初始化
+
+### 1. 创建 D1
+
+```bash
+npx wrangler d1 create flyleaf
+```
+
+将命令输出的 `database_id` 填入 `wrangler.jsonc`，替换：
+
+```text
+REPLACE_WITH_YOUR_D1_DATABASE_ID
+```
+
+### 2. 创建 R2
+
+```bash
+npx wrangler r2 bucket create flyleaf-media
+```
+
+### 3. 执行数据库迁移
+
+```bash
+npm run db:migrate:remote
+```
+
+### 4. 本地登录 Cloudflare
+
+```bash
+npx wrangler login
+```
+
+### 5. 部署
+
+```bash
+npm run deploy
+```
+
+`npm run deploy` 会先执行类型检查与前端构建，再由 Wrangler 发布 Worker 和 `dist/` 静态资源。
+
+## GitHub Actions 自动部署
+
+仓库已包含 `.github/workflows/deploy.yml`。推送到 `main` 或手动触发 workflow 时会：
+
+1. 安装依赖并构建前端。
+2. 执行远端 D1 迁移。
+3. 同步可选的 Turnstile Secret。
+4. 发布 Worker。
+
+在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中配置：
+
+| Secret | 必填 | 说明 |
+| --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | 是 | 需要 Workers Scripts、D1、R2 与 Workers Routes 权限 |
+| `CLOUDFLARE_ACCOUNT_ID` | 是 | Cloudflare Account ID |
+| `VITE_TURNSTILE_SITE_KEY` | 否 | Turnstile 前端 Site Key，构建时写入 |
+| `TURNSTILE_SECRET` | 否 | Turnstile 服务端 Secret |
+
+首次部署前仍需手动创建 D1/R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
+
+## Turnstile（可选）
+
+不配置 Turnstile 也能注册和登录；配置后会启用人机验证。
+
+- 前端本地开发：在 `.env.local` 写入 `VITE_TURNSTILE_SITE_KEY=...`
+- Worker 本地开发：在 `.dev.vars` 写入 `TURNSTILE_SECRET=...`
+- 线上：在 Cloudflare Worker 中设置 `TURNSTILE_SECRET`，并在构建环境提供 `VITE_TURNSTILE_SITE_KEY`
+
+示例文件见 `.env.example` 与 `.dev.vars.example`。
+
+## 数据与同步规则
+
+### 未登录
+
+所有数据只保存在当前浏览器：
+
+| 数据 | 位置 |
+| --- | --- |
+| 设置、布局、当前壁纸 | `localStorage` · `flyleaf.v1.settings` |
+| 分类、分组、网址 | `localStorage` · `flyleaf.v1.sites` |
+| 搜索引擎与排序 | `localStorage` · `flyleaf.v1.engines` |
+| 必应壁纸缓存 | `localStorage` · `flyleaf.v1.bing` |
+| 本机上传的图片/视频壁纸 | `IndexedDB` · `flyleaf-media/files` |
+
+清除浏览器站点数据会同时清除以上内容。跨设备或换浏览器前，请先导出备份。
+
+### 登录后
+
+- 本机仍优先读写，修改后约 900ms 防抖同步到 D1。
+- 自定义媒体优先从本机 IndexedDB 读取，缺失时回退到 `/api/media/:id`。
+- 同一账户多设备同时修改时，使用版本号检测冲突，不会静默覆盖。
+- 每个账户媒体配额 500MB；单张图片上限 15MB，单个视频上限 50MB。
+- 主页 JSON 上限 2MB。
+
+### 公开主页
+
+- 只有主动开启分享并设置 slug 后，`/u/<slug>` 才可访问。
+- 公开页实时读取 D1，不使用静态快照。
+- 隐藏的分类、分组、网址、收藏夹与账户邮箱不会返回给访问者。
+- 关闭分享后，公开地址立即返回 404。
+- 自定义壁纸通过公开媒体接口读取；媒体访问权限跟随主页公开状态。
+
+## 备份与恢复
+
+- **导出备份**：下载包含设置、搜索引擎、分类与网址的 JSON。
+- **导入备份**：支持覆盖导入与合并导入。
+- 本机上传的图片/视频体积较大，不写入 JSON 备份；换设备后需要重新选择媒体文件。
+- 「恢复默认设置与数据」会清除全部本地数据并刷新页面，不会自动删除云端数据。
+
+## 可用命令
+
+```bash
+npm run dev              # 前端开发服务器
+npm run dev:worker       # Cloudflare Worker 本地开发
+npm run build            # 类型检查并构建生产包
+npm run preview          # 预览生产构建
+npm test                 # 运行 Vitest
+npm run lint             # ESLint
+npm run wallpapers       # 重新生成官方 SVG 壁纸
+npm run db:migrate:local # 本地 D1 迁移
+npm run db:migrate:remote# 远端 D1 迁移
+npm run typecheck:worker # Worker 单独类型检查
+npm run deploy           # 构建并发布到 Cloudflare
+```
+
+## 目录结构
+
+```text
+src/
+  components/        通用组件、账户入口与基础 UI
+  config/            默认设置、搜索引擎、种子网址、主题与壁纸清单
+  features/
+    account/         登录、同步、分享与冲突处理
+    bookmarks/       首页网址导航
+    clock/           时间、日期与农历
+    public/          公开主页
+    search/          搜索框与搜索引擎面板
+    settings/        设置抽屉各分页
+    wallpaper/       背景层与壁纸库
+  hooks/             时钟、媒体查询、必应壁纸、自定义媒体
+  lib/               存储、云端 API、校验与工具函数
+  store/             本地数据状态与账户同步状态
+  types/             TypeScript 类型
+worker/
+  index.ts           Hono API 与静态资源入口
+  auth.ts            PBKDF2 密码、Session、限流与 Turnstile
+  data.ts            数据校验与公开数据过滤
+migrations/
+  0001_init.sql      D1 表结构
+.github/workflows/
+  deploy.yml         GitHub Actions 自动部署
+public/
+  data/              必应壁纸离线快照
+  wallpapers/        官方与动态壁纸
+```
+
+## 安全说明
+
+- 密码使用 PBKDF2-SHA256、随机盐与 21 万次迭代存储，不保存明文。
+- Session 存在 D1，浏览器只保存 HttpOnly、SameSite=Lax 的随机 Token Cookie；HTTPS 下启用 Secure。
+- 登录与注册接口按 IP 限流。
+- 写接口校验同源 Origin。
+- 公开主页与公开媒体均有服务端权限检查。
+
+## 首版限制
+
+- 不验证邮箱真实性，不提供找回密码。
+- 暂不支持 GitHub / Google 等 OAuth 登录。
+- 不提供云端历史版本恢复；发生冲突时只在本机与当前云端版本之间选择。
+- 媒体文件不会进入 JSON 备份，也不会随“恢复默认”自动删除。
+
+## 壁纸与素材
+
+- 官方壁纸为项目自制 SVG 矢量素材，位于 `public/wallpapers/official/`。
+- 必应壁纸通过公开接口获取，失败时使用 `public/data/bing-wallpapers.json` 构建快照，版权归 Bing 及原作者所有。
+- 动态壁纸使用站点内置 MP4，加载失败时自动降级为封面图。
+- 网址与搜索引擎图标优先使用 `icon.horse`，失败后回退 DuckDuckGo 图标服务，再失败则显示首字色块。

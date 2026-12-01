@@ -1,0 +1,664 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { DEFAULT_SETTINGS } from '@/config/defaults'
+import { BUILTIN_ENGINES } from '@/config/search-engines'
+import { SEED_SITES } from '@/config/seed-sites'
+import type {
+  AppearanceSettings,
+  BackupFile,
+  BookmarkCategory,
+  BookmarkGroup,
+  LinkItem,
+  ProfilePayload,
+  SearchEngine,
+  Settings,
+  SiteData,
+  WallpaperState,
+} from '@/types'
+import { createId } from '@/lib/utils'
+import {
+  STORAGE_KEYS,
+  localizeDynamicWallpapers,
+  readEngines,
+  readSettings,
+  readSites,
+  resetLocalData,
+  writeEngines,
+  writeSettings,
+  writeSites,
+} from '@/lib/storage'
+
+interface LinkInput {
+  title: string
+  url: string
+  icon?: string
+  description?: string
+}
+
+interface AppContextValue {
+  settings: Settings
+  sites: SiteData
+  engines: SearchEngine[]
+  activeEngine: SearchEngine | undefined
+  visibleEngines: SearchEngine[]
+  visibleCategories: BookmarkCategory[]
+  setSettings: (updater: Settings | ((current: Settings) => Settings)) => void
+  updateClock: (patch: Partial<Settings['clock']>) => void
+  updateSearch: (patch: Partial<Settings['search']>) => void
+  updateLayout: (patch: Partial<Settings['layout']>) => void
+  updateAppearance: (patch: Partial<AppearanceSettings>) => void
+  applyWallpaper: (wallpaper: WallpaperState) => void
+  toggleFavoriteWallpaper: (wallpaper: WallpaperState) => void
+  addCategory: (name: string) => void
+  renameCategory: (id: string, name: string) => void
+  deleteCategory: (id: string) => void
+  toggleCategory: (id: string) => void
+  moveCategory: (id: string, toIndex: number) => void
+  addGroup: (categoryId: string, name: string) => void
+  renameGroup: (groupId: string, name: string) => void
+  deleteGroup: (groupId: string) => void
+  toggleGroup: (groupId: string) => void
+  moveGroup: (groupId: string, toCategoryId: string, toIndex: number) => void
+  addLink: (groupId: string, input: LinkInput) => void
+  updateLink: (linkId: string, patch: Partial<LinkInput>) => void
+  deleteLink: (linkId: string) => void
+  toggleLink: (linkId: string) => void
+  moveLink: (linkId: string, toGroupId: string, toIndex: number) => void
+  addEngine: (input: Pick<SearchEngine, 'name' | 'category' | 'urlTemplate' | 'host'>) => void
+  updateEngine: (id: string, patch: Partial<SearchEngine>) => void
+  deleteEngine: (id: string) => void
+  toggleEngine: (id: string) => void
+  moveEngine: (id: string, toIndex: number) => void
+  restoreEngines: () => void
+  importBackup: (backup: BackupFile, mode: 'replace' | 'merge') => void
+  createBackup: () => BackupFile
+  replaceAllData: (data: ProfilePayload) => void
+  resetAll: () => Promise<void>
+}
+
+const AppContext = createContext<AppContextValue | null>(null)
+
+function reindexCategories(categories: BookmarkCategory[]) {
+  return categories.map((category, categoryIndex) => ({
+    ...category,
+    order: categoryIndex,
+    groups: category.groups.map((group, groupIndex) => ({
+      ...group,
+      order: groupIndex,
+      links: group.links.map((link, linkIndex) => ({ ...link, order: linkIndex })),
+    })),
+  }))
+}
+
+function mapGroups(
+  sites: SiteData,
+  mapper: (group: BookmarkGroup, category: BookmarkCategory) => BookmarkGroup,
+): SiteData {
+  return {
+    ...sites,
+    categories: reindexCategories(
+      sites.categories.map((category) => ({
+        ...category,
+        groups: category.groups.map((group) => mapper(group, category)),
+      })),
+    ),
+  }
+}
+
+export function AppProvider({
+  children,
+  initialData,
+  persist = true,
+}: {
+  children: ReactNode
+  initialData?: ProfilePayload
+  persist?: boolean
+}) {
+  const [settings, setSettingsState] = useState<Settings>(
+    () => initialData?.settings ?? readSettings(),
+  )
+  const [sites, setSitesState] = useState<SiteData>(
+    () => initialData?.sites ?? readSites(),
+  )
+  const [engines, setEnginesState] = useState<SearchEngine[]>(
+    () => initialData?.engines ?? readEngines(),
+  )
+  const skipWrite = useRef({
+    settings: Boolean(initialData),
+    sites: Boolean(initialData),
+    engines: Boolean(initialData),
+  })
+
+  useEffect(() => {
+    if (!persist) return
+    if (skipWrite.current.settings) {
+      skipWrite.current.settings = false
+      return
+    }
+    writeSettings(settings)
+  }, [settings, persist])
+
+  useEffect(() => {
+    if (!persist) return
+    if (skipWrite.current.sites) {
+      skipWrite.current.sites = false
+      return
+    }
+    writeSites(sites)
+  }, [sites, persist])
+
+  useEffect(() => {
+    if (!persist) return
+    if (skipWrite.current.engines) {
+      skipWrite.current.engines = false
+      return
+    }
+    writeEngines(engines)
+  }, [engines, persist])
+
+  useEffect(() => {
+    if (!persist) return
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage) return
+      if (event.key === STORAGE_KEYS.settings) {
+        skipWrite.current.settings = true
+        setSettingsState(readSettings())
+      }
+      if (event.key === STORAGE_KEYS.sites) {
+        skipWrite.current.sites = true
+        setSitesState(readSites())
+      }
+      if (event.key === STORAGE_KEYS.engines) {
+        skipWrite.current.engines = true
+        setEnginesState(readEngines())
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [persist])
+
+  const setSettings = useCallback((updater: Settings | ((current: Settings) => Settings)) => {
+    setSettingsState((current) =>
+      typeof updater === 'function' ? updater(current) : updater,
+    )
+  }, [])
+
+  const updateClock = useCallback(
+    (patch: Partial<Settings['clock']>) => {
+      setSettingsState((current) => ({
+        ...current,
+        clock: { ...current.clock, ...patch },
+      }))
+    },
+    [],
+  )
+
+  const updateSearch = useCallback((patch: Partial<Settings['search']>) => {
+    setSettingsState((current) => ({
+      ...current,
+      search: { ...current.search, ...patch },
+    }))
+  }, [])
+
+  const updateLayout = useCallback((patch: Partial<Settings['layout']>) => {
+    setSettingsState((current) => ({
+      ...current,
+      layout: { ...current.layout, ...patch },
+    }))
+  }, [])
+
+  const updateAppearance = useCallback((patch: Partial<AppearanceSettings>) => {
+    setSettingsState((current) => ({
+      ...current,
+      appearance: { ...current.appearance, ...patch },
+    }))
+  }, [])
+
+  const applyWallpaper = useCallback((wallpaper: WallpaperState) => {
+    setSettingsState((current) => ({
+      ...current,
+      appearance: {
+        ...current.appearance,
+        wallpaper,
+      },
+    }))
+  }, [])
+
+  const toggleFavoriteWallpaper = useCallback((wallpaper: WallpaperState) => {
+    setSettingsState((current) => {
+      const exists = current.appearance.favorites.some(
+        (item) => item.id === wallpaper.id && item.kind === wallpaper.kind,
+      )
+      const favorites = exists
+        ? current.appearance.favorites.filter(
+            (item) => !(item.id === wallpaper.id && item.kind === wallpaper.kind),
+          )
+        : [...current.appearance.favorites, { ...wallpaper, savedAt: Date.now() }]
+      return {
+        ...current,
+        appearance: { ...current.appearance, favorites },
+      }
+    })
+  }, [])
+
+  const addCategory = useCallback((name: string) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    setSitesState((current) => ({
+      ...current,
+      categories: reindexCategories([
+        ...current.categories,
+        {
+          id: createId('cat'),
+          name: trimmed,
+          order: current.categories.length,
+          visible: true,
+          groups: [],
+        },
+      ]),
+    }))
+  }, [])
+
+  const renameCategory = useCallback((id: string, name: string) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    setSitesState((current) => ({
+      ...current,
+      categories: current.categories.map((category) =>
+        category.id === id ? { ...category, name: trimmed } : category,
+      ),
+    }))
+  }, [])
+
+  const deleteCategory = useCallback((id: string) => {
+    setSitesState((current) => ({
+      ...current,
+      categories: reindexCategories(
+        current.categories.filter((category) => category.id !== id),
+      ),
+    }))
+  }, [])
+
+  const toggleCategory = useCallback((id: string) => {
+    setSitesState((current) => ({
+      ...current,
+      categories: current.categories.map((category) =>
+        category.id === id ? { ...category, visible: !category.visible } : category,
+      ),
+    }))
+  }, [])
+
+  const moveCategory = useCallback((id: string, toIndex: number) => {
+    setSitesState((current) => {
+      const index = current.categories.findIndex((category) => category.id === id)
+      if (index < 0) return current
+      const next = [...current.categories]
+      const [moved] = next.splice(index, 1)
+      next.splice(Math.max(0, Math.min(toIndex, next.length)), 0, moved)
+      return { ...current, categories: reindexCategories(next) }
+    })
+  }, [])
+
+  const addGroup = useCallback((categoryId: string, name: string) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    setSitesState((current) => ({
+      ...current,
+      categories: current.categories.map((category) =>
+        category.id === categoryId
+          ? {
+              ...category,
+              groups: [
+                ...category.groups,
+                {
+                  id: createId('grp'),
+                  name: trimmed,
+                  order: category.groups.length,
+                  visible: true,
+                  links: [],
+                },
+              ],
+            }
+          : category,
+      ),
+    }))
+  }, [])
+
+  const renameGroup = useCallback((groupId: string, name: string) => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    setSitesState((current) =>
+      mapGroups(current, (group) => (group.id === groupId ? { ...group, name: trimmed } : group)),
+    )
+  }, [])
+
+  const deleteGroup = useCallback((groupId: string) => {
+    setSitesState((current) => ({
+      ...current,
+      categories: reindexCategories(
+        current.categories.map((category) => ({
+          ...category,
+          groups: category.groups.filter((group) => group.id !== groupId),
+        })),
+      ),
+    }))
+  }, [])
+
+  const toggleGroup = useCallback((groupId: string) => {
+    setSitesState((current) =>
+      mapGroups(current, (group) =>
+        group.id === groupId ? { ...group, visible: !group.visible } : group,
+      ),
+    )
+  }, [])
+
+  const moveGroup = useCallback((groupId: string, toCategoryId: string, toIndex: number) => {
+    setSitesState((current) => {
+      let moving: BookmarkGroup | null = null
+      const stripped = current.categories.map((category) => {
+        const found = category.groups.find((group) => group.id === groupId)
+        if (found) moving = found
+        return {
+          ...category,
+          groups: category.groups.filter((group) => group.id !== groupId),
+        }
+      })
+      if (!moving) return current
+      const target = stripped.find((category) => category.id === toCategoryId)
+      if (!target) return current
+      target.groups.splice(Math.max(0, Math.min(toIndex, target.groups.length)), 0, moving)
+      return { ...current, categories: reindexCategories(stripped) }
+    })
+  }, [])
+
+  const addLink = useCallback((groupId: string, input: LinkInput) => {
+    const title = input.title.trim()
+    const url = input.url.trim()
+    if (!title || !url) return
+    setSitesState((current) =>
+      mapGroups(current, (group) =>
+        group.id === groupId
+          ? {
+              ...group,
+              links: [
+                ...group.links,
+                {
+                  id: createId('link'),
+                  title,
+                  url,
+                  icon: input.icon?.trim() || undefined,
+                  description: input.description?.trim() || undefined,
+                  order: group.links.length,
+                  visible: true,
+                },
+              ],
+            }
+          : group,
+      ),
+    )
+  }, [])
+
+  const updateLink = useCallback((linkId: string, patch: Partial<LinkInput>) => {
+    setSitesState((current) =>
+      mapGroups(current, (group) => ({
+        ...group,
+        links: group.links.map((link) =>
+          link.id === linkId
+            ? {
+                ...link,
+                ...patch,
+                title: patch.title?.trim() || link.title,
+                url: patch.url?.trim() || link.url,
+              }
+            : link,
+        ),
+      })),
+    )
+  }, [])
+
+  const deleteLink = useCallback((linkId: string) => {
+    setSitesState((current) =>
+      mapGroups(current, (group) => ({
+        ...group,
+        links: group.links.filter((link) => link.id !== linkId),
+      })),
+    )
+  }, [])
+
+  const toggleLink = useCallback((linkId: string) => {
+    setSitesState((current) =>
+      mapGroups(current, (group) => ({
+        ...group,
+        links: group.links.map((link) =>
+          link.id === linkId ? { ...link, visible: !link.visible } : link,
+        ),
+      })),
+    )
+  }, [])
+
+  const moveLink = useCallback((linkId: string, toGroupId: string, toIndex: number) => {
+    setSitesState((current) => {
+      let moving: LinkItem | null = null
+      const stripped = current.categories.map((category) => ({
+        ...category,
+        groups: category.groups.map((group) => {
+          const found = group.links.find((link) => link.id === linkId)
+          if (found) moving = found
+          return {
+            ...group,
+            links: group.links.filter((link) => link.id !== linkId),
+          }
+        }),
+      }))
+      if (!moving) return current
+      for (const category of stripped) {
+        const target = category.groups.find((group) => group.id === toGroupId)
+        if (target) {
+          target.links.splice(Math.max(0, Math.min(toIndex, target.links.length)), 0, moving)
+          break
+        }
+      }
+      return { ...current, categories: reindexCategories(stripped) }
+    })
+  }, [])
+
+  const addEngine = useCallback(
+    (input: Pick<SearchEngine, 'name' | 'category' | 'urlTemplate' | 'host'>) => {
+      const name = input.name.trim()
+      const urlTemplate = input.urlTemplate.trim()
+      if (!name || !urlTemplate.includes('{q}')) return
+      setEnginesState((current) => [
+        ...current,
+        {
+          id: createId('engine'),
+          name,
+          category: input.category,
+          urlTemplate,
+          host: input.host?.trim() || undefined,
+          builtin: false,
+          enabled: true,
+          order: current.length,
+        },
+      ])
+    },
+    [],
+  )
+
+  const updateEngine = useCallback((id: string, patch: Partial<SearchEngine>) => {
+    setEnginesState((current) =>
+      current.map((engine) => (engine.id === id ? { ...engine, ...patch, id } : engine)),
+    )
+  }, [])
+
+  const deleteEngine = useCallback((id: string) => {
+    setEnginesState((current) =>
+      current
+        .filter((engine) => engine.id !== id || engine.builtin)
+        .map((engine, index) => ({ ...engine, order: index })),
+    )
+  }, [])
+
+  const toggleEngine = useCallback((id: string) => {
+    setEnginesState((current) =>
+      current.map((engine) =>
+        engine.id === id ? { ...engine, enabled: !engine.enabled } : engine,
+      ),
+    )
+  }, [])
+
+  const moveEngine = useCallback((id: string, toIndex: number) => {
+    setEnginesState((current) => {
+      const index = current.findIndex((engine) => engine.id === id)
+      if (index < 0) return current
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(Math.max(0, Math.min(toIndex, next.length)), 0, moved)
+      return next.map((engine, order) => ({ ...engine, order }))
+    })
+  }, [])
+
+  const restoreEngines = useCallback(() => {
+    setEnginesState(BUILTIN_ENGINES.map((engine) => ({ ...engine })))
+    setSettingsState((current) => ({
+      ...current,
+      search: { ...current.search, engineId: 'baidu' },
+    }))
+  }, [])
+
+  const importBackup = useCallback((backup: BackupFile, mode: 'replace' | 'merge') => {
+    setSettingsState(localizeDynamicWallpapers(backup.settings))
+    if (mode === 'replace') {
+      setSitesState(backup.sites)
+      setEnginesState(backup.engines)
+      return
+    }
+    setSitesState((current) => {
+      const categoryMap = new Map(current.categories.map((category) => [category.id, category]))
+      backup.sites.categories.forEach((category) => {
+        if (!categoryMap.has(category.id)) categoryMap.set(category.id, category)
+      })
+      return { schemaVersion: 1, categories: reindexCategories([...categoryMap.values()]) }
+    })
+    setEnginesState((current) => {
+      const map = new Map(current.map((engine) => [engine.id, engine]))
+      backup.engines.forEach((engine) => {
+        if (!map.has(engine.id)) map.set(engine.id, engine)
+      })
+      return [...map.values()].map((engine, order) => ({ ...engine, order }))
+    })
+  }, [])
+
+  const createBackup = useCallback(
+    (): BackupFile => ({
+      app: 'flyleaf',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      settings,
+      sites,
+      engines,
+    }),
+    [settings, sites, engines],
+  )
+
+  const replaceAllData = useCallback((data: ProfilePayload) => {
+    setSettingsState(localizeDynamicWallpapers(data.settings))
+    setSitesState(data.sites)
+    setEnginesState(data.engines)
+  }, [])
+
+  const resetAll = useCallback(async () => {
+    resetLocalData()
+    setSettingsState(DEFAULT_SETTINGS)
+    setSitesState(SEED_SITES)
+    setEnginesState(BUILTIN_ENGINES.map((engine) => ({ ...engine })))
+    window.setTimeout(() => window.location.reload(), 120)
+  }, [])
+
+  const activeEngine = useMemo(
+    () =>
+      engines.find((engine) => engine.id === settings.search.engineId) ??
+      engines.find((engine) => engine.enabled) ??
+      engines[0],
+    [engines, settings.search.engineId],
+  )
+
+  const visibleEngines = useMemo(
+    () => engines.filter((engine) => engine.enabled).sort((a, b) => a.order - b.order),
+    [engines],
+  )
+
+  const visibleCategories = useMemo(
+    () =>
+      sites.categories
+        .filter((category) => category.visible)
+        .map((category) => ({
+          ...category,
+          groups: category.groups
+            .filter((group) => group.visible)
+            .map((group) => ({
+              ...group,
+              links: group.links.filter((link) => link.visible),
+            }))
+            .filter((group) => group.links.length > 0),
+        }))
+        .filter((category) => category.groups.length > 0),
+    [sites],
+  )
+
+  const value: AppContextValue = {
+    settings,
+    sites,
+    engines,
+    activeEngine,
+    visibleEngines,
+    visibleCategories,
+    setSettings,
+    updateClock,
+    updateSearch,
+    updateLayout,
+    updateAppearance,
+    applyWallpaper,
+    toggleFavoriteWallpaper,
+    addCategory,
+    renameCategory,
+    deleteCategory,
+    toggleCategory,
+    moveCategory,
+    addGroup,
+    renameGroup,
+    deleteGroup,
+    toggleGroup,
+    moveGroup,
+    addLink,
+    updateLink,
+    deleteLink,
+    toggleLink,
+    moveLink,
+    addEngine,
+    updateEngine,
+    deleteEngine,
+    toggleEngine,
+    moveEngine,
+    restoreEngines,
+    importBackup,
+    createBackup,
+    replaceAllData,
+    resetAll,
+  }
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+}
+
+export function useApp() {
+  const context = useContext(AppContext)
+  if (!context) throw new Error('useApp must be used within AppProvider')
+  return context
+}

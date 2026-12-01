@@ -1,0 +1,77 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Cloudflare credentials
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::缺少 CLOUDFLARE_API_TOKEN 仓库 Secret"
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::缺少 CLOUDFLARE_ACCOUNT_ID 仓库 Secret"
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+
+      - name: Run tests
+        run: npm test -- --run
+
+      - name: Apply D1 migrations
+        run: npx wrangler d1 migrations apply flyleaf --remote
+
+      - name: Sync Turnstile secret
+        run: |
+          if [ -n "$TURNSTILE_SECRET" ]; then
+            printf '%s' "$TURNSTILE_SECRET" | npx wrangler secret put TURNSTILE_SECRET
+          else
+            echo "TURNSTILE_SECRET 未配置，跳过（Turnstile 为可选功能）"
+          fi
+        env:
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+
+      - name: Deploy Worker
+        run: npx wrangler deploy
+
+      - name: Deployment summary
+        run: |
+          echo "### 已部署到 Cloudflare" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Worker: \`flyleaf\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 地址: https://flyleaf.jiangbkvir.workers.dev" >> "$GITHUB_STEP_SUMMARY"

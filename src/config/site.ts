@@ -1,0 +1,7 @@
+export const SITE = {
+  name: '扉页',
+  latin: 'Flyleaf',
+  slogan: '你的一天，从这里翻开',
+  description: '一个以个人为中心的信息枢纽：搜索、书签、壁纸与每日起点。',
+  version: '1.0.0',
+} as const

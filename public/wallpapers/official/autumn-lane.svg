@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>秋日小径</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#F4D3A5"/><stop offset=".55" stop-color="#DAA473"/><stop offset="1" stop-color="#8E5E45"/>
+  </linearGradient>
+  <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#8A6B4F"/><stop offset="1" stop-color="#3A2B23"/>
+  </linearGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1390" cy="300" r="240" fill="#FFE5B0" opacity=".2" filter="url(#soft)"/>
+  <path d="M0 560C250 480 520 540 760 500 1030 455 1300 515 1560 470 1720 442 1840 460 1920 490V1080H0Z" fill="#9B6B43"/>
+  <g fill="#C98A3D" opacity=".9">
+    <circle cx="170" cy="420" r="190"/><circle cx="430" cy="500" r="250"/><circle cx="70" cy="650" r="230"/>
+    <circle cx="1590" cy="410" r="210"/><circle cx="1810" cy="540" r="260"/><circle cx="1400" cy="520" r="160"/>
+  </g>
+  <g fill="#8E552C" opacity=".8">
+    <circle cx="260" cy="300" r="130"/><circle cx="620" cy="420" r="160"/><circle cx="1280" cy="360" r="130"/><circle cx="1690" cy="300" r="160"/>
+  </g>
+  <g fill="#E1A14A" opacity=".55">
+    <circle cx="330" cy="610" r="120"/><circle cx="960" cy="430" r="90"/><circle cx="1520" cy="620" r="130"/>
+  </g>
+  <path d="M850 1080 900 820C930 690 950 620 960 560 970 620 990 690 1020 820L1070 1080Z" fill="url(#road)"/>
+  <path d="M930 1080 952 850C960 750 958 650 960 590 962 650 960 750 968 850L990 1080Z" fill="#D9B383" opacity=".25"/>
+  <g fill="#5E3A24">
+    <rect x="260" y="700" width="44" height="300" rx="16"/>
+    <rect x="1600" y="690" width="48" height="320" rx="16"/>
+    <path d="M230 900 282 900 300 1080 212 1080Z"/>
+    <path d="M1570 900 1622 900 1640 1080 1552 1080Z"/>
+  </g>
+  <g fill="#D18A3C" opacity=".65">
+    <ellipse cx="470" cy="880" rx="120" ry="28"/><ellipse cx="1450" cy="940" rx="140" ry="30"/><ellipse cx="1040" cy="1000" rx="110" ry="24"/>
+  </g>
+  <path d="M0 1080V960C230 930 430 970 650 990 760 1000 830 1000 900 995L960 1080Z" fill="#38261E" opacity=".7"/>
+  <path d="M1920 1080V950C1690 925 1490 965 1270 990 1160 1002 1080 1002 1020 995L960 1080Z" fill="#38261E" opacity=".7"/>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>

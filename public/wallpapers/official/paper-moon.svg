@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<title>纸月</title>
+<defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#F7F2E7"/><stop offset=".5" stop-color="#EFE8DA"/><stop offset="1" stop-color="#E2DACB"/>
+  </linearGradient>
+  <radialGradient id="moon" cx="0" cy="0" r="1" gradientTransform="translate(1290 400) rotate(90) scale(300)" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFFDF4"/><stop offset=".74" stop-color="#F2E7CE"/><stop offset="1" stop-color="#E3D5B8"/>
+  </radialGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter></defs>
+<rect width="1920" height="1080" fill="url(#paper)"/>
+  <circle cx="1290" cy="400" r="300" fill="#F6EEDC" opacity=".45" filter="url(#soft)"/>
+  <circle cx="1290" cy="400" r="212" fill="url(#moon)"/>
+  <g fill="#D9CBAF" opacity=".35">
+    <circle cx="1220" cy="345" r="34"/><circle cx="1340" cy="300" r="18"/><circle cx="1370" cy="455" r="42"/><circle cx="1200" cy="480" r="22"/>
+  </g>
+  <path d="M0 760C240 735 500 780 760 758 1030 735 1290 765 1540 748 1720 736 1840 745 1920 740V1080H0Z" fill="#DCD3C2" opacity=".65"/>
+  <path d="M0 850C300 820 520 875 800 848 1070 822 1320 860 1590 842 1740 832 1850 840 1920 835V1080H0Z" fill="#CFC5B2" opacity=".55"/>
+  <g stroke="#8E8472" stroke-linecap="round" opacity=".4">
+    <path d="M150 500h360M150 516h220M1420 740h300M1420 756h180" stroke-width="2"/>
+  </g>
+  <g fill="#8E8472" opacity=".45">
+    <circle cx="300" cy="640" r="2"/><circle cx="380" cy="690" r="1.4"/><circle cx="1580" cy="640" r="1.6"/>
+  </g>
+  <path d="M520 900c80-24 150 2 220-14M1210 930c90-20 170 6 250-12" fill="none" stroke="#B8AC98" stroke-width="2" opacity=".4" stroke-linecap="round"/>
+<rect width="1920" height="1080" filter="url(#grain)" opacity="0.055" style="mix-blend-mode:soft-light"/>
+</svg>
