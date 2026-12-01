@@ -21,15 +21,17 @@ import {
   makeDefaultSlug,
 } from './data'
 import type { Env, MediaRow, ProfileRow, UserRow } from './types'
+import {
+  MAX_ACCOUNT_BYTES,
+  mediaLimitForType,
+  mediaLimitLabel,
+} from '../shared/media'
 
 type AppEnv = { Bindings: Env }
 type AppContext = Context<AppEnv>
 
 const app = new Hono<AppEnv>()
 const MAX_PROFILE_BYTES = 2_000_000
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024
-const MAX_ACCOUNT_BYTES = 500 * 1024 * 1024
 
 function fail(
   c: AppContext,
@@ -76,12 +78,6 @@ async function slugAvailable(db: D1Database, slug: string, userId: string) {
     .bind(slug)
     .first<{ user_id: string }>()
   return !row || row.user_id === userId
-}
-
-function mediaLimit(type: string) {
-  if (type.startsWith('image/')) return MAX_IMAGE_BYTES
-  if (type.startsWith('video/')) return MAX_VIDEO_BYTES
-  return 0
 }
 
 function extensionFor(type: string) {
@@ -401,10 +397,10 @@ app.post('/api/me/media', async (c) => {
   const file = form.get('file')
   if (!(file instanceof File)) return fail(c, 400, 'invalid_media', '请选择要上传的文件')
 
-  const limit = mediaLimit(file.type)
+  const limit = mediaLimitForType(file.type)
   if (limit === 0) return fail(c, 415, 'invalid_type', '仅支持图片、MP4 或 WebM 视频')
   if (file.size <= 0 || file.size > limit) {
-    return fail(c, 413, 'media_too_large', '文件大小超出限制')
+    return fail(c, 413, 'media_too_large', mediaLimitLabel(file.type))
   }
 
   const requestedId = String(form.get('id') ?? '')

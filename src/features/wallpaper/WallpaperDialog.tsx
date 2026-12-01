@@ -4,6 +4,7 @@ import {
   CloudSun,
   Heart,
   Image as ImageIcon,
+  Link2,
   Palette,
   Play,
   RefreshCw,
@@ -20,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Slider } from '@/components/ui/slider'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import {
@@ -28,12 +30,14 @@ import {
 } from '@/config/wallpapers'
 import { BACKGROUND_EFFECTS, effectStyle } from '@/config/themes'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from '@/config/media'
 import { useBingWallpapers } from '@/hooks/use-bing-wallpapers'
 import { useCustomMedia, type CustomMediaItem } from '@/hooks/use-custom-media'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useApp } from '@/store/app-store'
 import type { BackgroundEffect, WallpaperFit, WallpaperItem, WallpaperState } from '@/types'
-import { cn } from '@/lib/utils'
+import { parseRemoteWallpaperUrl } from '@/lib/wallpaper-url'
+import { cn, formatFileSize, hashString } from '@/lib/utils'
 
 type WallpaperTab =
   | 'official'
@@ -268,6 +272,7 @@ export function WallpaperDialog({
   const custom = useCustomMedia(open && tab === 'custom')
   const imageInput = useRef<HTMLInputElement>(null)
   const videoInput = useRef<HTMLInputElement>(null)
+  const [remoteUrl, setRemoteUrl] = useState('')
 
   const isFavorite = (state: WallpaperState) =>
     appearance.favorites.some((item) => item.kind === state.kind && item.id === state.id)
@@ -325,7 +330,27 @@ export function WallpaperDialog({
     toast.success(item.isVideo ? '动态壁纸已应用' : '壁纸已应用')
   }
 
-  const currentThumb = wallpaper.kind === 'color' ? null : wallpaper.poster || wallpaper.url
+  function applyRemoteWallpaper() {
+    const remote = parseRemoteWallpaperUrl(remoteUrl)
+    if (!remote) {
+      toast.error('请输入有效的 http(s) 图片或视频直链')
+      return
+    }
+    applyWallpaper({
+      kind: remote.isVideo ? 'custom-video' : 'custom-image',
+      id: `remote:${hashString(remote.url)}`,
+      url: remote.url,
+      poster: remote.isVideo ? undefined : remote.url,
+      title: remote.title,
+    })
+    setRemoteUrl('')
+    toast.success(remote.isVideo ? '已应用远程视频壁纸' : '已应用远程图片壁纸')
+  }
+
+  const currentThumb =
+    wallpaper.kind === 'color'
+      ? null
+      : wallpaper.poster || (wallpaper.kind === 'custom-video' ? null : wallpaper.url)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -656,8 +681,38 @@ export function WallpaperDialog({
                       }}
                     />
                   </div>
+                  <form
+                    className="rounded-xl border border-[var(--line)] bg-tile/60 p-3"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      applyRemoteWallpaper()
+                    }}
+                  >
+                    <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-fg">
+                      <Link2 className="size-3.5 text-fg-muted" />
+                      使用图片 / 视频直链
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        value={remoteUrl}
+                        onChange={(event) => setRemoteUrl(event.target.value)}
+                        placeholder="https://example.com/wallpaper.jpg"
+                        className="h-9 min-w-0 flex-1 text-xs"
+                        inputMode="url"
+                        aria-label="壁纸直链"
+                      />
+                      <Button type="submit" size="sm" className="shrink-0" disabled={!remoteUrl.trim()}>
+                        使用
+                      </Button>
+                    </div>
+                    <p className="mt-2 text-[10px] leading-relaxed text-fg-subtle">
+                      支持 http(s) 图片直链与 MP4 / WebM 视频直链；远程链接不占用 R2 空间。
+                    </p>
+                  </form>
                   <p className="text-[10px] leading-relaxed text-fg-subtle">
-                    图片 ≤ 15MB，视频 ≤ 50MB（MP4 / WebM）。媒体只保存在本机 IndexedDB，不会上传服务器，也不会进入 JSON 备份。
+                    本机上传：图片 ≤ {formatFileSize(MAX_IMAGE_BYTES)}，视频 ≤{' '}
+                    {formatFileSize(MAX_VIDEO_BYTES)}（MP4 / WebM）。文件只保存在本机
+                    IndexedDB，不进入 JSON 备份；登录后仅当前使用的媒体会同步到 R2。
                   </p>
                   {custom.items.length === 0 ? (
                     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--line)] py-14 text-center">

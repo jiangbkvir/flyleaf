@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from '@/config/media'
 import { deleteMedia, getMedia, listMediaIds, saveMedia, type MediaRecord } from '@/lib/media-store'
 import { createId, formatFileSize } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -11,9 +12,6 @@ export interface CustomMediaItem {
   url: string
   isVideo: boolean
 }
-
-const IMAGE_LIMIT = 15 * 1024 * 1024
-const VIDEO_LIMIT = 50 * 1024 * 1024
 
 export function useCustomMedia(active: boolean) {
   const [items, setItems] = useState<CustomMediaItem[]>([])
@@ -64,9 +62,11 @@ export function useCustomMedia(active: boolean) {
         toast.error('视频格式仅支持 MP4 或 WebM')
         return
       }
-      const limit = isVideo ? VIDEO_LIMIT : IMAGE_LIMIT
+      const limit = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES
       if (file.size > limit) {
-        toast.error(`文件过大，${isVideo ? '视频' : '图片'}上限为 ${formatFileSize(limit)}`)
+        toast.error(
+          `文件 ${formatFileSize(file.size)}，超过${isVideo ? '视频' : '图片'}上限 ${formatFileSize(limit)}`,
+        )
         return
       }
       const id = createId('media')

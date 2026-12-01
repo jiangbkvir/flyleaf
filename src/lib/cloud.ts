@@ -5,6 +5,8 @@ import type {
   ProfilePayload,
   PublicProfile,
 } from '@/types'
+import { mediaLimitForType, mediaLimitLabel } from '@/config/media'
+import { formatFileSize } from '@/lib/utils'
 
 export class ApiError extends Error {
   status: number
@@ -141,6 +143,17 @@ export function getMediaQuota() {
 }
 
 export function uploadMedia(id: string, file: File | Blob, name: string) {
+  const limit = mediaLimitForType(file.type)
+  if (limit === 0) {
+    throw new ApiError(415, '仅支持图片、MP4 或 WebM 视频', 'invalid_type')
+  }
+  if (file.size > limit) {
+    throw new ApiError(
+      413,
+      `${mediaLimitLabel(file.type)}，当前文件 ${formatFileSize(file.size)}`,
+      'media_too_large',
+    )
+  }
   const form = new FormData()
   form.set('id', id)
   form.set('file', file, name)
