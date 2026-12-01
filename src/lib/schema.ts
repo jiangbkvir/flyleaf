@@ -43,6 +43,12 @@ export const settingsSchema = z.object({
     showNavOnHome: z.boolean(),
     showFrequent: z.boolean().optional(),
   }),
+  quote: z
+    .object({
+      showInSearch: z.boolean(),
+      api: z.string(),
+    })
+    .optional(),
   appearance: z.object({
     scheme: z.enum(['auto', 'light', 'dark']),
     accent: z.string(),

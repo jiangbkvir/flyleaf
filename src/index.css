@@ -270,6 +270,11 @@ body::-webkit-scrollbar {
   transition: transform 320ms var(--ease-spring);
 }
 
+.quote-text {
+  display: inline-block;
+  will-change: transform;
+}
+
 .search-submit:hover svg {
   transform: rotate(-7deg) scale(1.08);
 }

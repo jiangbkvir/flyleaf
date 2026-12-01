@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { Cloud, Download, HardDrive, Info, RotateCcw, Upload } from 'lucide-react'
+import { Bookmark, Cloud, Download, HardDrive, Info, RotateCcw, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { SegmentedControl } from '@/components/SegmentedControl'
+import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
@@ -23,28 +24,46 @@ import { Switch } from '@/components/ui/switch'
 import { DATE_FORMAT_OPTIONS, DEFAULT_DATE_FORMAT } from '@/config/clock'
 import { SITE } from '@/config/site'
 import { backupSchema } from '@/lib/schema'
+import { DEFAULT_QUOTE_API } from '@/lib/quote'
 import { downloadJson, todayStamp } from '@/lib/utils'
 import { useApp } from '@/store/app-store'
 import { useAccount } from '@/store/account-store'
 import { STATIC_MODE } from '@/lib/runtime'
-import type { BackupFile, ClockDateFormat, ClockTemplate } from '@/types'
+import { mergeChromeImport, parseChromeBookmarksHtml } from '@/lib/chrome-bookmarks'
+import type {
+  BackupFile,
+  BookmarkCategory,
+  ClockDateFormat,
+  ClockTemplate,
+} from '@/types'
+
+interface BookmarkCategoryImport {
+  categories: BookmarkCategory[]
+  totalLinks: number
+  topLevelFolders: string[]
+}
 
 export function GeneralSettings() {
   const {
     settings,
     sites,
+    engines,
     updateClock,
     updateSearch,
+    updateQuote,
     createBackup,
     importBackup,
+    replaceAllData,
     resetAll,
   } = useApp()
   const { status, user, setAccountOpen } = useAccount()
   const { clock } = settings
   const fileRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<BackupFile | null>(null)
+  const [chromePending, setChromePending] = useState<BookmarkCategoryImport | null>(null)
   const [replaceTarget, setReplaceTarget] = useState<BackupFile | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+  const chromeFileRef = useRef<HTMLInputElement>(null)
 
   function onFileChange(file: File | undefined) {
     if (!file) return
@@ -62,6 +81,46 @@ export function GeneralSettings() {
       }
     }
     reader.readAsText(file)
+  }
+
+  function onChromeFileChange(file: File | undefined) {
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const result = parseChromeBookmarksHtml(String(reader.result))
+        if (result.categories.length === 0 || result.totalLinks === 0) {
+          toast.error('未找到可导入的书签，请确认是 Chrome 导出的书签 HTML 文件')
+          return
+        }
+        setChromePending({
+          categories: result.categories,
+          totalLinks: result.totalLinks,
+          topLevelFolders: result.topLevelFolders,
+        })
+      } catch {
+        toast.error('无法解析书签文件，请确认是 Chrome 导出的 HTML 格式')
+      }
+    }
+    reader.readAsText(file)
+  }
+
+  function onChromeImport() {
+    if (!chromePending) return
+    const result = mergeChromeImport(sites.categories, chromePending.categories)
+    replaceAllData({
+      settings,
+      sites: { schemaVersion: 1, categories: result.categories },
+      engines,
+    })
+    setChromePending(null)
+    const summary = [
+      result.addedCategories > 0 ? `新增 ${result.addedCategories} 个分类` : '',
+      result.mergedCategories > 0 ? `合并 ${result.mergedCategories} 个同名分类` : '',
+      `新增 ${result.addedLinks} 个网址`,
+      result.skippedLinks > 0 ? `跳过 ${result.skippedLinks} 个重复网址` : '',
+    ].filter(Boolean)
+    toast.success(`Chrome 书签已导入：${summary.join('，')}`)
   }
 
   return (
@@ -150,6 +209,45 @@ export function GeneralSettings() {
         </SettingsRow>
       </SettingsSection>
 
+      <SettingsSection
+        title="60sAPI"
+        description="60sAPI 接口相关配置"
+      >
+        <div className="rounded-xl border border-[var(--line)] px-3 py-3">
+          <p className="text-[13px] font-medium text-fg">60s API 地址</p>
+          <p className="text-[11px] text-fg-subtle">
+            默认为 api.diaomao.icu，可替换为自建 60s 实例地址。
+            <a
+              href="https://github.com/vikiboss/60s"
+              target="_blank"
+              rel="noreferrer noopener"
+              className="ml-1 text-accent hover:underline"
+            >
+              开源项目地址
+            </a>
+          </p>
+          <Input
+            key={settings.quote?.api ?? DEFAULT_QUOTE_API}
+            defaultValue={settings.quote?.api ?? DEFAULT_QUOTE_API}
+            placeholder={DEFAULT_QUOTE_API}
+            spellCheck={false}
+            className="mt-2"
+            onBlur={(event) => updateQuote({ api: event.target.value })}
+          />
+        </div>
+        <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] px-3">
+          <SettingsRow
+            label="搜索框显示每日一言"
+            description="关闭后搜索框恢复显示默认提示语。"
+          >
+            <Switch
+              checked={settings.quote?.showInSearch !== false}
+              onCheckedChange={(checked) => updateQuote({ showInSearch: checked })}
+            />
+          </SettingsRow>
+        </div>
+      </SettingsSection>
+
       {STATIC_MODE ? null : (
         <SettingsSection
           title="账户与云端"
@@ -204,6 +302,15 @@ export function GeneralSettings() {
             <Upload className="size-3.5" />
             导入备份
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="col-span-2"
+            onClick={() => chromeFileRef.current?.click()}
+          >
+            <Bookmark className="size-3.5" />
+            导入 Chrome 书签
+          </Button>
         </div>
         <input
           ref={fileRef}
@@ -215,6 +322,23 @@ export function GeneralSettings() {
             event.target.value = ''
           }}
         />
+        <input
+          ref={chromeFileRef}
+          type="file"
+          accept=".html,text/html"
+          className="hidden"
+          onChange={(event) => {
+            onChromeFileChange(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <div className="flex items-start gap-2 rounded-xl bg-tile px-3 py-2.5 text-[11px] leading-relaxed text-fg-muted">
+          <Bookmark className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            支持 Chrome 导出的书签 HTML：Chrome 菜单 → 书签和清单 → 导出书签。
+            导入后文件夹会转换为分类与分组，只新增书签，不覆盖当前主题、搜索引擎和布局设置。
+          </span>
+        </div>
         <div className="flex items-start gap-2 rounded-xl bg-tile px-3 py-2.5 text-[11px] leading-relaxed text-fg-muted">
           <HardDrive className="mt-0.5 size-3.5 shrink-0" />
           导入的 JSON 包含设置、搜索引擎与全部网址，不包含本机上传的图片/视频壁纸，导入后需重新选择。
@@ -292,6 +416,69 @@ export function GeneralSettings() {
               覆盖导入
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setPending(null)}>
+              取消
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(chromePending)}
+        onOpenChange={(open) => {
+          if (!open) setChromePending(null)
+        }}
+      >
+        <DialogContent className="max-w-md p-6" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>导入 Chrome 书签</DialogTitle>
+            <DialogDescription>
+              已解析 {chromePending?.categories.length ?? 0} 个分类、
+              {chromePending?.totalLinks ?? 0} 个网址。同名分类会自动合并，重复网址会跳过。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+            {chromePending?.categories.map((category) => {
+              const linkCount = category.groups.reduce(
+                (total, group) => total + group.links.length,
+                0,
+              )
+              return (
+                <div
+                  key={category.id}
+                  className="flex items-center justify-between gap-3 rounded-lg bg-tile px-3 py-2"
+                >
+                  <span className="truncate text-[12px] text-fg">{category.name}</span>
+                  <span className="shrink-0 text-[11px] text-fg-subtle">
+                    {category.groups.length} 组 · {linkCount} 个
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          <div className="mt-5 flex flex-col gap-2">
+            <Button size="sm" onClick={onChromeImport}>
+              合并导入（推荐）
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (!chromePending) return
+                downloadJson(`chrome-bookmarks-${todayStamp()}.json`, {
+                  app: 'flyleaf',
+                  schemaVersion: 1,
+                  exportedAt: new Date().toISOString(),
+                  settings,
+                  sites: { schemaVersion: 1, categories: chromePending.categories },
+                  engines,
+                })
+                toast.success('Chrome 书签 JSON 已导出')
+              }}
+            >
+              <Download className="size-3.5" />
+              下载解析后的 JSON
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setChromePending(null)}>
               取消
             </Button>
           </div>

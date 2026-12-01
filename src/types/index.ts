@@ -48,6 +48,11 @@ export interface LayoutSettings {
   showFrequent?: boolean
 }
 
+export interface QuoteSettings {
+  showInSearch: boolean
+  api: string
+}
+
 export interface AppearanceSettings {
   scheme: SchemeMode
   accent: string
@@ -64,6 +69,7 @@ export interface Settings {
   clock: ClockSettings
   search: SearchSettings
   layout: LayoutSettings
+  quote?: QuoteSettings
   appearance: AppearanceSettings
 }
 

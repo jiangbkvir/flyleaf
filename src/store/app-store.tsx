@@ -18,6 +18,7 @@ import type {
   BookmarkGroup,
   LinkItem,
   ProfilePayload,
+  QuoteSettings,
   SearchEngine,
   Settings,
   SiteData,
@@ -25,6 +26,7 @@ import type {
 } from '@/types'
 import { applyBackup } from '@/lib/backup'
 import { applyLinkPatch, recordLinkVisitInSites } from '@/lib/frequent-links'
+import { DEFAULT_QUOTE_API } from '@/lib/quote'
 import { reindexCategories } from '@/lib/site-data'
 import { createId } from '@/lib/utils'
 import {
@@ -57,6 +59,7 @@ interface AppContextValue {
   updateClock: (patch: Partial<Settings['clock']>) => void
   updateSearch: (patch: Partial<Settings['search']>) => void
   updateLayout: (patch: Partial<Settings['layout']>) => void
+  updateQuote: (patch: Partial<QuoteSettings>) => void
   updateAppearance: (patch: Partial<AppearanceSettings>) => void
   applyWallpaper: (wallpaper: WallpaperState) => void
   toggleFavoriteWallpaper: (wallpaper: WallpaperState) => void
@@ -207,6 +210,18 @@ export function AppProvider({
     setSettingsState((current) => ({
       ...current,
       layout: { ...current.layout, ...patch },
+    }))
+  }, [])
+
+  const updateQuote = useCallback((patch: Partial<QuoteSettings>) => {
+    setSettingsState((current) => ({
+      ...current,
+      quote: {
+        showInSearch: true,
+        api: DEFAULT_QUOTE_API,
+        ...current.quote,
+        ...patch,
+      },
     }))
   }, [])
 
@@ -615,6 +630,7 @@ export function AppProvider({
     updateClock,
     updateSearch,
     updateLayout,
+    updateQuote,
     updateAppearance,
     applyWallpaper,
     toggleFavoriteWallpaper,

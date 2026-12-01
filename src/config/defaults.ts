@@ -22,6 +22,10 @@ export const DEFAULT_SETTINGS: Settings = {
     showNavOnHome: true,
     showFrequent: true,
   },
+  quote: {
+    showInSearch: true,
+    api: 'https://api.diaomao.icu',
+  },
   appearance: {
     scheme: 'dark',
     accent: '#5db31f',

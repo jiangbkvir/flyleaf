@@ -27,12 +27,16 @@ export function SearchBar({
   const [open, setOpen] = useState(false)
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
+  const [focused, setFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const quoteScrollRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
   const showEngineName = settings.search.showEngineName === true
   const dailyQuote = useDailyQuote()
   const typedQuote = useTypewriter(dailyQuote)
+  const quoteVisible =
+    !query && !focused && settings.quote?.showInSearch !== false && dailyQuote
   const suggestions = useMemo(
     () => buildSearchSuggestions(visibleCategories, query),
     [query, visibleCategories],
@@ -65,6 +69,12 @@ export function SearchBar({
     window.addEventListener('pointerdown', onPointerDown)
     return () => window.removeEventListener('pointerdown', onPointerDown)
   }, [showSuggestions])
+
+  useEffect(() => {
+    const box = quoteScrollRef.current
+    if (!box) return
+    box.scrollLeft = Math.max(0, box.scrollWidth - box.clientWidth)
+  }, [typedQuote])
 
   function openSuggestion(suggestion: SearchSuggestion) {
     setShowSuggestions(false)
@@ -205,58 +215,77 @@ export function SearchBar({
           </Popover>
         )}
 
-        <input
-          ref={inputRef}
-          data-search-input
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            setHighlightedIndex(0)
-            setShowSuggestions(event.target.value.trim().length > 0)
-          }}
-          onFocus={() => {
-            if (query.trim()) setShowSuggestions(true)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown' && suggestionsVisible) {
-              event.preventDefault()
-              setHighlightedIndex((current) => (current + 1) % suggestions.length)
-              return
-            }
-            if (event.key === 'ArrowUp' && suggestionsVisible) {
-              event.preventDefault()
-              setHighlightedIndex(
-                (current) => (current - 1 + suggestions.length) % suggestions.length,
-              )
-              return
-            }
-            if (event.key === 'Escape' && suggestionsVisible) {
-              event.preventDefault()
-              setShowSuggestions(false)
-              return
-            }
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              if (suggestionsVisible) {
-                const suggestion = suggestions[Math.min(highlightedIndex, suggestions.length - 1)]
-                if (suggestion) openSuggestion(suggestion)
-              } else {
-                submit()
+        <div
+          className="relative flex h-full min-w-0 flex-1 items-center"
+          onClick={() => inputRef.current?.focus()}
+        >
+          <input
+            ref={inputRef}
+            data-search-input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setHighlightedIndex(0)
+              setShowSuggestions(event.target.value.trim().length > 0)
+            }}
+            onFocus={() => {
+              setFocused(true)
+              if (query.trim()) setShowSuggestions(true)
+            }}
+            onBlur={() => setFocused(false)}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' && suggestionsVisible) {
+                event.preventDefault()
+                setHighlightedIndex((current) => (current + 1) % suggestions.length)
+                return
               }
+              if (event.key === 'ArrowUp' && suggestionsVisible) {
+                event.preventDefault()
+                setHighlightedIndex(
+                  (current) => (current - 1 + suggestions.length) % suggestions.length,
+                )
+                return
+              }
+              if (event.key === 'Escape' && suggestionsVisible) {
+                event.preventDefault()
+                setShowSuggestions(false)
+                return
+              }
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                if (suggestionsVisible) {
+                  const suggestion = suggestions[Math.min(highlightedIndex, suggestions.length - 1)]
+                  if (suggestion) openSuggestion(suggestion)
+                } else {
+                  submit()
+                }
+              }
+            }}
+            role="combobox"
+            aria-expanded={suggestionsVisible}
+            aria-controls={suggestionsVisible ? 'search-suggestions' : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              suggestionsVisible ? `search-suggestion-${highlightedIndex}` : undefined
             }
-          }}
-          role="combobox"
-          aria-expanded={suggestionsVisible}
-          aria-controls={suggestionsVisible ? 'search-suggestions' : undefined}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            suggestionsVisible ? `search-suggestion-${highlightedIndex}` : undefined
-          }
-          placeholder={typedQuote}
-          className="search-input h-full min-w-0 flex-1 bg-transparent px-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle md:text-base"
-          spellCheck={false}
-          autoComplete="off"
-        />
+            placeholder={quoteVisible ? ' ' : '/ 聚焦搜索 · Enter 搜索'}
+            className="search-input h-full w-full min-w-0 bg-transparent px-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle md:text-base"
+            spellCheck={false}
+            autoComplete="off"
+          />
+          {quoteVisible ? (
+            <div
+              ref={quoteScrollRef}
+              className="quote-scroll pointer-events-none absolute inset-0 flex items-center overflow-hidden px-2"
+            >
+              <span
+                className="quote-text whitespace-nowrap text-[15px] text-fg-subtle md:text-base"
+              >
+                {typedQuote}
+              </span>
+            </div>
+          ) : null}
+        </div>
 
         {query ? (
           <button

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-
-const QUOTE_API = 'https://60s.jiangbkvir.workers.dev/v2/hitokoto?encoding=text'
+import { useApp } from '@/store/app-store'
+import { quoteEndpoint } from '@/lib/quote'
 
 const TYPE_SPEED_MS = 70
 const DELETE_SPEED_MS = 30
-const HOLD_AFTER_TYPING_MS = 2200
-const HOLD_BEFORE_TYPING_MS = 700
+const HOLD_AFTER_TYPING_MS = 2400
+const HOLD_BEFORE_TYPING_MS = 900
 
 function wait(ms: number): { promise: Promise<void>; clear: () => void } {
   let timer = 0
@@ -16,14 +16,22 @@ function wait(ms: number): { promise: Promise<void>; clear: () => void } {
 }
 
 export function useDailyQuote(): string | null {
+  const { settings } = useApp()
+  const quoteSettings = settings.quote
+  const showInSearch = quoteSettings?.showInSearch !== false
+  const api = quoteSettings?.api
   const [quote, setQuote] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!showInSearch) {
+      setQuote(null)
+      return
+    }
     let cancelled = false
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 8000)
 
-    fetch(QUOTE_API, { signal: controller.signal })
+    fetch(quoteEndpoint(api, 'text'), { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return
         const text = (await response.text()).trim()
@@ -39,7 +47,7 @@ export function useDailyQuote(): string | null {
       cancelled = true
       controller.abort()
     }
-  }, [])
+  }, [api, showInSearch])
 
   return quote
 }
