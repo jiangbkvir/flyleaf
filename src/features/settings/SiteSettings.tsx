@@ -39,8 +39,64 @@ import { TextPromptDialog } from '@/components/TextPromptDialog'
 import { LinkIcon } from '@/features/bookmarks/LinkCard'
 import { SEED_SITES } from '@/config/seed-sites'
 import { useApp } from '@/store/app-store'
-import type { BookmarkGroup, LinkItem } from '@/types'
+import type { BookmarkCategory, BookmarkGroup, LinkItem } from '@/types'
 import { cn, hostnameOf } from '@/lib/utils'
+
+function SortableCategoryRow({
+  category,
+  selected,
+  linkCount,
+  onSelect,
+}: {
+  category: BookmarkCategory
+  selected: boolean
+  linkCount: number
+  onSelect: () => void
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: category.id })
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn(
+        'flex shrink-0 items-center gap-0.5 rounded-xl transition md:w-full',
+        selected
+          ? 'bg-[var(--panel)] text-fg shadow-sm'
+          : 'text-fg-muted hover:bg-tile hover:text-fg',
+        isDragging && 'z-20 bg-tile opacity-80 shadow-lg',
+      )}
+    >
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg active:cursor-grabbing"
+        aria-label={`拖动排序：${category.name}`}
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="size-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={onSelect}
+        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2 py-2 text-left text-[12px] font-medium"
+      >
+        <span className="truncate">{category.name}</span>
+        <span className="ml-auto text-[10px] text-fg-subtle">{linkCount}</span>
+        {!category.visible ? <EyeOff className="size-3 text-fg-subtle" /> : null}
+      </button>
+    </div>
+  )
+}
 
 function SortableLinkRow({
   link,
@@ -109,6 +165,7 @@ export function SiteSettings() {
     renameCategory,
     deleteCategory,
     toggleCategory,
+    moveCategory,
     restoreDefaultCategories,
     addLink,
     updateLink,
@@ -146,7 +203,15 @@ export function SiteSettings() {
     [selectedCategory],
   )
 
-  function onDragEnd(event: DragEndEvent) {
+  function onCategoryDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const overIndex = sites.categories.findIndex((category) => category.id === over.id)
+    if (overIndex < 0) return
+    moveCategory(String(active.id), overIndex)
+  }
+
+  function onLinkDragEnd(event: DragEndEvent) {
     const { active, over } = event
     if (!over) return
     const activeId = String(active.id)
@@ -171,47 +236,56 @@ export function SiteSettings() {
 
   return (
     <div className="space-y-4">
-      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-[var(--line)] bg-tile p-1.5 md:flex-col md:overflow-visible">
-        {sites.categories.map((category) => (
-          <button
-            key={category.id}
-            type="button"
-            onClick={() => setSelectedCategoryId(category.id)}
-            className={cn(
-              'flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-left text-[12px] font-medium transition md:w-full',
-              selectedCategoryId === category.id
-                ? 'bg-[var(--panel)] text-fg shadow-sm'
-                : 'text-fg-muted hover:bg-tile hover:text-fg',
-            )}
+      <div className="space-y-1.5">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-[var(--line)] bg-tile p-1.5 md:flex-col md:overflow-visible">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onCategoryDragEnd}
           >
-            <span className="truncate">{category.name}</span>
-            <span className="ml-auto text-[10px] text-fg-subtle">
-              {category.groups.reduce((sum, group) => sum + group.links.length, 0)}
-            </span>
-            {!category.visible ? <EyeOff className="size-3 text-fg-subtle" /> : null}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setCategoryDialog(true)}
-          className="flex shrink-0 items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--line)] px-3 py-2 text-[11px] text-fg-subtle transition hover:border-accent/40 hover:text-fg md:w-full"
-        >
-          <Plus className="size-3" />
-          新建分类
-        </button>
-        {missingSeedCount > 0 ? (
+            <SortableContext
+              items={sites.categories.map((category) => category.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              {sites.categories.map((category) => (
+                <SortableCategoryRow
+                  key={category.id}
+                  category={category}
+                  selected={selectedCategoryId === category.id}
+                  linkCount={category.groups.reduce(
+                    (sum, group) => sum + group.links.length,
+                    0,
+                  )}
+                  onSelect={() => setSelectedCategoryId(category.id)}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
           <button
             type="button"
-            onClick={() => {
-              restoreDefaultCategories()
-              toast.success(`已补充 ${missingSeedCount} 个内置分类`)
-            }}
+            onClick={() => setCategoryDialog(true)}
             className="flex shrink-0 items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--line)] px-3 py-2 text-[11px] text-fg-subtle transition hover:border-accent/40 hover:text-fg md:w-full"
           >
-            <RotateCcw className="size-3" />
-            恢复内置分类
+            <Plus className="size-3" />
+            新建分类
           </button>
-        ) : null}
+          {missingSeedCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                restoreDefaultCategories()
+                toast.success(`已补充 ${missingSeedCount} 个内置分类`)
+              }}
+              className="flex shrink-0 items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--line)] px-3 py-2 text-[11px] text-fg-subtle transition hover:border-accent/40 hover:text-fg md:w-full"
+            >
+              <RotateCcw className="size-3" />
+              恢复内置分类
+            </button>
+          ) : null}
+        </div>
+        <p className="px-2 text-[10px] text-fg-subtle">
+          拖动分类左侧的手柄，可调整首页页签顺序。
+        </p>
       </div>
 
       {selectedCategory ? (
@@ -260,7 +334,7 @@ export function SiteSettings() {
             </DropdownMenu>
           </div>
 
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onLinkDragEnd}>
             <div className="space-y-0.5 rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--panel)_55%,transparent)] p-2.5">
               <SortableContext
                 items={selectedLinks.map((link) => link.id)}
