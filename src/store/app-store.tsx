@@ -23,6 +23,8 @@ import type {
   SiteData,
   WallpaperState,
 } from '@/types'
+import { applyBackup } from '@/lib/backup'
+import { reindexCategories } from '@/lib/site-data'
 import { createId } from '@/lib/utils'
 import {
   STORAGE_KEYS,
@@ -86,18 +88,6 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-function reindexCategories(categories: BookmarkCategory[]) {
-  return categories.map((category, categoryIndex) => ({
-    ...category,
-    order: categoryIndex,
-    groups: category.groups.map((group, groupIndex) => ({
-      ...group,
-      order: groupIndex,
-      links: group.links.map((link, linkIndex) => ({ ...link, order: linkIndex })),
-    })),
-  }))
-}
-
 function mapGroups(
   sites: SiteData,
   mapper: (group: BookmarkGroup, category: BookmarkCategory) => BookmarkGroup,
@@ -131,6 +121,8 @@ export function AppProvider({
   const [engines, setEnginesState] = useState<SearchEngine[]>(
     () => initialData?.engines ?? readEngines(),
   )
+  const backupStateRef = useRef({ settings, sites, engines })
+  backupStateRef.current = { settings, sites, engines }
   const skipWrite = useRef({
     settings: Boolean(initialData),
     sites: Boolean(initialData),
@@ -534,26 +526,12 @@ export function AppProvider({
   }, [])
 
   const importBackup = useCallback((backup: BackupFile, mode: 'replace' | 'merge') => {
-    setSettingsState(localizeDynamicWallpapers(backup.settings))
+    const next = applyBackup(backupStateRef.current, backup, mode)
     if (mode === 'replace') {
-      setSitesState(backup.sites)
-      setEnginesState(backup.engines)
-      return
+      setSettingsState(localizeDynamicWallpapers(next.settings))
     }
-    setSitesState((current) => {
-      const categoryMap = new Map(current.categories.map((category) => [category.id, category]))
-      backup.sites.categories.forEach((category) => {
-        if (!categoryMap.has(category.id)) categoryMap.set(category.id, category)
-      })
-      return { schemaVersion: 1, categories: reindexCategories([...categoryMap.values()]) }
-    })
-    setEnginesState((current) => {
-      const map = new Map(current.map((engine) => [engine.id, engine]))
-      backup.engines.forEach((engine) => {
-        if (!map.has(engine.id)) map.set(engine.id, engine)
-      })
-      return [...map.values()].map((engine, order) => ({ ...engine, order }))
-    })
+    setSitesState(next.sites)
+    setEnginesState(next.engines)
   }, [])
 
   const createBackup = useCallback(

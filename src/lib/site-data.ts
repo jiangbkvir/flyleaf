@@ -1,6 +1,18 @@
-import type { SiteData } from '@/types'
+import type { BookmarkCategory, SiteData } from '@/types'
 
 const REMOVED_GROUP_NAMES = new Set(['视频'])
+
+export function reindexCategories(categories: BookmarkCategory[]): BookmarkCategory[] {
+  return categories.map((category, categoryIndex) => ({
+    ...category,
+    order: categoryIndex,
+    groups: category.groups.map((group, groupIndex) => ({
+      ...group,
+      order: groupIndex,
+      links: group.links.map((link, linkIndex) => ({ ...link, order: linkIndex })),
+    })),
+  }))
+}
 
 export function reindexSiteData(sites: SiteData): SiteData {
   let removed = false
@@ -19,14 +31,6 @@ export function reindexSiteData(sites: SiteData): SiteData {
   if (!removed) return next
   return {
     ...next,
-    categories: categories.map((category, categoryIndex) => ({
-      ...category,
-      order: categoryIndex,
-      groups: category.groups.map((group, groupIndex) => ({
-        ...group,
-        order: groupIndex,
-        links: group.links.map((link, linkIndex) => ({ ...link, order: linkIndex })),
-      })),
-    })),
+    categories: reindexCategories(categories),
   }
 }
