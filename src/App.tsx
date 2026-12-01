@@ -48,7 +48,7 @@ function Home() {
         <div className={showNavOnHome ? 'flex min-h-0 w-full flex-1 flex-col' : 'contents'}>
           <section
             className={cn(
-              'relative flex flex-col items-center px-4 sm:px-6',
+              'relative z-30 flex flex-col items-center px-4 sm:px-6',
               showNavOnHome
                 ? 'shrink-0 pb-5 pt-16 md:pb-6 md:pt-20'
                 : 'min-h-[100svh] justify-center pb-20 pt-20',

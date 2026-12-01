@@ -30,6 +30,7 @@
   --fg-muted: #59616b;
   --fg-subtle: #7c8590;
   --panel: rgba(255, 255, 255, 0.62);
+  --panel-strong: rgba(255, 255, 255, 0.94);
   --panel-border: rgba(24, 30, 36, 0.08);
   --tile: rgba(255, 255, 255, 0.7);
   --tile-hover: rgba(255, 255, 255, 0.94);
@@ -54,6 +55,7 @@ html[data-scheme="dark"] {
   --fg-muted: rgba(242, 246, 250, 0.7);
   --fg-subtle: rgba(242, 246, 250, 0.48);
   --panel: rgba(15, 18, 23, 0.62);
+  --panel-strong: rgba(15, 18, 23, 0.95);
   --panel-border: rgba(255, 255, 255, 0.14);
   --tile: rgba(255, 255, 255, 0.1);
   --tile-hover: rgba(255, 255, 255, 0.2);
@@ -134,6 +136,13 @@ body::-webkit-scrollbar {
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+
+.search-suggestion-panel {
+  background: var(--panel-strong);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(34px) saturate(165%);
+  -webkit-backdrop-filter: blur(34px) saturate(165%);
 }
 
 .clock-card {
