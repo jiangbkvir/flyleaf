@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CornerDownLeft, Search, X } from 'lucide-react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildSearchUrl } from '@/config/search-engines'
 import { useIsMobile } from '@/hooks/use-media-query'
 import { useApp } from '@/store/app-store'
+import { buildSearchSuggestions, type SearchSuggestion } from '@/lib/search-suggestions'
 import { cn, parseDirectUrl } from '@/lib/utils'
 import { toast } from 'sonner'
+import { LinkIcon } from '@/features/bookmarks/LinkCard'
+import { useDailyQuote } from './use-daily-quote'
 import { EngineIcon } from './EngineIcon'
 import { EnginePanel } from './EnginePanel'
 
@@ -19,12 +22,24 @@ export function SearchBar({
   className?: string
   readOnly?: boolean
 }) {
-  const { activeEngine, settings, updateSearch } = useApp()
+  const { activeEngine, settings, updateSearch, visibleCategories, recordLinkVisit } = useApp()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
   const showEngineName = settings.search.showEngineName === true
+  const dailyQuote = useDailyQuote()
+  const placeholder = dailyQuote
+    ? `${dailyQuote} · Enter 搜索`
+    : '/ 聚焦搜索 · Enter 搜索'
+  const suggestions = useMemo(
+    () => buildSearchSuggestions(visibleCategories, query),
+    [query, visibleCategories],
+  )
+  const suggestionsVisible = showSuggestions && suggestions.length > 0
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -41,6 +56,27 @@ export function SearchBar({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
+
+  useEffect(() => {
+    if (!showSuggestions) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) {
+        setShowSuggestions(false)
+      }
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    return () => window.removeEventListener('pointerdown', onPointerDown)
+  }, [showSuggestions])
+
+  function openSuggestion(suggestion: SearchSuggestion) {
+    setShowSuggestions(false)
+    if (!readOnly) recordLinkVisit(suggestion.link)
+    const anchor = document.createElement('a')
+    anchor.href = suggestion.link.url
+    anchor.target = '_blank'
+    anchor.rel = 'noopener noreferrer'
+    anchor.click()
+  }
 
   function submit() {
     const trimmed = query.trim()
@@ -93,13 +129,16 @@ export function SearchBar({
   )
 
   return (
-    <div className={cn('relative w-full', className)}>
+    <div ref={containerRef} className={cn('relative w-full', className)}>
       <div className="glass-panel search-shell flex h-16 items-center rounded-full">
         {isMobile ? (
           <>
             <button
               type="button"
-              onClick={() => setOpen(true)}
+                onClick={() => {
+                  setShowSuggestions(false)
+                  setOpen(true)
+                }}
               className={cn(
                 'flex h-full shrink-0 items-center rounded-l-full text-sm font-medium text-fg transition-colors duration-200',
                 showEngineName ? 'gap-1.5 px-3.5' : 'w-10 justify-center px-0',
@@ -140,7 +179,13 @@ export function SearchBar({
             </Dialog>
           </>
         ) : (
-          <Popover open={open} onOpenChange={setOpen}>
+          <Popover
+            open={open}
+            onOpenChange={(nextOpen) => {
+              setOpen(nextOpen)
+              if (nextOpen) setShowSuggestions(false)
+            }}
+          >
             <PopoverTrigger asChild>{selectorButton}</PopoverTrigger>
             <PopoverContent
               className="max-h-[min(540px,calc(50svh-64px))] w-[min(680px,calc(100vw-3rem))] overflow-hidden p-2"
@@ -166,14 +211,50 @@ export function SearchBar({
           ref={inputRef}
           data-search-input
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setHighlightedIndex(0)
+            setShowSuggestions(event.target.value.trim().length > 0)
+          }}
+          onFocus={() => {
+            if (query.trim()) setShowSuggestions(true)
+          }}
           onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && suggestionsVisible) {
+              event.preventDefault()
+              setHighlightedIndex((current) => (current + 1) % suggestions.length)
+              return
+            }
+            if (event.key === 'ArrowUp' && suggestionsVisible) {
+              event.preventDefault()
+              setHighlightedIndex(
+                (current) => (current - 1 + suggestions.length) % suggestions.length,
+              )
+              return
+            }
+            if (event.key === 'Escape' && suggestionsVisible) {
+              event.preventDefault()
+              setShowSuggestions(false)
+              return
+            }
             if (event.key === 'Enter') {
               event.preventDefault()
-              submit()
+              if (suggestionsVisible) {
+                const suggestion = suggestions[Math.min(highlightedIndex, suggestions.length - 1)]
+                if (suggestion) openSuggestion(suggestion)
+              } else {
+                submit()
+              }
             }
           }}
-          placeholder="/ 聚焦搜索 · Enter 搜索"
+          role="combobox"
+          aria-expanded={suggestionsVisible}
+          aria-controls={suggestionsVisible ? 'search-suggestions' : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            suggestionsVisible ? `search-suggestion-${highlightedIndex}` : undefined
+          }
+          placeholder={placeholder}
           className="search-input h-full min-w-0 flex-1 bg-transparent px-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle md:text-base"
           spellCheck={false}
           autoComplete="off"
@@ -184,6 +265,8 @@ export function SearchBar({
             type="button"
             onClick={() => {
               setQuery('')
+              setShowSuggestions(false)
+              setHighlightedIndex(0)
               inputRef.current?.focus()
             }}
             className="animate-pop mr-1 hidden size-8 shrink-0 items-center justify-center rounded-full text-fg-subtle transition-colors hover:text-fg sm:flex"
@@ -202,6 +285,60 @@ export function SearchBar({
           <Search className="size-6" strokeWidth={1.8} />
         </button>
       </div>
+
+      {suggestionsVisible ? (
+        <div
+          id="search-suggestions"
+          role="listbox"
+          aria-label="匹配的书签"
+          className="glass-panel search-suggestion-panel animate-pop absolute inset-x-0 top-[calc(100%+0.55rem)] z-40 overflow-hidden rounded-[22px] p-1.5"
+        >
+          <div className="flex items-center justify-between px-3 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-fg-subtle">
+            <span>书签</span>
+            <span>{suggestions.length}</span>
+          </div>
+          <ul className="max-h-[min(360px,42svh)] overflow-y-auto overscroll-contain">
+            {suggestions.map((suggestion, index) => (
+              <li key={suggestion.key}>
+                <button
+                  id={`search-suggestion-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={index === highlightedIndex}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setHighlightedIndex(index)}
+                  onClick={() => openSuggestion(suggestion)}
+                  className={cn(
+                    'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors duration-150',
+                    index === highlightedIndex ? 'bg-tile-hover' : 'hover:bg-tile',
+                  )}
+                >
+                  <LinkIcon link={suggestion.link} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-fg">
+                      {suggestion.link.title}
+                    </span>
+                    <span className="block truncate text-[11px] text-fg-subtle">
+                      {suggestion.host}
+                      {suggestion.categoryName ? ` · ${suggestion.categoryName}` : ''}
+                    </span>
+                  </span>
+                  <CornerDownLeft
+                    className={cn(
+                      'size-3.5 shrink-0 transition-opacity duration-150',
+                      index === highlightedIndex ? 'opacity-60' : 'opacity-0',
+                    )}
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-end gap-3 px-3 pb-1 pt-1.5 text-[10px] text-fg-subtle">
+            <span>↑↓ 选择</span>
+            <span>Enter 打开</span>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
