@@ -205,6 +205,15 @@ export function AppearanceSettings({ onOpenWallpaper }: { onOpenWallpaper: () =>
             onCheckedChange={(checked) => updateLayout({ showNavOnHome: checked })}
           />
         </SettingsRow>
+        <SettingsRow
+          label="展示「常用」分类"
+          description="在分类最前方显示按点击次数排序的常用网址，最多 12 个。"
+        >
+          <Switch
+            checked={layout.showFrequent !== false}
+            onCheckedChange={(checked) => updateLayout({ showFrequent: checked })}
+          />
+        </SettingsRow>
       </SettingsSection>
     </div>
   )

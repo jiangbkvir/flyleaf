@@ -24,6 +24,7 @@ import type {
   WallpaperState,
 } from '@/types'
 import { applyBackup } from '@/lib/backup'
+import { applyLinkPatch, recordLinkVisitInSites } from '@/lib/frequent-links'
 import { reindexCategories } from '@/lib/site-data'
 import { createId } from '@/lib/utils'
 import {
@@ -71,6 +72,7 @@ interface AppContextValue {
   moveGroup: (groupId: string, toCategoryId: string, toIndex: number) => void
   addLink: (groupId: string, input: LinkInput) => void
   updateLink: (linkId: string, patch: Partial<LinkInput>) => void
+  recordLinkVisit: (link: Pick<LinkItem, 'id' | 'url'>) => void
   deleteLink: (linkId: string) => void
   toggleLink: (linkId: string) => void
   moveLink: (linkId: string, toGroupId: string, toIndex: number) => void
@@ -403,17 +405,15 @@ export function AppProvider({
       mapGroups(current, (group) => ({
         ...group,
         links: group.links.map((link) =>
-          link.id === linkId
-            ? {
-                ...link,
-                ...patch,
-                title: patch.title?.trim() || link.title,
-                url: patch.url?.trim() || link.url,
-              }
-            : link,
+          link.id === linkId ? applyLinkPatch(link, patch) : link,
         ),
       })),
     )
+  }, [])
+
+  const recordLinkVisit = useCallback((link: Pick<LinkItem, 'id' | 'url'>) => {
+    const visitedAt = Date.now()
+    setSitesState((current) => recordLinkVisitInSites(current, link, visitedAt))
   }, [])
 
   const deleteLink = useCallback((linkId: string) => {
@@ -617,6 +617,7 @@ export function AppProvider({
     moveGroup,
     addLink,
     updateLink,
+    recordLinkVisit,
     deleteLink,
     toggleLink,
     moveLink,

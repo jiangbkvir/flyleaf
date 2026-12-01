@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   layout: {
     showNavOnHome: true,
+    showFrequent: true,
   },
   appearance: {
     scheme: 'dark',

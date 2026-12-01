@@ -45,6 +45,7 @@ export interface SearchSettings {
 
 export interface LayoutSettings {
   showNavOnHome: boolean
+  showFrequent?: boolean
 }
 
 export interface AppearanceSettings {
@@ -74,6 +75,8 @@ export interface LinkItem {
   description?: string
   order: number
   visible: boolean
+  visits?: number
+  lastVisitedAt?: number
 }
 
 export interface BookmarkGroup {

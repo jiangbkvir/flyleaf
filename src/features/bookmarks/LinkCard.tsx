@@ -83,8 +83,10 @@ export function LinkCard({
   onEdit,
   onDelete,
   onHide,
+  onVisit,
   dense = false,
   readOnly = false,
+  showManage = true,
   className,
   style,
 }: {
@@ -92,11 +94,14 @@ export function LinkCard({
   onEdit: (link: LinkItem) => void
   onDelete: (link: LinkItem) => void
   onHide: (link: LinkItem) => void
+  onVisit?: (link: LinkItem) => void
   dense?: boolean
   readOnly?: boolean
+  showManage?: boolean
   className?: string
   style?: CSSProperties
 }) {
+  const manage = showManage && !readOnly
   return (
     <div className={cn('link-card group relative', className)} style={style}>
       <a
@@ -104,9 +109,10 @@ export function LinkCard({
         target="_blank"
         rel="noreferrer noopener"
         title={link.description || link.title}
+        onClick={() => onVisit?.(link)}
         className={cn(
           'glass-tile-interactive relative flex items-center gap-2.5 overflow-hidden rounded-[15px] px-3 md:px-3.5',
-          readOnly ? 'pr-3' : 'pr-7',
+          manage ? 'pr-7' : 'pr-3',
           dense ? 'h-11 md:h-12 [@media(min-height:900px)]:h-[52px]' : 'h-[52px] md:h-[58px]',
         )}
       >
@@ -117,7 +123,7 @@ export function LinkCard({
           {link.title}
         </span>
       </a>
-      {readOnly ? null : (
+      {manage ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -147,7 +153,7 @@ export function LinkCard({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      )}
+      ) : null}
     </div>
   )
 }

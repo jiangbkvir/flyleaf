@@ -4,6 +4,10 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LinkFormDialog } from '@/components/LinkFormDialog'
 import { useApp } from '@/store/app-store'
 import type { LinkItem } from '@/types'
+import {
+  FREQUENT_CATEGORY_ID,
+  buildFrequentLinks,
+} from '@/lib/frequent-links'
 import { cn } from '@/lib/utils'
 import { LinkCard } from './LinkCard'
 
@@ -16,26 +20,47 @@ export function SiteNav({
   dense?: boolean
   readOnly?: boolean
 }) {
-  const { visibleCategories, sites, updateLink, deleteLink, toggleLink, moveLink, addLink } =
-    useApp()
-  const [activeId, setActiveId] = useState<string>('')
+  const {
+    visibleCategories,
+    sites,
+    settings,
+    updateLink,
+    recordLinkVisit,
+    deleteLink,
+    toggleLink,
+    moveLink,
+    addLink,
+  } = useApp()
+  const showFrequent = settings.layout.showFrequent !== false
+  const frequentLinks = useMemo(() => buildFrequentLinks(visibleCategories), [visibleCategories])
+  const defaultTabId =
+    showFrequent && frequentLinks.length > 0
+      ? FREQUENT_CATEGORY_ID
+      : visibleCategories[0]?.id ?? ''
+  const [activeId, setActiveId] = useState<string>(defaultTabId)
   const [editing, setEditing] = useState<LinkItem | null>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [deleting, setDeleting] = useState<LinkItem | null>(null)
 
   useEffect(() => {
-    if (!visibleCategories.some((category) => category.id === activeId)) {
-      setActiveId(visibleCategories[0]?.id ?? '')
+    const available = new Set(visibleCategories.map((category) => category.id))
+    if (showFrequent) available.add(FREQUENT_CATEGORY_ID)
+    if (!activeId || !available.has(activeId)) {
+      setActiveId(defaultTabId)
     }
-  }, [activeId, visibleCategories])
+  }, [activeId, defaultTabId, showFrequent, visibleCategories])
 
+  const isFrequent = activeId === FREQUENT_CATEGORY_ID
   const activeCategory = visibleCategories.find((category) => category.id === activeId)
   const links = useMemo(
-    () => activeCategory?.groups.flatMap((group) => group.links) ?? [],
-    [activeCategory],
+    () =>
+      isFrequent
+        ? frequentLinks.map((item) => item.link)
+        : activeCategory?.groups.flatMap((group) => group.links) ?? [],
+    [activeCategory, frequentLinks, isFrequent],
   )
 
-  const addButton = readOnly ? null : (
+  const addButton = readOnly || isFrequent ? null : (
     <div className={cn('flex shrink-0 justify-center', dense ? 'mt-1 mb-2' : 'mt-10')}>
       <button
         type="button"
@@ -94,6 +119,21 @@ export function SiteNav({
         style={{ animationDelay: '210ms' }}
       >
         <div className="no-scrollbar glass-tile flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1.5">
+          {showFrequent ? (
+            <button
+              key={FREQUENT_CATEGORY_ID}
+              type="button"
+              onClick={() => setActiveId(FREQUENT_CATEGORY_ID)}
+              className={cn(
+                'relative shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow,transform] duration-300 active:scale-95 md:px-5 md:text-sm',
+                isFrequent
+                  ? 'accent-solid accent-glow'
+                  : 'text-fg-muted hover:bg-tile hover:text-fg',
+              )}
+            >
+              常用
+            </button>
+          ) : null}
           {visibleCategories.map((category) => (
             <button
               key={category.id}
@@ -131,8 +171,10 @@ export function SiteNav({
               link={link}
               dense={dense}
               readOnly={readOnly}
+              showManage={!isFrequent}
               className="animate-stagger-item"
               style={{ animationDelay: `${Math.min(linkIndex * 24, 300)}ms` }}
+              onVisit={readOnly ? undefined : (item) => recordLinkVisit(item)}
               onEdit={(item) => {
                 setEditing(item)
                 setEditOpen(true)
@@ -144,7 +186,7 @@ export function SiteNav({
         </div>
         {links.length === 0 ? (
           <div className="flex h-[52px] items-center justify-center rounded-[15px] border border-dashed border-[var(--line)] text-xs text-fg-subtle">
-            这个分类还是空的
+            {isFrequent ? '还没有常用记录，点击任意书签后会自动出现在这里' : '这个分类还是空的'}
           </div>
         ) : null}
         {dense ? addButton : null}

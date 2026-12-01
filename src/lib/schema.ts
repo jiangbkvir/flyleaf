@@ -41,6 +41,7 @@ export const settingsSchema = z.object({
   }),
   layout: z.object({
     showNavOnHome: z.boolean(),
+    showFrequent: z.boolean().optional(),
   }),
   appearance: z.object({
     scheme: z.enum(['auto', 'light', 'dark']),
@@ -62,6 +63,8 @@ export const linkSchema = z.object({
   description: z.string().optional(),
   order: z.number(),
   visible: z.boolean(),
+  visits: z.number().int().nonnegative().optional(),
+  lastVisitedAt: z.number().nonnegative().optional(),
 })
 
 export const groupSchema = z.object({
