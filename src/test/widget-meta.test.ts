@@ -14,6 +14,7 @@ describe('工具卡片最大行高', () => {
     expect(maxRowsById.get('converter')).toBe(4)
     expect(maxRowsById.get('health')).toBe(4)
     expect(maxRowsById.get('password')).toBe(4)
+    expect(maxRowsById.get('qq-avatar')).toBe(4)
     expect(maxRowsById.get('world-clock')).toBe(10)
     expect(maxRowsById.get('douban')).toBe(10)
   })
@@ -43,6 +44,7 @@ describe('工具卡片最大行高', () => {
       'cron',
       'qr-generator',
       'qr-decoder',
+      'qq-avatar',
     ]) {
       expect(fillHeightById.get(id), id).toBeFalsy()
     }

@@ -109,6 +109,7 @@ export default defineWidget({
 - 长周期数据（热榜、资讯）建议 `ttlMs` 为 30 分钟；实时数据再调低。
 - 请求失败要展示可重试状态，不要让异常冒泡到整页。
 - 不要新增运行时依赖或写入密钥；外部接口地址应来自现有设置或固定常量。
+- 无需密钥的公共图片接口（如 QQ 头像）可以直接构造 `<img>` 地址，不必经过 `fetch`。
 
 ```tsx
 const { data, error, loading, refresh } = useWidgetResource({

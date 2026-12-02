@@ -22,12 +22,13 @@ const EXPECTED_IDS = [
   'world-clock',
   'qr-generator',
   'qr-decoder',
+  'qq-avatar',
   'memos',
   'todos',
 ]
 
 describe('小组件注册表', () => {
-  it('保留原有 25 个组件及顺序', () => {
+  it('保留原有 26 个组件及顺序', () => {
     expect(WIDGETS.map((definition) => definition.id)).toEqual(EXPECTED_IDS)
   })
 
