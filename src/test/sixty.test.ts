@@ -5,7 +5,7 @@ import {
   normalizeSixtyApi,
   SIXTY_FEEDS,
   sixtyEndpoint,
-} from '@/lib/sixty'
+} from '@/lib/api/sixty'
 
 describe('60s API 地址', () => {
   it('空地址回退到默认实例', () => {

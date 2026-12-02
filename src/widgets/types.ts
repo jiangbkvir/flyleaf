@@ -1,0 +1,36 @@
+import type { ComponentType } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import type { ZodType } from 'zod'
+import type { ToolSize } from '@/lib/model/tools/layout'
+
+export type WidgetCategory = '资讯' | '效率' | '生活' | '工具' | '其他'
+
+export const WIDGET_CATEGORY_ORDER: WidgetCategory[] = [
+  '资讯',
+  '效率',
+  '生活',
+  '工具',
+  '其他',
+]
+
+export interface WidgetDefinition {
+  id: string
+  title: string
+  description?: string
+  icon: LucideIcon
+  category?: WidgetCategory
+  /** 排序值，越小越靠前；未设置时排在末尾。 */
+  order?: number
+  /** 新建页面时是否自动放入；默认 false，只有内置常用组件为 true。 */
+  autoAdd?: boolean
+  size: ToolSize
+  maxRows: number
+  fillHeight?: boolean
+  /** 组件数据版本，配合 migrate 使用，默认 1。 */
+  version?: number
+  createData?: () => Record<string, unknown>
+  dataSchema?: ZodType
+  migrate?: (data: Record<string, unknown>, fromVersion: number) => Record<string, unknown>
+  Body: ComponentType
+  Settings?: ComponentType
+}

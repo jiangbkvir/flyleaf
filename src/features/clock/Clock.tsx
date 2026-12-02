@@ -1,7 +1,7 @@
-import { useClock } from '@/hooks/use-clock'
+import { useClock } from '@/lib/ui/use-clock'
 import { useApp } from '@/store/app-store'
-import { formatClockDate } from '@/lib/date-format'
-import { lunarDateText } from '@/lib/lunar'
+import { formatClockDate } from '@/lib/format/date-format'
+import { lunarDateText } from '@/lib/model/widgets/lunar'
 import { cn } from '@/lib/utils'
 
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']

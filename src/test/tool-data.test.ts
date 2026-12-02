@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeToolsData } from '@/features/tools/tool-data'
+import { normalizeToolsData } from '@/lib/model/tools/data'
 
 describe('工具数据规范化', () => {
   it('非法数据返回空结构', () => {

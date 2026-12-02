@@ -1,0 +1,148 @@
+import { useState } from 'react'
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Layers2,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react'
+import type { ToolPageData } from '@/types'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { pageLabel } from '../model/labels'
+import { PageDialogs } from './PageDialogs'
+
+interface ToolPageSwitcherProps {
+  pages: ToolPageData[]
+  activePage: ToolPageData
+  activeIndex: number
+  onGoTo: (pageId: string) => void
+  onAddPage: () => void
+  onDuplicatePage: () => void
+  onRename: (title: string) => void
+  onClear: () => void
+  onDelete: (pageId: string) => void
+}
+
+export function ToolPageSwitcher({
+  pages,
+  activePage,
+  activeIndex,
+  onGoTo,
+  onAddPage,
+  onDuplicatePage,
+  onRename,
+  onClear,
+  onDelete,
+}: ToolPageSwitcherProps) {
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [clearOpen, setClearOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<ToolPageData | null>(null)
+
+  function openRename() {
+    setRenameValue(activePage.title?.trim() ?? '')
+    setRenameOpen(true)
+  }
+
+  function applyRename() {
+    const title = renameValue.trim()
+    onRename(title || '')
+    setRenameOpen(false)
+  }
+
+  return (
+    <>
+      <div className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-tile/80 px-3 text-xs font-medium text-fg shadow-lg backdrop-blur-md transition hover:bg-tile"
+            >
+              <Layers2 className="size-3.5 shrink-0 text-accent" />
+              <span className="max-w-32 truncate">{pageLabel(activePage, activeIndex)}</span>
+              <span className="shrink-0 text-[10px] tabular-nums text-fg-subtle">
+                {activeIndex + 1}/{pages.length}
+              </span>
+              <ChevronDown className="size-3.5 shrink-0 text-fg-subtle" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="center" className="w-60">
+            <div className="px-2 py-1.5 text-[11px] font-medium tracking-wide text-fg-subtle">
+              工具页 · {pages.length} 页
+            </div>
+            {pages.map((page, index) => (
+              <DropdownMenuItem
+                key={page.id}
+                onSelect={() => onGoTo(page.id)}
+                className="gap-2"
+              >
+                <span className="flex size-4 shrink-0 items-center justify-center text-accent">
+                  {page.id === activePage.id ? <Check className="size-3.5" /> : null}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{pageLabel(page, index)}</span>
+                <span className="shrink-0 text-[10px] tabular-nums text-fg-subtle">
+                  {index + 1}/{pages.length}
+                </span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onAddPage}>
+              <Plus className="size-3.5" />
+              新增页面
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onDuplicatePage}>
+              <Copy className="size-3.5" />
+              复制当前页为新页
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={openRename}>
+              <Pencil className="size-3.5" />
+              重命名当前页
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setClearOpen(true)}
+              className="text-red-500 focus:text-red-500"
+            >
+              <Trash2 className="size-3.5" />
+              清空当前页
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pages.length <= 1}
+              onSelect={() => setDeleteTarget(activePage)}
+              className="text-red-500 focus:text-red-500 data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
+            >
+              <Trash2 className="size-3.5" />
+              删除当前页
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <PageDialogs
+        pages={pages}
+        activePage={activePage}
+        activeIndex={activeIndex}
+        renameOpen={renameOpen}
+        renameValue={renameValue}
+        onRenameOpenChange={setRenameOpen}
+        onRenameValueChange={setRenameValue}
+        onApplyRename={applyRename}
+        clearOpen={clearOpen}
+        onClearOpenChange={setClearOpen}
+        onClear={onClear}
+        deleteTarget={deleteTarget}
+        onDeleteTargetChange={setDeleteTarget}
+        onDelete={onDelete}
+      />
+    </>
+  )
+}

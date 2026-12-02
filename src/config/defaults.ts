@@ -1,5 +1,5 @@
 import type { Settings } from '@/types'
-import { publicAsset } from '@/lib/runtime'
+import { publicAsset } from '@/lib/platform/runtime'
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,

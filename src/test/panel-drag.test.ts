@@ -5,7 +5,7 @@ import {
   defaultPanelRect,
   isPanelRect,
   snapPanelRect,
-} from '@/lib/panel-drag'
+} from '@/lib/ui/panel-drag'
 
 function expectInside(
   rect: { x: number; y: number; width: number; height: number },

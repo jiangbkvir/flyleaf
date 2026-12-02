@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeChromeImport, parseChromeBookmarksHtml } from '@/lib/chrome-bookmarks'
+import { mergeChromeImport, parseChromeBookmarksHtml } from '@/lib/model/bookmarks/chrome-bookmarks'
 import type { BookmarkCategory } from '@/types'
 
 const singleBarHtml = `<!DOCTYPE NETSCAPE-Bookmark-file-1>

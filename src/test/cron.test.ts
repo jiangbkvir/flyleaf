@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeCron, nextCronRuns, parseCron } from '@/lib/cron'
+import { describeCron, nextCronRuns, parseCron } from '@/lib/model/widgets/cron'
 
 function dates(expression: string, from: Date, count = 3) {
   return nextCronRuns(expression, count, from).map((date) => {

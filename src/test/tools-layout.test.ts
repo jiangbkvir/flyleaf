@@ -18,7 +18,7 @@ import {
   readToolsStore,
   toolsRowsHeight,
   writeToolsStore,
-} from '@/features/tools/layout'
+} from '@/lib/model/tools/layout'
 
 describe('工具页网格布局', () => {
   it('按网格行数与间距计算卡片高度', () => {

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { TOOL_CATALOG } from '@/features/tools/tool-catalog'
+import { WIDGETS } from '@/widgets/registry'
 import {
   createDefaultToolCards,
   createDefaultToolPages,
-} from '@/features/tools/default-pages'
+} from '@/features/tools'
 import {
   buildInitialLayout,
   cardTypeOf,
   isGroupItem,
   type ToolSize,
-} from '@/features/tools/layout'
+} from '@/lib/model/tools/layout'
 
-const ALL_IDS = TOOL_CATALOG.map((card) => card.id)
+const ALL_IDS = WIDGETS.map((card) => card.id)
 const SIZES = Object.fromEntries(
-  TOOL_CATALOG.map((card) => [card.id, card.size]),
+  WIDGETS.map((card) => [card.id, card.size]),
 ) as Record<string, ToolSize>
 
 function visibleCardTypes(page: ReturnType<typeof createDefaultToolPages>[number]) {
@@ -113,7 +113,7 @@ describe('默认工具页', () => {
 
   it('默认保留世界时钟的单时钟展示', () => {
     expect(createDefaultToolCards()).toEqual({
-      'world-clock': { type: 'world-clock', data: { view: 'focus' } },
+      'world-clock': { type: 'world-clock', data: { view: 'focus' }, v: 1 },
     })
   })
 })

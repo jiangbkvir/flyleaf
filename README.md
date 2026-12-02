@@ -21,6 +21,7 @@
 - **壁纸库**：官方自制壁纸、必应每日壁纸、31 段动态壁纸、纯色壁纸、本机图片/视频、收藏与参数微调。
 - **主题系统**：主题色是系统强调色；纯色壁纸可叠加柔光、极光、暮光、弥散、素纸等模糊光晕，也可调整遮罩、模糊与填充方式。
 - **设置抽屉**：桌面端右侧抽屉、移动端底部面板；外观、搜索、网址、通用四个分页。
+- **小组件仪表盘**：`/tools` 内置 25 个小组件，按资讯、效率、生活、工具分组添加；组件定义自动注册，支持数据版本迁移、共享请求缓存与错误隔离。
 - **账户与云端**：可选注册登录。本机继续优先读写，登录后自动同步；版本冲突时可选择保留本机或云端。
 - **公开主页**：访问 `/u/<slug>` 即可查看分享者的实时主页；隐藏的网址、分组、分类、收藏夹与邮箱不会公开。
 
@@ -34,6 +35,12 @@
 - Cloudflare R2（自定义图片/视频）
 - Zod（本地数据校验）
 - idb-keyval（本机媒体存储）
+
+## 扩展小组件
+
+工具页的小组件按规范放在 `src/widgets/defs/`，构建时自动注册。字段说明、数据迁移、网络缓存与测试要求见 [小组件规范](docs/widget-spec.md)。
+
+目录职责、依赖方向、状态归属与文件拆分规范见 [前端架构](docs/architecture.md)。
 
 ## 本地运行
 
@@ -199,6 +206,7 @@ npm run build            # 类型检查并构建生产包
 npm run preview          # 预览生产构建
 npm test                 # 运行 Vitest
 npm run lint             # ESLint
+npm run verify           # 运行测试、构建、ESLint 与 Worker 类型检查
 npm run wallpapers       # 重新生成官方 SVG 壁纸
 npm run db:migrate:local # 本地 D1 迁移
 npm run db:migrate:remote# 远端 D1 迁移
@@ -210,19 +218,25 @@ npm run deploy           # 构建并发布到 Cloudflare
 
 ```text
 src/
-  components/        通用组件、账户入口与基础 UI
+  app/               组合根：路由、首页与应用外壳
+  components/        通用展示组件与 shadcn/ui
   config/            默认设置、搜索引擎、种子网址、主题与壁纸清单
-  features/
-    account/         登录、同步、分享与冲突处理
-    bookmarks/       首页网址导航
-    clock/           时间、日期与农历
-    public/          公开主页
-    search/          搜索框与搜索引擎面板
-    settings/        设置抽屉各分页
-    wallpaper/       背景层与壁纸库
-  hooks/             时钟、媒体查询、必应壁纸、自定义媒体
-  lib/               存储、云端 API、校验与工具函数
-  store/             本地数据状态与账户同步状态
+  features/          账户、书签、时钟、公开页、搜索、设置、工具、壁纸
+  lib/
+    api/             外部接口客户端
+    model/           跨 feature 的领域规则
+    storage/         本地存储、备份与 schema
+    format/          日期与展示格式化
+    platform/        runtime 与导航适配
+    ui/              UI 工具
+  store/
+    app/             应用 Provider、持久化、备份与 slices
+    account/         账户会话、同步、冲突与 marker
+  styles/            tokens、基础样式、表面、动效与 Markdown
+  widgets/
+    defs/            内置小组件定义
+    frame/           仪表盘卡片外壳
+    kit/             小组件共享 hook 与状态组件
   types/             TypeScript 类型
 worker/
   index.ts           Hono API 与静态资源入口

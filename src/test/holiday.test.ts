@@ -13,7 +13,7 @@ import {
   writeHolidayCache,
   type HolidayDay,
   type HolidayYearData,
-} from '@/lib/holiday'
+} from '@/lib/model/widgets/holiday'
 
 const y2026: HolidayYearData = {
   year: 2026,

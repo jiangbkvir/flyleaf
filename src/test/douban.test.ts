@@ -4,8 +4,8 @@ import {
   doubanEndpoint,
   formatDoubanRatingCount,
   normalizeDoubanMovies,
-} from '@/lib/douban'
-import { DEFAULT_SIXTY_API } from '@/lib/sixty'
+} from '@/lib/api/douban'
+import { DEFAULT_SIXTY_API } from '@/lib/api/sixty'
 
 describe('豆瓣榜单定义', () => {
   it('包含电影、剧集和综艺共 5 个接口', () => {

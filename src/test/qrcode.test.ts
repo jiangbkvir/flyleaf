@@ -6,7 +6,7 @@ import {
   fitQrDecodeSize,
   isHttpUrl,
   qrImageFileError,
-} from '@/lib/qrcode'
+} from '@/lib/model/widgets/qrcode'
 
 describe('二维码图片校验', () => {
   it('接受常见图片文件', () => {

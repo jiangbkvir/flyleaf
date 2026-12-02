@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Home, LayoutGrid, Loader2, LockKeyhole } from 'lucide-react'
 import { Toaster } from 'sonner'
-import { BackgroundLayer } from '@/features/wallpaper/BackgroundLayer'
-import { Clock } from '@/features/clock/Clock'
-import { SearchBar } from '@/features/search/SearchBar'
-import { SiteNav } from '@/features/bookmarks/SiteNav'
-import { Header } from '@/components/Header'
-import { getPublicProfile } from '@/lib/cloud'
+import { BackgroundLayer } from '@/features/wallpaper'
+import { Clock } from '@/features/clock'
+import { SearchBar } from '@/features/search'
+import { SiteNav } from '@/features/bookmarks'
+import { Header } from '@/app/shell/Header'
+import { getPublicProfile } from '@/lib/api/cloud'
 import { AppProvider, useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
-import { cardTypeOf, isGroupItem } from '@/features/tools/layout'
-import { TOOL_META_BY_ID } from '@/features/tools/tool-catalog'
+import { cardTypeOf, isGroupItem } from '@/lib/model/tools/layout'
+import { getWidget } from '@/widgets/registry'
 import type { PublicProfile } from '@/types'
 
 function PublicHome({ data, slug }: { data: PublicProfile; slug: string }) {
@@ -202,8 +202,9 @@ function PublicTools({ data, slug }: { data: PublicProfile; slug: string }) {
                   item.activeId && children.includes(item.activeId)
                     ? item.activeId
                     : children[0]
-                const activeMeta = TOOL_META_BY_ID.get(cardTypeOf(activeChildId ?? item.i))
+                const activeMeta = getWidget(cardTypeOf(activeChildId ?? item.i))
                 if (!activeMeta) return null
+                const ActiveIcon = activeMeta.icon
                 return (
                   <section
                     key={item.i}
@@ -214,7 +215,9 @@ function PublicTools({ data, slug }: { data: PublicProfile; slug: string }) {
                     }}
                   >
                     <header className="flex shrink-0 items-center gap-1.5 border-b border-[var(--line)] px-3 py-2">
-                      <span className="shrink-0 text-accent">{activeMeta.icon}</span>
+                      <span className="shrink-0 text-accent">
+                        <ActiveIcon className="size-4" strokeWidth={1.9} />
+                      </span>
                       <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-wide text-fg">
                         {activeMeta.title}
                       </h2>
@@ -224,7 +227,7 @@ function PublicTools({ data, slug }: { data: PublicProfile; slug: string }) {
                       <div className="border-b border-[var(--line)] px-3 py-2">
                         <div className="no-scrollbar flex gap-1 overflow-x-auto">
                           {children.map((childId) => {
-                            const childMeta = TOOL_META_BY_ID.get(cardTypeOf(childId))
+                            const childMeta = getWidget(cardTypeOf(childId))
                             if (!childMeta) return null
                             const active = childId === activeChildId
                             return (

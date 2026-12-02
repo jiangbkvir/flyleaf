@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRemoteWallpaperUrl } from '@/lib/wallpaper-url'
+import { parseRemoteWallpaperUrl } from '@/lib/model/wallpaper/wallpaper-url'
 
 describe('远程壁纸直链', () => {
   it('识别图片与视频直链', () => {

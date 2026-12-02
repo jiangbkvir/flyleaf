@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/store/app-store'
-import { quoteEndpoint } from '@/lib/quote'
+import { quoteEndpoint } from '@/lib/api/quote'
 
 const TYPE_SPEED_MS = 70
 const DELETE_SPEED_MS = 30

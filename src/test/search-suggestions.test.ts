@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   SEARCH_SUGGESTION_LIMIT,
   buildSearchSuggestions,
-} from '@/lib/search-suggestions'
+} from '@/lib/model/bookmarks/search-suggestions'
 import type { BookmarkCategory, LinkItem } from '@/types'
 
 let id = 0

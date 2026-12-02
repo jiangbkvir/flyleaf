@@ -7,7 +7,7 @@ import {
   getCalendarDayOffset,
   getTimeZoneOffsetMinutes,
   getZonedTimeParts,
-} from '@/lib/world-clock'
+} from '@/lib/model/widgets/world-clock'
 
 const instant = new Date('2026-12-01T04:00:00Z')
 

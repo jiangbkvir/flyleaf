@@ -1,5 +1,5 @@
-import { isPanelRect, type PanelRect } from '@/lib/panel-drag'
-import { STORAGE_KEYS } from '@/lib/storage'
+import { isPanelRect, type PanelRect } from '@/lib/ui/panel-drag'
+import { STORAGE_KEYS } from '@/lib/storage/storage'
 import type { BoardTab } from '@/types'
 
 interface StoredPanelState {

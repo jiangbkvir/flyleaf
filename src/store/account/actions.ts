@@ -1,0 +1,232 @@
+import {
+  useCallback,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react'
+import { toast } from 'sonner'
+import { DEFAULT_SETTINGS } from '@/config/defaults'
+import { BUILTIN_ENGINES } from '@/config/search-engines'
+import { SEED_SITES } from '@/config/seed-sites'
+import {
+  getMyProfile,
+  login as apiLogin,
+  logout as apiLogout,
+  register as apiRegister,
+  updateAccount,
+  updateShare,
+} from '@/lib/api/cloud'
+import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
+import { readMarker } from './marker'
+import { payloadOf, signatureOf } from './signature'
+import { pendingForRemote } from './sync'
+import type { AccountStatus, PendingResolution } from './types'
+
+interface AccountActionsOptions {
+  pending: PendingResolution | null
+  userRef: MutableRefObject<CloudUser | null>
+  applyingRef: MutableRefObject<boolean>
+  lastSyncedSignatureRef: MutableRefObject<string>
+  setUser: Dispatch<SetStateAction<CloudUser | null>>
+  setStatus: Dispatch<SetStateAction<AccountStatus>>
+  setAccountOpen: Dispatch<SetStateAction<boolean>>
+  setPending: Dispatch<SetStateAction<PendingResolution | null>>
+  updateMeta: (next: ProfileMeta | null) => void
+  updateReady: (next: boolean) => void
+  replaceAllData: (data: ProfilePayload) => void
+  applyRemote: (remote: CloudProfile) => void
+  performSync: (force?: boolean) => Promise<void>
+  setSyncState: Dispatch<SetStateAction<'idle' | 'syncing' | 'synced' | 'error'>>
+  setSyncError: Dispatch<SetStateAction<string | null>>
+}
+
+export function useAccountActions(options: AccountActionsOptions) {
+  const {
+    pending,
+    userRef,
+    applyingRef,
+    lastSyncedSignatureRef,
+    setUser,
+    setStatus,
+    setAccountOpen,
+    setPending,
+    updateMeta,
+    updateReady,
+    replaceAllData,
+    applyRemote,
+    performSync,
+    setSyncState,
+    setSyncError,
+  } = options
+
+  const finishAuth = useCallback(
+    async (nextUser: CloudUser) => {
+      setUser(nextUser)
+      userRef.current = nextUser
+      setStatus('authed')
+      setAccountOpen(false)
+      const remoteResponse = await getMyProfile()
+      const remote = remoteResponse.profile
+      updateMeta(remote?.meta ?? null)
+      const marker = readMarker(nextUser.id)
+      const nextPending = pendingForRemote(remote, marker)
+      if (marker) lastSyncedSignatureRef.current = marker.signature
+      if (nextPending) {
+        setPending(nextPending)
+        return
+      }
+      updateReady(true)
+    },
+    [
+      lastSyncedSignatureRef,
+      setAccountOpen,
+      setPending,
+      setStatus,
+      setUser,
+      updateMeta,
+      updateReady,
+      userRef,
+    ],
+  )
+
+  const login = useCallback(
+    async (input: { email: string; password: string; turnstileToken?: string }) => {
+      const response = await apiLogin(input)
+      await finishAuth(response.user)
+    },
+    [finishAuth],
+  )
+
+  const register = useCallback(
+    async (input: {
+      email: string
+      password: string
+      displayName: string
+      turnstileToken?: string
+    }) => {
+      const response = await apiRegister(input)
+      await finishAuth(response.user)
+    },
+    [finishAuth],
+  )
+
+  const logout = useCallback(async () => {
+    try {
+      await apiLogout()
+    } catch {
+      // Clear the local session view even if the network is unavailable.
+    }
+    setUser(null)
+    userRef.current = null
+    updateMeta(null)
+    updateReady(false)
+    setPending(null)
+    setStatus('anon')
+    setSyncState('idle')
+    setSyncError(null)
+    lastSyncedSignatureRef.current = ''
+    toast.success('已退出登录')
+  }, [
+    lastSyncedSignatureRef,
+    setPending,
+    setStatus,
+    setSyncError,
+    setSyncState,
+    setUser,
+    updateMeta,
+    updateReady,
+    userRef,
+  ])
+
+  const resolvePending = useCallback(
+    async (choice: 'local' | 'cloud') => {
+      const resolution = pending
+      const currentUser = userRef.current
+      if (!resolution || !currentUser) return
+      if (choice === 'cloud') {
+        if (resolution.remote) {
+          applyRemote(resolution.remote)
+        } else {
+          const defaults = payloadOf(
+            DEFAULT_SETTINGS,
+            SEED_SITES,
+            BUILTIN_ENGINES.map((engine) => ({ ...engine })),
+          )
+          applyingRef.current = true
+          lastSyncedSignatureRef.current = signatureOf(defaults)
+          replaceAllData(defaults)
+          updateMeta(null)
+          window.setTimeout(() => {
+            applyingRef.current = false
+          }, 1400)
+        }
+        setPending(null)
+        updateReady(true)
+        if (!resolution.remote) {
+          window.setTimeout(() => {
+            void performSync(true)
+          }, 80)
+        }
+        return
+      }
+
+      setPending(null)
+      updateReady(true)
+      await performSync(true)
+    },
+    [
+      applyingRef,
+      applyRemote,
+      lastSyncedSignatureRef,
+      pending,
+      performSync,
+      replaceAllData,
+      setPending,
+      updateMeta,
+      updateReady,
+      userRef,
+    ],
+  )
+
+  const saveShare = useCallback(
+    async (input: { isPublic: boolean; slug: string }) => {
+      const response = await updateShare(input)
+      if (response.profile) {
+        updateMeta(response.profile)
+        toast.success(
+          response.profile.isPublic ? '公开主页已更新' : '公开主页已关闭',
+        )
+      }
+      return response.profile
+    },
+    [updateMeta],
+  )
+
+  const saveAccount = useCallback(
+    async (input: {
+      displayName?: string
+      currentPassword?: string
+      newPassword?: string
+    }) => {
+      const response = await updateAccount(input)
+      setUser(response.user)
+      userRef.current = response.user
+      toast.success('账户信息已更新')
+    },
+    [setUser, userRef],
+  )
+
+  const syncNow = useCallback(async () => {
+    await performSync(true)
+  }, [performSync])
+
+  return {
+    login,
+    register,
+    logout,
+    resolvePending,
+    saveShare,
+    saveAccount,
+    syncNow,
+  }
+}

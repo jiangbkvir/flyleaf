@@ -5,7 +5,7 @@ import {
   buildFrequentLinks,
   canonicalLinkKey,
   recordLinkVisitInSites,
-} from '@/lib/frequent-links'
+} from '@/lib/model/bookmarks/frequent-links'
 import type { BookmarkCategory, LinkItem, SiteData } from '@/types'
 
 let id = 0

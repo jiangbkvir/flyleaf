@@ -5,8 +5,8 @@ import {
   epicEndpoint,
   formatEpicDate,
   normalizeEpicGames,
-} from '@/lib/epic'
-import { DEFAULT_SIXTY_API } from '@/lib/sixty'
+} from '@/lib/api/epic'
+import { DEFAULT_SIXTY_API } from '@/lib/api/sixty'
 
 describe('Epic 免费游戏接口', () => {
   it('拼接到 60s API 实例', () => {

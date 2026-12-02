@@ -1,0 +1,163 @@
+# 扉页小组件规范
+
+扉页的工具页由一个内置小组件组成。每个小组件是 `src/widgets/defs/` 下的一个模块，构建时由 `src/widgets/registry.ts` 自动收集，不需要修改注册表或路由。
+
+## 目录
+
+```text
+src/widgets/
+  types.ts              定义与分类类型
+  define-widget.ts      defineWidget 辅助函数
+  registry.ts           自动收集、排序、查找与数据规范化
+  defs/                 每个文件一个组件，或一组同域组件
+  frame/                DashboardCard 卡片外壳
+  kit/                  共享 hook 与基础状态组件
+```
+
+新增组件只需要：
+
+1. 在 `src/widgets/defs/` 新建 `<id>.tsx`。
+2. 用 `defineWidget()` 导出定义，或导出 `widgets` 数组。
+3. 补充测试，运行 `npm test`、`npm run build`、`npm run lint`。
+
+## 最小示例
+
+```tsx
+import { Sparkles } from 'lucide-react'
+import { defineWidget } from '@/widgets/define-widget'
+import { useWidgetCard } from '@/widgets/kit/card-context'
+
+interface DemoData {
+  text: string
+}
+
+const DEFAULTS: DemoData = { text: '' }
+
+function DemoBody() {
+  const { data, update } = useWidgetCard(DEFAULTS)
+  return (
+    <input
+      value={data.text}
+      onChange={(event) => update({ text: event.target.value })}
+      placeholder="试试输入"
+    />
+  )
+}
+
+export default defineWidget({
+  id: 'demo',
+  title: '示例组件',
+  description: '一句话说明这个组件做什么',
+  icon: Sparkles,
+  category: '工具',
+  order: 300,
+  size: { w: 4, h: 3 },
+  maxRows: 4,
+  Body: DemoBody,
+})
+```
+
+## 定义字段
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `id` | 是 | 全局唯一，小写短横线命名；同时作为默认布局与旧数据识别的键，发布后不要修改 |
+| `title` | 是 | 卡片标题，也是新增菜单中的名称 |
+| `description` | 否 | 新增菜单提示，保持一句话 |
+| `icon` | 是 | Lucide 图标组件，直接传组件本身，不要传 JSX |
+| `category` | 否 | `资讯`、`效率`、`生活`、`工具`、`其他`，默认归入“其他” |
+| `order` | 否 | 排序值，越小越靠前；新增组件建议使用 300 之后的数值 |
+| `autoAdd` | 否 | 新建页面时是否自动放入，默认 `false`；热榜类组件应保持 `false` |
+| `size` | 是 | 默认网格尺寸 `{ w, h }`，12 列布局 |
+| `maxRows` | 是 | 卡片最大高度，必须不小于 `size.h` |
+| `fillHeight` | 否 | 列表、长文本等需要跟随可用高度伸展时设为 `true` |
+| `version` | 否 | 数据版本，默认 `1`；结构变化时递增 |
+| `createData` | 否 | 数据无效时的默认值工厂 |
+| `dataSchema` | 否 | Zod schema，挂载前校验并裁剪数据 |
+| `migrate` | 否 | `(data, fromVersion) => data`，旧版本数据迁移 |
+| `Body` | 是 | 卡片正文组件，不接收 props |
+| `Settings` | 否 | 卡片设置组件，提供后卡片菜单显示“组件设置” |
+
+## 数据读写
+
+- 正文通过 `useWidgetCard(defaults)` 读取自己的实例数据。返回值包括 `data`（已合并默认值）、`stored`（仅已保存字段）与 `update(patch)`。
+- 同一类型的多个实例共享定义，但数据按实例 ID 独立保存。
+- 修改结构时递增 `version` 并实现 `migrate`；同时用 `dataSchema` 兜底非法数据。
+- 不要在组件中直接写 `localStorage`。实例数据由 `update()` 写入工具数据，随备份与账户同步。
+- 组合卡片切换子项时，卡片外壳会用 `resetKey` 重置错误边界。
+
+```tsx
+export default defineWidget({
+  id: 'demo',
+  title: '示例组件',
+  icon: Sparkles,
+  size: { w: 4, h: 3 },
+  maxRows: 4,
+  version: 2,
+  createData: () => ({ text: '' }),
+  dataSchema: z.object({ text: z.string() }),
+  migrate: (data, fromVersion) =>
+    fromVersion < 2 ? { text: String(data.text ?? '') } : data,
+  Body: DemoBody,
+})
+```
+
+## 网络与缓存
+
+- 优先使用 `useWidgetResource`，它会按 `key` 去重并发请求、在内存中缓存，并在页面隐藏时暂停轮询。
+- 缓存 `key` 必须包含所有影响结果的参数，例如 API 地址、城市或榜单路径。
+- 长周期数据（热榜、资讯）建议 `ttlMs` 为 30 分钟；实时数据再调低。
+- 请求失败要展示可重试状态，不要让异常冒泡到整页。
+- 不要新增运行时依赖或写入密钥；外部接口地址应来自现有设置或固定常量。
+
+```tsx
+const { data, error, loading, refresh } = useWidgetResource({
+  key: `demo:${city}`,
+  fetcher: () => fetchDemo(city),
+  ttlMs: 30 * 60 * 1000,
+})
+```
+
+## 布局与响应式
+
+- 使用 `useCardViewport()` 获取卡片正文的 `width` 与 `height`，用 `src/widgets/kit/fit.ts` 中的函数计算可见条数。
+- 默认内容是固定表单或短文本时保持 `fillHeight` 为空；列表、时间轴、备忘录等设为 `true`。
+- 小高度下减少内边距、行数与说明文字，避免出现横向滚动或内容溢出。
+- 加载、错误、空状态优先使用 `src/widgets/kit/states.tsx` 中的 `WidgetLoading`、`WidgetError`、`WidgetEmpty`。
+- 图标统一使用 Lucide，卡片内常规尺寸为 `size-3.5` 或 `size-4`，描边宽度 `1.9`。
+
+## 组件设置
+
+`Settings` 与正文使用同一个 `WidgetCardProvider`，因此可以直接调用 `useWidgetCard(defaults)` 修改当前实例：
+
+```tsx
+function DemoSettings() {
+  const { data, update } = useWidgetCard(DEFAULTS)
+  return <Switch checked={data.enabled} onCheckedChange={(enabled) => update({ enabled })} />
+}
+```
+
+设置组件只负责表单，不要自行弹窗或写全局设置。
+
+## 测试
+
+新增组件至少覆盖：
+
+- 定义能通过注册表校验（唯一 id、标题、尺寸）。
+- 数据版本迁移与非法数据回退。
+- 核心排序、计算或解析函数。
+
+```bash
+npm test
+npm run build
+npm run lint
+npm run typecheck:worker
+```
+
+## 禁止事项
+
+- 不要修改 `src/widgets/registry.ts` 来手工登记组件。
+- 不要修改 localStorage key、备份格式版本、路由或公开主页协议。
+- 不要在组件内直接请求 R2 之外的私有服务或写入 API 密钥。
+- 不要默认 `autoAdd`，只有明确属于常用面板的组件才设为 `true`。
+- 不要引入新的 UI 框架；沿用现有 shadcn/ui 风格组件与 Tailwind 变量。

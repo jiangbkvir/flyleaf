@@ -8,10 +8,10 @@ import {
   DYNAMIC_WALLPAPERS,
   OFFICIAL_WALLPAPERS,
 } from '@/config/wallpapers'
-import { bingWallpapersSchema, siteDataSchema, settingsSchema } from '@/lib/schema'
-import { reindexSiteData } from '@/lib/site-data'
-import { formatClockDate } from '@/lib/date-format'
-import { lunarDateText } from '@/lib/lunar'
+import { bingWallpapersSchema, siteDataSchema, settingsSchema } from '@/lib/storage/schema'
+import { reindexSiteData } from '@/lib/model/bookmarks/site-data'
+import { formatClockDate } from '@/lib/format/date-format'
+import { lunarDateText } from '@/lib/model/widgets/lunar'
 import { effectStyle } from '@/config/themes'
 import { hostnameOf, initialsOf, normalizeUrl, parseDirectUrl } from '@/lib/utils'
 import { isHttpUrl, isSafeIconUrl } from '../../worker/sanitize'

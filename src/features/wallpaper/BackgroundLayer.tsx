@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/store/app-store'
 import { BACKGROUND_EFFECTS, effectStyle } from '@/config/themes'
-import { resolveWallpaperUrl, releaseWallpaperUrl } from '@/lib/media-store'
+import { resolveWallpaperUrl, releaseWallpaperUrl } from '@/lib/storage/media-store'
 import type { SchemeMode } from '@/types'
 
 function hexToRgb(hex: string) {

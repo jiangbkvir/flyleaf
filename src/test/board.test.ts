@@ -20,7 +20,7 @@ import {
   toggleTodo,
   updateMemo,
   updateTodoText,
-} from '@/lib/board'
+} from '@/lib/model/board/board'
 
 describe('备忘录', () => {
   it('创建后置于列表首位并重新编号', () => {

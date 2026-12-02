@@ -3,7 +3,7 @@ import {
   DEFAULT_QUOTE_API,
   normalizeQuoteApi,
   quoteEndpoint,
-} from '@/lib/quote'
+} from '@/lib/api/quote'
 
 describe('每日一言 API 地址', () => {
   it('空地址回退到默认 api.diaomao.icu', () => {

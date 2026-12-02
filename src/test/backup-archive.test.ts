@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
-import { buildBackupArchive, parseBackupArchive } from '@/lib/backup-archive'
+import { buildBackupArchive, parseBackupArchive } from '@/lib/storage/backup-archive'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
-import { emptyBoard } from '@/lib/board'
-import { emptyToolsData } from '@/features/tools/tool-data'
+import { emptyBoard } from '@/lib/model/board/board'
+import { emptyToolsData } from '@/lib/model/tools/data'
 import type { BackupFile } from '@/types'
 
 const backup: BackupFile = {

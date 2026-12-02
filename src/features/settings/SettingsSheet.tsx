@@ -1,7 +1,7 @@
 import { Palette, Search, Settings2, Globe2, SlidersHorizontal } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useIsMobile } from '@/hooks/use-media-query'
+import { useIsMobile } from '@/lib/ui/use-media-query'
 import { SITE } from '@/config/site'
 import { AppearanceSettings } from './AppearanceSettings'
 import { GeneralSettings } from './GeneralSettings'

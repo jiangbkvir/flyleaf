@@ -1,0 +1,297 @@
+.glass-panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+
+.glass-card {
+  background: color-mix(in srgb, var(--panel) calc(var(--card-opacity, 100) * 1%), transparent);
+}
+
+.dashboard-card-body input,
+.dashboard-card-body textarea,
+.dashboard-card-body [contenteditable="true"],
+.dashboard-card-body [contenteditable="plaintext-only"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.search-suggestion-panel {
+  background: var(--panel-strong);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(34px) saturate(165%);
+  -webkit-backdrop-filter: blur(34px) saturate(165%);
+}
+
+.clock-card {
+  border-radius: 28px;
+  border: 1px solid var(--panel-border);
+  background:
+    linear-gradient(
+      148deg,
+      color-mix(in srgb, white 7%, transparent),
+      transparent 52%
+    ),
+    var(--panel);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 1px 0 color-mix(in srgb, white 18%, transparent);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+
+.search-shell {
+  border: 0;
+  padding: 20px;
+  animation: search-in 720ms var(--ease-out-soft) both;
+  transition: none;
+}
+
+.search-shell:focus-within {
+  border: 0;
+  box-shadow: var(--shadow-soft);
+}
+
+.search-input:focus,
+.search-input:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.glass-tile {
+  background: var(--tile);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.site-header::before {
+  position: absolute;
+  inset: 0 0 -1.75rem;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--panel-strong) 82%, transparent) 0%,
+    color-mix(in srgb, var(--panel-strong) 44%, transparent) 58%,
+    transparent 100%
+  );
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  mask-image: linear-gradient(to bottom, black 0%, black 52%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 52%, transparent 100%);
+  transition: opacity 360ms var(--ease-out-soft);
+}
+
+.site-header[data-scrolled="true"]::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header::before {
+    transition: none;
+  }
+}
+
+.glass-tile-interactive {
+  background: color-mix(in srgb, var(--tile) calc(var(--card-opacity, 100) * 1%), transparent);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  transition:
+    background-color 260ms var(--ease-out-soft),
+    border-color 260ms var(--ease-out-soft),
+    transform 320ms var(--ease-spring),
+    box-shadow 320ms var(--ease-out-soft);
+}
+
+.glass-tile-interactive:hover {
+  background: color-mix(
+    in srgb,
+    var(--tile-hover) calc(var(--card-opacity, 100) * 1%),
+    transparent
+  );
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent);
+  transform: translateY(-3px) scale(1.006);
+  box-shadow: 0 18px 38px -22px rgba(0, 0, 0, 0.5);
+}
+
+.glass-tile-interactive:active {
+  transform: translateY(-1px) scale(0.993);
+  transition-duration: 120ms;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  clip-path: circle(var(--vt-r, 0px) at var(--vt-x, 50%) var(--vt-y, 50%));
+}
+
+.link-card::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 15px;
+  background: linear-gradient(
+    112deg,
+    transparent 32%,
+    var(--card-sheen) 50%,
+    transparent 68%
+  );
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  background-position: 0% 0;
+  transition: opacity 120ms ease;
+}
+
+.link-card:hover::after {
+  opacity: 1;
+  background-position: 100% 0;
+  transition:
+    background-position 760ms var(--ease-out-soft),
+    opacity 80ms ease;
+}
+
+.search-submit {
+  transition:
+    transform 260ms var(--ease-spring),
+    filter 220ms ease,
+    box-shadow 260ms var(--ease-out-soft);
+}
+
+.search-submit:hover {
+  filter: brightness(1.06);
+  transform: scale(1.045);
+}
+
+.search-submit:active {
+  transform: scale(0.94);
+  transition-duration: 100ms;
+}
+
+.search-submit svg {
+  transition: transform 320ms var(--ease-spring);
+}
+
+.quote-text {
+  display: inline-block;
+  will-change: transform;
+}
+
+.search-submit:hover svg {
+  transform: rotate(-7deg) scale(1.08);
+}
+
+.settings-trigger {
+  transition:
+    color 220ms ease,
+    transform 300ms var(--ease-spring),
+    background-color 220ms ease;
+}
+
+.settings-trigger:hover {
+  transform: rotate(10deg) scale(1.06);
+}
+
+.settings-trigger:active {
+  transform: rotate(2deg) scale(0.94);
+}
+
+.wallpaper-media {
+  animation: fade-in 800ms ease both;
+}
+
+.color-wallpaper-effect {
+  animation: color-effect-in 900ms var(--ease-out-soft) both;
+}
+
+.animate-wallpaper-in {
+  animation: wallpaper-in 900ms var(--ease-out-soft) both;
+}
+
+.grain-drift {
+  animation: grain-drift 24s steps(4, end) infinite;
+}
+
+.text-shadow-soft {
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.22);
+}
+
+.text-shadow-strong {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 12px 44px rgba(0, 0, 0, 0.24);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.hairline {
+  height: 1px;
+  background: var(--line);
+}
+
+.accent-soft {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.accent-solid {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.accent-glow {
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.sonner-toast {
+  background: var(--panel) !important;
+  color: var(--fg) !important;
+  border: 1px solid var(--panel-border) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+}
+
+.board-field:focus,
+.board-field:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.react-grid-item.react-grid-placeholder {
+  background: var(--accent) !important;
+  opacity: 0.18 !important;
+  border-radius: 20px;
+}
+
+.react-grid-item > .react-resizable-handle {
+  width: 22px;
+  height: 22px;
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  border-color: color-mix(in srgb, var(--fg) 55%, transparent);
+}
+
+.react-grid-item.react-draggable-dragging {
+  z-index: 60;
+}
+
+.react-grid-item.react-draggable-dragging .glass-panel,
+.react-grid-item.resizing .glass-panel {
+  box-shadow: var(--shadow-soft);
+}

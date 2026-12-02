@@ -10,8 +10,8 @@ import {
   todayISO,
   updateCountdownItem,
   writeCountdownItems,
-} from '@/lib/countdown'
-import { getLunarDateParts, nextLunarOccurrence } from '@/lib/lunar'
+} from '@/lib/model/widgets/countdown'
+import { getLunarDateParts, nextLunarOccurrence } from '@/lib/model/widgets/lunar'
 
 describe('倒数日数据', () => {
   it('todayISO 输出 YYYY-MM-DD', () => {

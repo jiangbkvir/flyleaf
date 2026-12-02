@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SIXTY_API } from '@/lib/sixty'
+import { DEFAULT_SIXTY_API } from '@/lib/api/sixty'
 import {
   DEFAULT_WEATHER_CITY,
   formatWeatherDay,
@@ -14,7 +14,7 @@ import {
   weatherEndpoint,
   weatherForecastEndpoint,
   weatherGradient,
-} from '@/lib/weather'
+} from '@/lib/api/weather'
 
 describe('天气接口地址', () => {
   it('使用 query 参数并编码城市名', () => {

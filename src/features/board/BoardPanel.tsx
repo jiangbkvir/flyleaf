@@ -13,7 +13,7 @@ import {
   snapPanelRect,
   type PanelRect,
   type Viewport,
-} from '@/lib/panel-drag'
+} from '@/lib/ui/panel-drag'
 import { cn } from '@/lib/utils'
 import type { BoardTab } from '@/types'
 import { BoardBody, BoardTabs } from './BoardContent'

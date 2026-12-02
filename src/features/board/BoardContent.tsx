@@ -1,8 +1,8 @@
 import { StickyNote, ListTodo } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { BoardTab } from '@/types'
-import { MemosTab } from './MemosTab'
-import { TodosTab } from './TodosTab'
+import { MemosTab } from '@/widgets/kit/board/MemosTab'
+import { TodosTab } from '@/widgets/kit/board/TodosTab'
 
 const TABS: { id: BoardTab; label: string; icon: typeof StickyNote }[] = [
   { id: 'memos', label: '备忘录', icon: StickyNote },

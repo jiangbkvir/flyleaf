@@ -1,5 +1,5 @@
 import type { WallpaperItem } from '@/types'
-import { publicAsset } from '@/lib/runtime'
+import { publicAsset } from '@/lib/platform/runtime'
 
 const officialSeeds: Array<[string, string, string]> = [
   ['dawn-ridge', '晨雾山脊', '山川'],

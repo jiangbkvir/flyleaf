@@ -7,7 +7,7 @@ import type { LinkItem } from '@/types'
 import {
   FREQUENT_CATEGORY_ID,
   buildFrequentLinks,
-} from '@/lib/frequent-links'
+} from '@/lib/model/bookmarks/frequent-links'
 import { cn } from '@/lib/utils'
 import { LinkCard } from './LinkCard'
 

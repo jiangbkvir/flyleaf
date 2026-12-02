@@ -1,0 +1,84 @@
+import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { DEFAULT_SETTINGS } from '@/config/defaults'
+import { BUILTIN_ENGINES } from '@/config/search-engines'
+import { SEED_SITES } from '@/config/seed-sites'
+import { emptyBoard } from '@/lib/model/board/board'
+import { emptyToolsData } from '@/lib/model/tools/data'
+import { applyBackup } from '@/lib/storage/backup'
+import { localizeDynamicWallpapers, resetLocalData } from '@/lib/storage/storage'
+import type {
+  BackupFile,
+  BoardData,
+  ProfilePayload,
+  SearchEngine,
+  Settings,
+  SiteData,
+  ToolsData,
+} from '@/types'
+
+interface BackupState {
+  settings: Settings
+  sites: SiteData
+  engines: SearchEngine[]
+  board: BoardData
+  tools: ToolsData
+}
+
+interface BackupSetters {
+  setSettings: Dispatch<SetStateAction<Settings>>
+  setSites: Dispatch<SetStateAction<SiteData>>
+  setEngines: Dispatch<SetStateAction<SearchEngine[]>>
+  setBoard: Dispatch<SetStateAction<BoardData>>
+  setTools: Dispatch<SetStateAction<ToolsData>>
+}
+
+export function useBackupActions(
+  stateRef: MutableRefObject<BackupState>,
+  setters: BackupSetters,
+) {
+  const importBackup = useCallback((backup: BackupFile, mode: 'replace' | 'merge') => {
+    const next = applyBackup(stateRef.current, backup, mode)
+    if (mode === 'replace') {
+      setters.setSettings(localizeDynamicWallpapers(next.settings))
+    }
+    setters.setSites(next.sites)
+    setters.setEngines(next.engines)
+    setters.setBoard(next.board)
+    setters.setTools(next.tools)
+  }, [stateRef, setters])
+
+  const createBackup = useCallback(
+    (): BackupFile => ({
+      app: 'flyleaf',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      ...stateRef.current,
+    }),
+    [stateRef],
+  )
+
+  const replaceAllData = useCallback((data: ProfilePayload) => {
+    setters.setSettings(localizeDynamicWallpapers(data.settings))
+    setters.setSites(data.sites)
+    setters.setEngines(data.engines)
+    setters.setBoard(data.board ?? emptyBoard())
+    if (data.tools) setters.setTools(data.tools)
+  }, [setters])
+
+  const resetAll = useCallback(async () => {
+    resetLocalData()
+    setters.setSettings(DEFAULT_SETTINGS)
+    setters.setSites(SEED_SITES)
+    setters.setEngines(BUILTIN_ENGINES.map((engine) => ({ ...engine })))
+    setters.setBoard(emptyBoard())
+    setters.setTools(emptyToolsData())
+    window.setTimeout(() => window.location.reload(), 120)
+  }, [setters])
+
+  return {
+    importBackup,
+    createBackup,
+    replaceAllData,
+    resetAll,
+  }
+}

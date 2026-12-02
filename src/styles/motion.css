@@ -1,0 +1,327 @@
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(16px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) scale(1.02);
+  }
+}
+
+@keyframes enter-soft {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes search-in {
+  0% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translate3d(0, 22px, 0) scale(0.965);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes list-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pop-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.975);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.975;
+  }
+}
+
+@keyframes sheet-right-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes sheet-left-in {
+  from {
+    opacity: 0;
+    transform: translateX(-30px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes sheet-bottom-in {
+  from {
+    opacity: 0;
+    transform: translateY(42px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wallpaper-in {
+  from {
+    opacity: 0;
+    transform: scale(1.025);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes color-effect-in {
+  from {
+    opacity: 0;
+    filter: blur(0);
+    transform: scale(1.025);
+  }
+  to {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+}
+
+@keyframes grain-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-1.5%, 1%, 0);
+  }
+  50% {
+    transform: translate3d(1%, -1.5%, 0);
+  }
+  75% {
+    transform: translate3d(1.5%, 1%, 0);
+  }
+}
+
+@keyframes scroll-hint {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateY(5px);
+  }
+}
+
+.animate-fade-rise {
+  animation: fade-rise 620ms var(--ease-out-soft) both;
+}
+
+.animate-fade-in {
+  animation: fade-in 320ms ease both;
+}
+
+.animate-enter {
+  animation: enter-soft 650ms var(--ease-out-soft) both;
+}
+
+.animate-search-in {
+  animation: search-in 720ms var(--ease-out-soft) both;
+}
+
+.animate-stagger-item {
+  animation: item-in 480ms var(--ease-out-soft) both;
+}
+
+.animate-list-in {
+  animation: list-in 420ms var(--ease-out-soft) both;
+}
+
+.animate-pop {
+  animation: pop-in 260ms var(--ease-spring) both;
+}
+
+.animate-dialog-in {
+  animation: dialog-in 360ms var(--ease-out-soft) both;
+}
+
+.animate-dialog-out {
+  animation: dialog-out 180ms ease-in both;
+}
+
+.animate-pop-out {
+  animation: pop-out 160ms ease-in both;
+}
+
+.animate-overlay-out {
+  animation: overlay-out 180ms ease-in both;
+}
+
+.animate-sheet-right-in {
+  animation: sheet-right-in 430ms var(--ease-out-soft) both;
+}
+
+.animate-sheet-left-in {
+  animation: sheet-left-in 430ms var(--ease-out-soft) both;
+}
+
+.animate-sheet-bottom-in {
+  animation: sheet-bottom-in 430ms var(--ease-out-soft) both;
+}
+
+.animate-tab-panel-in {
+  animation: tab-panel-in 360ms var(--ease-out-soft) both;
+}
+
+.animate-board-in {
+  animation: board-in 340ms var(--ease-out-soft) both;
+}
+
+.animate-float-slow {
+  animation: float-slow 14s ease-in-out infinite;
+}
+
+.animate-scroll-hint {
+  animation: scroll-hint 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes board-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

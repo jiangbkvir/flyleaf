@@ -12,7 +12,7 @@ import {
   countdownDays,
   formatConvertedValue,
   generatePassword,
-} from '@/lib/local-tools'
+} from '@/lib/model/widgets/local-tools'
 
 describe('随机密码', () => {
   it('生成长度正确的密码', () => {

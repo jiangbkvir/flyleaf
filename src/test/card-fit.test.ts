@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dailyColumnCount, skeletonCount, visibleListCount } from '@/features/tools/card-fit'
+import { dailyColumnCount, skeletonCount, visibleListCount } from '@/widgets/kit/fit'
 
 describe('visibleListCount', () => {
   it('按可用高度计算可见条数', () => {

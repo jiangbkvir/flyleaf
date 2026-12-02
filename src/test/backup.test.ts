@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
-import { applyBackup } from '@/lib/backup'
-import { emptyToolsData } from '@/features/tools/tool-data'
+import { applyBackup } from '@/lib/storage/backup'
+import { emptyToolsData } from '@/lib/model/tools/data'
 import type {
   BackupFile,
   BoardData,

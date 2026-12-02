@@ -11,152 +11,25 @@ import {
 import {
   SortableContext,
   sortableKeyboardCoordinates,
-  useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import {
-  EyeOff,
-  GripVertical,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react'
+import { MoreHorizontal, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { LinkFormDialog } from '@/components/LinkFormDialog'
 import { Switch } from '@/components/ui/switch'
-import { TextPromptDialog } from '@/components/TextPromptDialog'
-import { LinkIcon } from '@/features/bookmarks/LinkCard'
 import { SEED_SITES } from '@/config/seed-sites'
+import { SiteLinkDialog } from './site/SiteLinkDialog'
+import { SiteManageDialogs } from './site/SiteManageDialogs'
+import { SortableCategoryRow } from './site/SortableCategoryRow'
+import { SortableLinkRow } from './site/SortableLinkRow'
 import { useApp } from '@/store/app-store'
-import type { BookmarkCategory, BookmarkGroup, LinkItem } from '@/types'
-import { cn, hostnameOf } from '@/lib/utils'
-
-function SortableCategoryRow({
-  category,
-  selected,
-  linkCount,
-  onSelect,
-}: {
-  category: BookmarkCategory
-  selected: boolean
-  linkCount: number
-  onSelect: () => void
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: category.id })
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        'flex shrink-0 items-center gap-0.5 rounded-xl transition md:w-full',
-        selected
-          ? 'bg-accent/15 text-accent'
-          : 'text-fg-muted hover:bg-tile hover:text-fg',
-        isDragging && 'z-20 bg-tile opacity-80 shadow-lg',
-      )}
-    >
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg active:cursor-grabbing"
-        aria-label={`拖动排序：${category.name}`}
-        {...attributes}
-        {...listeners}
-      >
-        <GripVertical className="size-3.5" />
-      </button>
-      <button
-        type="button"
-        onClick={onSelect}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2 py-2 text-left text-[12px] font-medium"
-      >
-        <span className="truncate">{category.name}</span>
-        <span className="ml-auto text-[10px] text-fg-subtle">{linkCount}</span>
-        {!category.visible ? <EyeOff className="size-3 text-fg-subtle" /> : null}
-      </button>
-    </div>
-  )
-}
-
-function SortableLinkRow({
-  link,
-  onEdit,
-  onDelete,
-  onToggle,
-}: {
-  link: LinkItem
-  onEdit: () => void
-  onDelete: () => void
-  onToggle: () => void
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: link.id,
-  })
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        'flex items-center gap-2 rounded-lg border border-transparent px-1 py-1.5 transition hover:border-[var(--line)] hover:bg-tile',
-        isDragging && 'z-20 border-accent/40 bg-tile shadow-lg',
-        !link.visible && 'opacity-45',
-      )}
-    >
-      <button
-        type="button"
-        className="flex size-6 shrink-0 cursor-grab items-center justify-center rounded text-fg-subtle active:cursor-grabbing"
-        aria-label="拖动排序"
-        {...attributes}
-        {...listeners}
-      >
-        <GripVertical className="size-3.5" />
-      </button>
-      <LinkIcon link={link} size="sm" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[12px] font-medium text-fg">{link.title}</p>
-        <p className="truncate text-[10px] text-fg-subtle">{hostnameOf(link.url) || link.url}</p>
-      </div>
-      <Switch checked={link.visible} onCheckedChange={onToggle} aria-label="在首页显示" />
-      <button
-        type="button"
-        onClick={onEdit}
-        className="flex size-7 items-center justify-center rounded-full text-fg-subtle transition hover:bg-tile hover:text-fg"
-        aria-label="编辑"
-      >
-        <Pencil className="size-3.5" />
-      </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        className="flex size-7 items-center justify-center rounded-full text-fg-subtle transition hover:bg-red-500/10 hover:text-red-500"
-        aria-label="删除"
-      >
-        <Trash2 className="size-3.5" />
-      </button>
-    </div>
-  )
-}
+import type { BookmarkGroup, LinkItem } from '@/types'
 
 export function SiteSettings() {
   const {
@@ -376,87 +249,35 @@ export function SiteSettings() {
         </div>
       ) : null}
 
-      <TextPromptDialog
-        open={categoryDialog}
-        onOpenChange={setCategoryDialog}
-        title="新建分类"
-        label="分类名称"
-        placeholder="例如：收藏夹"
-        confirmLabel="创建"
-        onSubmit={(name) => {
+      <SiteLinkDialog
+        open={linkDialogOpen}
+        onOpenChange={setLinkDialogOpen}
+        sites={sites}
+        selectedCategory={selectedCategory}
+        editingLink={editingLink}
+        onAddLink={addLink}
+        onUpdateLink={updateLink}
+        onMoveLink={moveLink}
+      />
+
+      <SiteManageDialogs
+        categoryDialog={categoryDialog}
+        onCategoryDialogChange={setCategoryDialog}
+        onCreateCategory={(name) => {
           addCategory(name)
           toast.success('分类已创建')
         }}
-      />
-
-      <TextPromptDialog
-        open={Boolean(renamingCategory)}
-        onOpenChange={(open) => {
-          if (!open) setRenamingCategory(null)
+        renamingCategory={renamingCategory}
+        onRenamingCategoryChange={setRenamingCategory}
+        onRenameCategory={renameCategory}
+        deletingCategory={deletingCategory}
+        onDeletingCategoryChange={setDeletingCategory}
+        onDeleteCategory={deleteCategory}
+        deletingLink={deletingLink}
+        onDeletingLinkChange={(value) => {
+          if (!value) setDeletingLink(null)
         }}
-        title="重命名分类"
-        label="分类名称"
-        initialValue={renamingCategory?.name ?? ''}
-        onSubmit={(name) => {
-          if (renamingCategory) renameCategory(renamingCategory.id, name)
-          setRenamingCategory(null)
-        }}
-      />
-
-      <LinkFormDialog
-        open={linkDialogOpen}
-        onOpenChange={setLinkDialogOpen}
-        initial={editingLink ?? undefined}
-        mode={editingLink ? 'edit' : 'add'}
-        defaultGroupId={
-          editingLink
-            ? sites.categories
-                .flatMap((category) => category.groups)
-                .find((group) => group.links.some((link) => link.id === editingLink.id))?.id
-            : selectedCategory?.groups[0]?.id
-        }
-        onSubmit={(data, groupId) => {
-          if (editingLink) {
-            updateLink(editingLink.id, data)
-            const currentGroup = sites.categories
-              .flatMap((category) => category.groups)
-              .find((group) => group.links.some((link) => link.id === editingLink.id))
-            if (currentGroup && currentGroup.id !== groupId) {
-              const target = sites.categories
-                .flatMap((category) => category.groups)
-                .find((group) => group.id === groupId)
-              moveLink(editingLink.id, groupId, target?.links.length ?? 0)
-            }
-          } else {
-            addLink(groupId, data)
-          }
-        }}
-      />
-
-      <ConfirmDialog
-        open={Boolean(deletingCategory)}
-        onOpenChange={(open) => {
-          if (!open) setDeletingCategory(null)
-        }}
-        title={`删除分类「${deletingCategory?.name ?? ''}」？`}
-        description="分类下的所有分组与网址都会一并删除。"
-        onConfirm={() => {
-          if (deletingCategory) deleteCategory(deletingCategory.id)
-          setDeletingCategory(null)
-        }}
-      />
-
-      <ConfirmDialog
-        open={Boolean(deletingLink)}
-        onOpenChange={(open) => {
-          if (!open) setDeletingLink(null)
-        }}
-        title={`删除「${deletingLink?.title ?? ''}」？`}
-        description="删除后无法撤销，可通过备份恢复。"
-        onConfirm={() => {
-          if (deletingLink) deleteLink(deletingLink.id)
-          setDeletingLink(null)
-        }}
+        onDeleteLink={deleteLink}
       />
 
     </div>
