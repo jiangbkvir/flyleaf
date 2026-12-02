@@ -1062,9 +1062,37 @@ function ToolsPage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [store.pages.length])
 
+  const addCardAction = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="新增卡片"
+          title="新增卡片"
+          className="glass-tile flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-fg-muted transition hover:text-fg sm:px-3.5"
+        >
+          <Plus className="size-4" />
+          <span className="hidden sm:inline">新增卡片</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
+        {CARD_DEFS.map((def) => (
+          <DropdownMenuItem key={def.id} onSelect={() => handleAdd(def.id)}>
+            <span className="text-accent">{def.icon}</span>
+            {def.title}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <div className="relative isolate min-h-svh text-fg">
-      <Header homeIcon onOpenSettings={() => openSettings('appearance')} />
+      <Header
+        homeIcon
+        extraAction={addCardAction}
+        onOpenSettings={() => openSettings('appearance')}
+      />
 
       {store.pages.length > 1 ? (
         <nav aria-label="工具页切换">
@@ -1157,28 +1185,6 @@ function ToolsPage() {
       </div>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-24 sm:px-6 md:pt-28">
-        <div className="mb-3 flex items-center justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-tile/70 px-3 text-xs font-medium text-fg-subtle backdrop-blur transition hover:text-fg"
-              >
-                <Plus className="size-3.5" />
-                新增卡片
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
-              {CARD_DEFS.map((def) => (
-                <DropdownMenuItem key={def.id} onSelect={() => handleAdd(def.id)}>
-                  <span className="text-accent">{def.icon}</span>
-                  {def.title}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
         <div ref={containerRef} className="w-full">
           {activePage.layout.length === 0 ? (
             <div className="glass-panel glass-card animate-tab-panel-in flex min-h-[340px] flex-col items-center justify-center rounded-[20px] px-6 py-16 text-center">
