@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SIXTY_FEEDS } from '@/lib/sixty'
 import { TOOL_CATALOG } from '@/features/tools/tool-catalog'
 
 describe('工具卡片最大行高', () => {
@@ -14,5 +15,39 @@ describe('工具卡片最大行高', () => {
     expect(maxRowsById.get('health')).toBe(4)
     expect(maxRowsById.get('password')).toBe(4)
     expect(maxRowsById.get('world-clock')).toBe(10)
+    expect(maxRowsById.get('douban')).toBe(10)
+  })
+
+  it('列表和长文本卡片跟随可用高度伸展', () => {
+    const fillHeightById = new Map(TOOL_CATALOG.map((card) => [card.id, card.fillHeight]))
+    for (const id of [
+      'quote',
+      'weather',
+      'douban',
+      'epic-games',
+      'countdown',
+      'world-clock',
+      'memos',
+      'todos',
+    ]) {
+      expect(fillHeightById.get(id), id).toBe(true)
+    }
+  })
+
+  it('固定表单卡片保留最大高度', () => {
+    const fillHeightById = new Map(TOOL_CATALOG.map((card) => [card.id, card.fillHeight]))
+    for (const id of [
+      'password',
+      'converter',
+      'health',
+      'cron',
+      'qr-generator',
+      'qr-decoder',
+    ]) {
+      expect(fillHeightById.get(id), id).toBeFalsy()
+    }
+    for (const feed of SIXTY_FEEDS) {
+      expect(fillHeightById.get(feed.id), feed.id).toBeFalsy()
+    }
   })
 })

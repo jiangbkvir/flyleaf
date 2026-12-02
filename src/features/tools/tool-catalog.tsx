@@ -27,6 +27,8 @@ export interface ToolCardMeta {
   icon: ReactNode
   size: ToolSize
   maxRows: number
+  /** 内容型卡片（列表、长文本等）跟随可用高度伸展，避免截断后出现空白。 */
+  fillHeight?: boolean
 }
 
 const FEED_META: ToolCardMeta[] = SIXTY_FEEDS.map((feed) => ({
@@ -57,6 +59,7 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <Quote className="size-4" strokeWidth={1.9} />,
     size: { w: 4, h: 2 },
     maxRows: 3,
+    fillHeight: true,
   },
   {
     id: 'weather',
@@ -64,13 +67,15 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <CloudSun className="size-4" strokeWidth={1.9} />,
     size: { w: 4, h: 4 },
     maxRows: 5,
+    fillHeight: true,
   },
   {
     id: 'douban',
     title: '豆瓣电影推荐',
     icon: <Film className="size-4" strokeWidth={1.9} />,
     size: { w: 6, h: 5 },
-    maxRows: 6,
+    maxRows: 10,
+    fillHeight: true,
   },
   {
     id: 'epic-games',
@@ -78,6 +83,7 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <Gamepad2 className="size-4" strokeWidth={1.9} />,
     size: { w: 6, h: 3 },
     maxRows: 5,
+    fillHeight: true,
   },
   {
     id: 'password',
@@ -92,6 +98,7 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <CalendarDays className="size-4" strokeWidth={1.9} />,
     size: { w: 6, h: 5 },
     maxRows: 6,
+    fillHeight: true,
   },
   {
     id: 'converter',
@@ -120,6 +127,7 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <Clock3 className="size-4" strokeWidth={1.9} />,
     size: { w: 4, h: 4 },
     maxRows: 10,
+    fillHeight: true,
   },
   {
     id: 'qr-generator',
@@ -141,6 +149,7 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <StickyNote className="size-4" strokeWidth={1.9} />,
     size: { w: 6, h: 6 },
     maxRows: 9,
+    fillHeight: true,
   },
   {
     id: 'todos',
@@ -148,6 +157,7 @@ export const TOOL_CATALOG: ToolCardMeta[] = [
     icon: <ListTodo className="size-4" strokeWidth={1.9} />,
     size: { w: 6, h: 6 },
     maxRows: 9,
+    fillHeight: true,
   },
 ]
 

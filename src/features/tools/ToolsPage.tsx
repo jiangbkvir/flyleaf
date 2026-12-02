@@ -190,7 +190,7 @@ function SingleToolCard({
         label={title}
         icon={def.icon}
         maxRows={def.maxRows}
-        fillFullscreen={typeId === 'world-clock'}
+        fillHeight={def.fillHeight ?? false}
         onDelete={onDelete}
         onDuplicate={onDuplicate}
         onRename={onRename}
@@ -247,7 +247,7 @@ function ToolLayoutCard({
         label={title}
         icon={activeDef.icon}
         maxRows={activeDef.maxRows}
-        fillFullscreen={activeDef.id === 'world-clock'}
+        fillHeight={activeDef.fillHeight ?? false}
         onDelete={onDelete}
         onDuplicate={onDuplicate}
         onRename={() => onRenameCard(activeId)}

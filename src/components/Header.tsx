@@ -77,7 +77,7 @@ export function Header({
       ) : null}
 
       <div
-        className="animate-enter pointer-events-auto flex items-center gap-2"
+        className="animate-enter pointer-events-auto ml-auto flex items-center gap-2"
         style={{ animationDelay: '150ms' }}
       >
         {extraAction}

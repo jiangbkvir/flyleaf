@@ -26,7 +26,7 @@ export function DashboardCard({
   label,
   icon,
   maxRows,
-  fillFullscreen = false,
+  fillHeight = false,
   editable = true,
   onDelete,
   onDuplicate,
@@ -41,7 +41,8 @@ export function DashboardCard({
   label: string
   icon: ReactNode
   maxRows?: number
-  fillFullscreen?: boolean
+  /** 内容型卡片跟随卡片/全屏高度伸展；固定内容卡片仍按 maxRows 截断。 */
+  fillHeight?: boolean
   editable?: boolean
   onDelete?: () => void
   onDuplicate?: () => void
@@ -70,7 +71,7 @@ export function DashboardCard({
   const contentMaxHeight =
     rowsHeight === null ? null : Math.max(0, rowsHeight - chrome.header - chrome.paddingY)
   const bodyMaxHeight =
-    rowsHeight === null ? undefined : Math.max(0, rowsHeight - chrome.header)
+    rowsHeight === null || fillHeight ? undefined : Math.max(0, rowsHeight - chrome.header)
 
   useLayoutEffect(() => {
     const body = bodyRef.current
@@ -260,7 +261,7 @@ export function DashboardCard({
                     className="w-full"
                     style={{
                       height:
-                        contentMaxHeight === null || fillFullscreen
+                        contentMaxHeight === null || fillHeight
                           ? '100%'
                           : contentMaxHeight,
                     }}
