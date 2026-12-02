@@ -20,7 +20,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-300 active:scale-[0.98] data-[state=active]:bg-[var(--panel)] data-[state=active]:text-fg data-[state=active]:shadow-sm',
+        'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-300 active:scale-[0.98] data-[state=active]:bg-accent data-[state=active]:text-accent-fg data-[state=active]:shadow-sm',
         className,
       )}
       {...props}

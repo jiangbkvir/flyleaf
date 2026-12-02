@@ -1,23 +1,39 @@
-import { BookOpen, Settings2 } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { BookOpen, Home, LayoutGrid, Settings2 } from 'lucide-react'
 import { AccountButton } from '@/components/AccountButton'
 import { SITE } from '@/config/site'
 import { useApp } from '@/store/app-store'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
-import { STATIC_MODE } from '@/lib/runtime'
+import { publicAsset, STATIC_MODE } from '@/lib/runtime'
+import { handleInternalLink } from '@/lib/navigation'
 
 export function Header({
   onOpenSettings,
   className,
   readOnly = false,
   ownerName,
+  homeIcon = false,
+  extraAction,
 }: {
   onOpenSettings: () => void
   className?: string
   readOnly?: boolean
   ownerName?: string
+  homeIcon?: boolean
+  extraAction?: ReactNode
 }) {
   const { settings } = useApp()
+  const [scrolled, setScrolled] = useState(false)
+  const showBrand = settings.layout.showBrand !== false
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const brand = (
     <>
       <div className="accent-solid accent-glow flex size-9 items-center justify-center rounded-[12px] transition-transform duration-500 ease-out hover:-rotate-6 hover:scale-105">
@@ -39,31 +55,51 @@ export function Header({
 
   return (
     <header
+      data-scrolled={scrolled ? 'true' : 'false'}
       className={cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-4 md:px-7 md:py-5',
+        'site-header pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-4 md:px-7 md:py-5',
         className,
       )}
     >
-      <div
-        className="animate-enter pointer-events-auto flex items-center gap-2.5"
-        style={{ animationDelay: '40ms' }}
-      >
-        {readOnly ? (
-          <a href="/" className="flex items-center gap-2.5">
-            {brand}
-          </a>
-        ) : (
-          brand
-        )}
-      </div>
+      {showBrand ? (
+        <div
+          className="animate-enter pointer-events-auto flex items-center gap-2.5"
+          style={{ animationDelay: '40ms' }}
+        >
+          {readOnly ? (
+            <a href="/" className="flex items-center gap-2.5">
+              {brand}
+            </a>
+          ) : (
+            brand
+          )}
+        </div>
+      ) : null}
 
       <div
         className="animate-enter pointer-events-auto flex items-center gap-2"
         style={{ animationDelay: '150ms' }}
       >
+        {extraAction}
         {settings.clock.showTime || readOnly ? null : (
           <span className="hidden text-xs text-fg-muted md:inline">{SITE.slogan}</span>
         )}
+        {!readOnly ? (
+          <a
+            href={homeIcon ? publicAsset('/') : publicAsset('/tools')}
+            onClick={(event) =>
+              handleInternalLink(event, homeIcon ? publicAsset('/') : publicAsset('/tools'))
+            }
+            className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition hover:text-fg"
+            aria-label={homeIcon ? '返回首页' : '资讯与工具'}
+          >
+            {homeIcon ? (
+              <Home className="size-[17px]" strokeWidth={1.8} />
+            ) : (
+              <LayoutGrid className="size-[17px]" strokeWidth={1.8} />
+            )}
+          </a>
+        ) : null}
         <ThemeToggle />
         {readOnly ? (
           <a

@@ -20,7 +20,7 @@ import {
   isValidSlug,
   makeDefaultSlug,
 } from './data'
-import type { Env, MediaRow, ProfileRow, UserRow } from './types'
+import type { Env, MediaRow, ProfilePayload, ProfileRow, UserRow } from './types'
 import {
   MAX_ACCOUNT_BYTES,
   mediaLimitForType,
@@ -231,12 +231,21 @@ app.put('/api/me/profile', async (c) => {
   if (!isProfilePayload(body.data)) {
     return fail(c, 400, 'invalid_profile', '主页数据格式不正确')
   }
-  const serialized = JSON.stringify(body.data)
+  const existing = await getProfile(auth.user.id, c.env.DB)
+  const payload = { ...body.data } as ProfilePayload
+  if (!payload.board && existing) {
+    try {
+      const previous = JSON.parse(existing.data) as ProfilePayload
+      if (previous.board) payload.board = previous.board
+    } catch {
+      // Keep the incoming payload when the stored profile cannot be parsed.
+    }
+  }
+  const serialized = JSON.stringify(payload)
   if (serialized.length > MAX_PROFILE_BYTES) {
     return fail(c, 413, 'profile_too_large', '主页数据超过 2MB')
   }
 
-  const existing = await getProfile(auth.user.id, c.env.DB)
   const now = Date.now()
   if (!existing) {
     if (Number(body.version ?? 0) > 0) {

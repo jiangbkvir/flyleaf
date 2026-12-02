@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   layout: {
     showNavOnHome: true,
     showFrequent: true,
+    showBrand: true,
   },
   quote: {
     showInSearch: true,
@@ -32,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
     effect: 'soft',
     overlayOpacity: 30,
     blur: 0,
+    cardOpacity: 100,
     fit: 'cover',
     wallpaper: {
       kind: 'official',

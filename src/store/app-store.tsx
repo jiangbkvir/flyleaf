@@ -14,6 +14,7 @@ import { SEED_SITES } from '@/config/seed-sites'
 import type {
   AppearanceSettings,
   BackupFile,
+  BoardData,
   BookmarkCategory,
   BookmarkGroup,
   LinkItem,
@@ -22,24 +23,47 @@ import type {
   SearchEngine,
   Settings,
   SiteData,
+  ToolCardConfig,
+  ToolsData,
   WallpaperState,
 } from '@/types'
 import { applyBackup } from '@/lib/backup'
 import { applyLinkPatch, recordLinkVisitInSites } from '@/lib/frequent-links'
 import { DEFAULT_QUOTE_API } from '@/lib/quote'
 import { reindexCategories } from '@/lib/site-data'
+import {
+  addMemo as addMemoToBoard,
+  addTodo as addTodoToBoard,
+  clearCompletedTodos as clearCompletedTodosFromBoard,
+  deleteMemo as deleteMemoFromBoard,
+  deleteTodo as deleteTodoFromBoard,
+  emptyBoard,
+  moveMemo as moveMemoInBoard,
+  moveTodo as moveTodoInBoard,
+  toggleTodo as toggleTodoInBoard,
+  updateMemo as updateMemoInBoard,
+  updateTodoText as updateTodoTextInBoard,
+} from '@/lib/board'
 import { createId } from '@/lib/utils'
 import {
   STORAGE_KEYS,
   localizeDynamicWallpapers,
+  readBoard,
   readEngines,
   readSettings,
   readSites,
   resetLocalData,
+  writeBoard,
   writeEngines,
   writeSettings,
   writeSites,
 } from '@/lib/storage'
+import {
+  TOOLS_DATA_KEY,
+  emptyToolsData,
+  readToolsData,
+  writeToolsData,
+} from '@/features/tools/tool-data'
 
 interface LinkInput {
   title: string
@@ -52,10 +76,25 @@ interface AppContextValue {
   settings: Settings
   sites: SiteData
   engines: SearchEngine[]
+  board: BoardData
+  tools: ToolsData
   activeEngine: SearchEngine | undefined
   visibleEngines: SearchEngine[]
   visibleCategories: BookmarkCategory[]
   setSettings: (updater: Settings | ((current: Settings) => Settings)) => void
+  setTools: (updater: ToolsData | ((current: ToolsData) => ToolsData)) => void
+  updateToolCard: (
+    instanceId: string,
+    type: string,
+    patch: Record<string, unknown>,
+  ) => void
+  replaceToolCard: (
+    instanceId: string,
+    type: string,
+    data: Record<string, unknown>,
+  ) => void
+  duplicateToolCard: (sourceId: string, targetId: string) => void
+  removeToolCard: (instanceId: string) => void
   updateClock: (patch: Partial<Settings['clock']>) => void
   updateSearch: (patch: Partial<Settings['search']>) => void
   updateLayout: (patch: Partial<Settings['layout']>) => void
@@ -80,6 +119,16 @@ interface AppContextValue {
   deleteLink: (linkId: string) => void
   toggleLink: (linkId: string) => void
   moveLink: (linkId: string, toGroupId: string, toIndex: number) => void
+  addMemo: (content?: string) => string
+  updateMemo: (id: string, content: string) => void
+  deleteMemo: (id: string) => void
+  moveMemo: (id: string, toIndex: number) => void
+  addTodo: (text: string) => void
+  toggleTodo: (id: string) => void
+  updateTodoText: (id: string, text: string) => void
+  deleteTodo: (id: string) => void
+  moveTodo: (id: string, toIndex: number) => void
+  clearCompletedTodos: () => void
   addEngine: (input: Pick<SearchEngine, 'name' | 'category' | 'urlTemplate' | 'host'>) => void
   updateEngine: (id: string, patch: Partial<SearchEngine>) => void
   deleteEngine: (id: string) => void
@@ -127,12 +176,20 @@ export function AppProvider({
   const [engines, setEnginesState] = useState<SearchEngine[]>(
     () => initialData?.engines ?? readEngines(),
   )
-  const backupStateRef = useRef({ settings, sites, engines })
-  backupStateRef.current = { settings, sites, engines }
+  const [board, setBoardState] = useState<BoardData>(
+    () => initialData?.board ?? readBoard(),
+  )
+  const [tools, setToolsState] = useState<ToolsData>(
+    () => initialData?.tools ?? readToolsData(),
+  )
+  const backupStateRef = useRef({ settings, sites, engines, board, tools })
+  backupStateRef.current = { settings, sites, engines, board, tools }
   const skipWrite = useRef({
     settings: Boolean(initialData),
     sites: Boolean(initialData),
     engines: Boolean(initialData),
+    board: Boolean(initialData),
+    tools: Boolean(initialData),
   })
 
   useEffect(() => {
@@ -164,6 +221,24 @@ export function AppProvider({
 
   useEffect(() => {
     if (!persist) return
+    if (skipWrite.current.board) {
+      skipWrite.current.board = false
+      return
+    }
+    writeBoard(board)
+  }, [board, persist])
+
+  useEffect(() => {
+    if (!persist) return
+    if (skipWrite.current.tools) {
+      skipWrite.current.tools = false
+      return
+    }
+    writeToolsData(tools)
+  }, [tools, persist])
+
+  useEffect(() => {
+    if (!persist) return
     const onStorage = (event: StorageEvent) => {
       if (event.storageArea !== window.localStorage) return
       if (event.key === STORAGE_KEYS.settings) {
@@ -178,6 +253,14 @@ export function AppProvider({
         skipWrite.current.engines = true
         setEnginesState(readEngines())
       }
+      if (event.key === STORAGE_KEYS.board) {
+        skipWrite.current.board = true
+        setBoardState(readBoard())
+      }
+      if (event.key === TOOLS_DATA_KEY) {
+        skipWrite.current.tools = true
+        setToolsState(readToolsData())
+      }
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -187,6 +270,68 @@ export function AppProvider({
     setSettingsState((current) =>
       typeof updater === 'function' ? updater(current) : updater,
     )
+  }, [])
+
+  const setTools = useCallback((updater: ToolsData | ((current: ToolsData) => ToolsData)) => {
+    setToolsState((current) =>
+      typeof updater === 'function' ? updater(current) : updater,
+    )
+  }, [])
+
+  const updateToolCard = useCallback(
+    (instanceId: string, type: string, patch: Record<string, unknown>) => {
+      setToolsState((current) => {
+        const existing = current.cards[instanceId]
+        const config: ToolCardConfig = {
+          type,
+          data: { ...(existing?.type === type ? existing.data : {}), ...patch },
+        }
+        return {
+          ...current,
+          cards: { ...current.cards, [instanceId]: config },
+        }
+      })
+    },
+    [],
+  )
+
+  const replaceToolCard = useCallback(
+    (instanceId: string, type: string, data: Record<string, unknown>) => {
+      setToolsState((current) => ({
+        ...current,
+        cards: {
+          ...current.cards,
+          [instanceId]: { type, data: { ...data } },
+        },
+      }))
+    },
+    [],
+  )
+
+  const duplicateToolCard = useCallback((sourceId: string, targetId: string) => {
+    setToolsState((current) => {
+      const source = current.cards[sourceId]
+      if (!source) return current
+      return {
+        ...current,
+        cards: {
+          ...current.cards,
+          [targetId]: {
+            type: source.type,
+            data: JSON.parse(JSON.stringify(source.data)) as Record<string, unknown>,
+          },
+        },
+      }
+    })
+  }, [])
+
+  const removeToolCard = useCallback((instanceId: string) => {
+    setToolsState((current) => {
+      if (!current.cards[instanceId]) return current
+      const cards = { ...current.cards }
+      delete cards[instanceId]
+      return { ...current, cards }
+    })
   }, [])
 
   const updateClock = useCallback(
@@ -490,6 +635,48 @@ export function AppProvider({
     })
   }, [])
 
+  const addMemo = useCallback((content = '') => {
+    const id = createId('memo')
+    setBoardState((current) => addMemoToBoard(current, content, Date.now(), id))
+    return id
+  }, [])
+
+  const updateMemo = useCallback((id: string, content: string) => {
+    setBoardState((current) => updateMemoInBoard(current, id, content))
+  }, [])
+
+  const deleteMemo = useCallback((id: string) => {
+    setBoardState((current) => deleteMemoFromBoard(current, id))
+  }, [])
+
+  const moveMemo = useCallback((id: string, toIndex: number) => {
+    setBoardState((current) => moveMemoInBoard(current, id, toIndex))
+  }, [])
+
+  const addTodo = useCallback((text: string) => {
+    setBoardState((current) => addTodoToBoard(current, text))
+  }, [])
+
+  const toggleTodo = useCallback((id: string) => {
+    setBoardState((current) => toggleTodoInBoard(current, id))
+  }, [])
+
+  const updateTodoText = useCallback((id: string, text: string) => {
+    setBoardState((current) => updateTodoTextInBoard(current, id, text))
+  }, [])
+
+  const deleteTodo = useCallback((id: string) => {
+    setBoardState((current) => deleteTodoFromBoard(current, id))
+  }, [])
+
+  const moveTodo = useCallback((id: string, toIndex: number) => {
+    setBoardState((current) => moveTodoInBoard(current, id, toIndex))
+  }, [])
+
+  const clearCompletedTodos = useCallback(() => {
+    setBoardState((current) => clearCompletedTodosFromBoard(current))
+  }, [])
+
   const addEngine = useCallback(
     (input: Pick<SearchEngine, 'name' | 'category' | 'urlTemplate' | 'host'>) => {
       const name = input.name.trim()
@@ -560,6 +747,8 @@ export function AppProvider({
     }
     setSitesState(next.sites)
     setEnginesState(next.engines)
+    setBoardState(next.board)
+    setToolsState(next.tools)
   }, [])
 
   const createBackup = useCallback(
@@ -570,14 +759,18 @@ export function AppProvider({
       settings,
       sites,
       engines,
+      board,
+      tools,
     }),
-    [settings, sites, engines],
+    [settings, sites, engines, board, tools],
   )
 
   const replaceAllData = useCallback((data: ProfilePayload) => {
     setSettingsState(localizeDynamicWallpapers(data.settings))
     setSitesState(data.sites)
     setEnginesState(data.engines)
+    setBoardState(data.board ?? emptyBoard())
+    if (data.tools) setToolsState(data.tools)
   }, [])
 
   const resetAll = useCallback(async () => {
@@ -585,6 +778,8 @@ export function AppProvider({
     setSettingsState(DEFAULT_SETTINGS)
     setSitesState(SEED_SITES)
     setEnginesState(BUILTIN_ENGINES.map((engine) => ({ ...engine })))
+    setBoardState(emptyBoard())
+    setToolsState(emptyToolsData())
     window.setTimeout(() => window.location.reload(), 120)
   }, [])
 
@@ -623,10 +818,17 @@ export function AppProvider({
     settings,
     sites,
     engines,
+    board,
+    tools,
     activeEngine,
     visibleEngines,
     visibleCategories,
     setSettings,
+    setTools,
+    updateToolCard,
+    replaceToolCard,
+    duplicateToolCard,
+    removeToolCard,
     updateClock,
     updateSearch,
     updateLayout,
@@ -651,6 +853,16 @@ export function AppProvider({
     deleteLink,
     toggleLink,
     moveLink,
+    addMemo,
+    updateMemo,
+    deleteMemo,
+    moveMemo,
+    addTodo,
+    toggleTodo,
+    updateTodoText,
+    deleteTodo,
+    moveTodo,
+    clearCompletedTodos,
     addEngine,
     updateEngine,
     deleteEngine,

@@ -147,6 +147,28 @@ export function AppearanceSettings({ onOpenWallpaper }: { onOpenWallpaper: () =>
       </SettingsSection>
 
       <SettingsSection
+        title="卡片透明度"
+        description="只调整工具卡片与网址卡片的背景透明度，不影响搜索框、弹窗和设置面板。"
+      >
+        <div className="rounded-xl border border-[var(--line)] p-3">
+          <div className="mb-1 flex items-center justify-between text-[11px] text-fg-muted">
+            <span className="flex items-center gap-1">
+              <LayoutGrid className="size-3" />
+              卡片背景不透明度
+            </span>
+            <span className="tabular">{appearance.cardOpacity ?? 100}%</span>
+          </div>
+          <Slider
+            value={[appearance.cardOpacity ?? 100]}
+            min={0}
+            max={100}
+            step={1}
+            onValueChange={([value]) => updateAppearance({ cardOpacity: value })}
+          />
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
         title="画面微调"
         description="纯色只使用模糊；图片与视频还可以使用遮罩和填充方式。"
       >
@@ -212,6 +234,15 @@ export function AppearanceSettings({ onOpenWallpaper }: { onOpenWallpaper: () =>
           <Switch
             checked={layout.showFrequent !== false}
             onCheckedChange={(checked) => updateLayout({ showFrequent: checked })}
+          />
+        </SettingsRow>
+        <SettingsRow
+          label="显示左上角品牌"
+          description="关闭后隐藏左上角的扉页 Logo 与介绍文案。"
+        >
+          <Switch
+            checked={layout.showBrand !== false}
+            onCheckedChange={(checked) => updateLayout({ showBrand: checked })}
           />
         </SettingsRow>
       </SettingsSection>

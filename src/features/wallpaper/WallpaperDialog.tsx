@@ -406,7 +406,7 @@ export function WallpaperDialog({
                   className={cn(
                     'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] transition',
                     tab === item.id
-                      ? 'bg-[var(--panel)] font-medium text-fg shadow-sm'
+                      ? 'bg-accent font-medium text-accent-fg shadow-sm'
                       : 'text-fg-muted',
                   )}
                 >
@@ -431,7 +431,7 @@ export function WallpaperDialog({
                     className={cn(
                       'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[12px] transition',
                       tab === item.id
-                        ? 'bg-[color-mix(in_srgb,var(--accent)_13%,transparent)] font-medium text-fg'
+                        ? 'bg-accent/15 font-medium text-accent'
                         : 'text-fg-muted hover:bg-tile hover:text-fg',
                     )}
                   >

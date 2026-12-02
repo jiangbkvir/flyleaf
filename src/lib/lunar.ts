@@ -1,4 +1,19 @@
-const LUNAR_DAYS = [
+export const LUNAR_MONTH_NAMES = [
+  '正月',
+  '二月',
+  '三月',
+  '四月',
+  '五月',
+  '六月',
+  '七月',
+  '八月',
+  '九月',
+  '十月',
+  '冬月',
+  '腊月',
+]
+
+export const LUNAR_DAY_NAMES = [
   '初一',
   '初二',
   '初三',
@@ -31,6 +46,21 @@ const LUNAR_DAYS = [
   '三十',
 ]
 
+const MONTH_LOOKUP = new Map<string, number>([
+  ...LUNAR_MONTH_NAMES.map((name, index) => [name, index + 1] as const),
+  ['十一月', 11],
+  ['十二月', 12],
+])
+
+export interface LunarDateParts {
+  month: number
+  day: number
+  leap: boolean
+  monthName: string
+  dayName: string
+  yearName?: string
+}
+
 let formatter: Intl.DateTimeFormat | null = null
 
 function getFormatter() {
@@ -44,22 +74,81 @@ function getFormatter() {
   return formatter
 }
 
-export function lunarDateText(date: Date): string {
+export function lunarMonthLabel(month: number) {
+  return LUNAR_MONTH_NAMES[month - 1] ?? ''
+}
+
+export function lunarDayLabel(day: number) {
+  return LUNAR_DAY_NAMES[day - 1] ?? ''
+}
+
+export function getLunarDateParts(date: Date): LunarDateParts | null {
   try {
     const parts = getFormatter().formatToParts(date)
     const findPart = (type: string) =>
       parts.find((part) => (part.type as string) === type)?.value
     const yearName = findPart('yearName')
-    const month = findPart('month')
+    const rawMonth = findPart('month')
     const rawDay = findPart('day')
-    if (!month || !rawDay) return ''
+    if (!rawMonth || !rawDay) return null
+    const leap = rawMonth.startsWith('闰')
+    const monthName = leap ? rawMonth.slice(1) : rawMonth
+    const month = MONTH_LOOKUP.get(monthName)
     const dayNumber = Number(rawDay)
+    if (!month || !Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 30) {
+      return null
+    }
     const day =
-      Number.isInteger(dayNumber) && dayNumber >= 1 && dayNumber <= LUNAR_DAYS.length
-        ? LUNAR_DAYS[dayNumber - 1]
+      dayNumber <= LUNAR_DAY_NAMES.length
+        ? LUNAR_DAY_NAMES[dayNumber - 1]
         : rawDay
-    return `${yearName ? `${yearName}年 ` : ''}${month}${day}`
+    return {
+      month,
+      day: dayNumber,
+      leap,
+      monthName: rawMonth,
+      dayName: day,
+      yearName,
+    }
   } catch {
-    return ''
+    return null
   }
+}
+
+export function lunarDateText(date: Date): string {
+  const parts = getLunarDateParts(date)
+  if (!parts) return ''
+  return `${parts.yearName ? `${parts.yearName}年 ` : ''}${parts.monthName}${parts.dayName}`
+}
+
+export function nextLunarOccurrence(
+  month: number,
+  day: number,
+  from = new Date(),
+  maxDays = 800,
+): Date | null {
+  if (
+    !Number.isInteger(month) ||
+    month < 1 ||
+    month > 12 ||
+    !Number.isInteger(day) ||
+    day < 1 ||
+    day > 30
+  ) {
+    return null
+  }
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12)
+  for (let offset = 0; offset <= maxDays; offset += 1) {
+    const candidate = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate() + offset,
+      12,
+    )
+    const parts = getLunarDateParts(candidate)
+    if (parts && !parts.leap && parts.month === month && parts.day === day) {
+      return candidate
+    }
+  }
+  return null
 }

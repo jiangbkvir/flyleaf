@@ -1,10 +1,20 @@
-import type { BackupFile, SearchEngine, Settings, SiteData } from '@/types'
+import type {
+  BackupFile,
+  BoardData,
+  SearchEngine,
+  Settings,
+  SiteData,
+  ToolsData,
+} from '@/types'
+import { emptyBoard } from './board'
 import { reindexCategories } from './site-data'
 
 export interface BackupState {
   settings: Settings
   sites: SiteData
   engines: SearchEngine[]
+  board: BoardData
+  tools: ToolsData
 }
 
 export function mergeBackupSites(current: SiteData, incoming: SiteData): SiteData {
@@ -29,6 +39,29 @@ export function mergeBackupEngines(
   return [...engineMap.values()].map((engine, order) => ({ ...engine, order }))
 }
 
+export function mergeToolsData(current: ToolsData, incoming: ToolsData): ToolsData {
+  const pageMap = new Map(current.pages.map((page) => [page.id, page]))
+  incoming.pages.forEach((page) => {
+    if (pageMap.has(page.id)) return
+    pageMap.set(page.id, {
+      ...page,
+      layout: page.layout.map((item) => ({ ...item })),
+      hidden: [...page.hidden],
+    })
+  })
+  const pages = [...pageMap.values()]
+  return {
+    schemaVersion: 1,
+    pages,
+    activePageId: pages.some((page) => page.id === current.activePageId)
+      ? current.activePageId
+      : incoming.activePageId && pages.some((page) => page.id === incoming.activePageId)
+        ? incoming.activePageId
+        : pages[0]?.id ?? '',
+    cards: { ...incoming.cards, ...current.cards },
+  }
+}
+
 export function applyBackup(
   current: BackupState,
   backup: BackupFile,
@@ -39,11 +72,15 @@ export function applyBackup(
       settings: backup.settings,
       sites: backup.sites,
       engines: backup.engines,
+      board: backup.board ?? emptyBoard(),
+      tools: backup.tools ?? current.tools,
     }
   }
   return {
     settings: current.settings,
     sites: mergeBackupSites(current.sites, backup.sites),
     engines: mergeBackupEngines(current.engines, backup.engines),
+    board: current.board,
+    tools: backup.tools ? mergeToolsData(current.tools, backup.tools) : current.tools,
   }
 }

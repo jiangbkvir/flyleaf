@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { toast } from 'sonner'
+import { emptyBoard } from '@/lib/board'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
@@ -33,6 +34,7 @@ import type {
   CloudUser,
   ProfileMeta,
   ProfilePayload,
+  ToolsData,
 } from '@/types'
 
 export type AccountStatus = 'loading' | 'anon' | 'authed'
@@ -105,15 +107,27 @@ function writeMarker(userId: string, marker: Marker) {
 }
 
 function signatureOf(data: ProfilePayload) {
-  return JSON.stringify({ settings: data.settings, sites: data.sites, engines: data.engines })
+  return JSON.stringify({
+    settings: data.settings,
+    sites: data.sites,
+    engines: data.engines,
+    board: data.board,
+    tools: data.tools,
+  })
 }
 
-function payloadOf(settings: ProfilePayload['settings'], sites: ProfilePayload['sites'], engines: ProfilePayload['engines']): ProfilePayload {
-  return { settings, sites, engines }
+function payloadOf(
+  settings: ProfilePayload['settings'],
+  sites: ProfilePayload['sites'],
+  engines: ProfilePayload['engines'],
+  board: ProfilePayload['board'] = emptyBoard(),
+  tools?: ToolsData,
+): ProfilePayload {
+  return { settings, sites, engines, board, tools }
 }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { settings, sites, engines, replaceAllData } = useApp()
+  const { settings, sites, engines, board, tools, replaceAllData } = useApp()
   const [status, setStatus] = useState<AccountStatus>(STATIC_MODE ? 'anon' : 'loading')
   const [user, setUser] = useState<CloudUser | null>(null)
   const [meta, setMeta] = useState<ProfileMeta | null>(null)
@@ -123,8 +137,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [accountOpen, setAccountOpen] = useState(false)
   const [ready, setReady] = useState(false)
 
-  const stateRef = useRef({ settings, sites, engines })
-  stateRef.current = { settings, sites, engines }
+  const stateRef = useRef({ settings, sites, engines, board, tools })
+  stateRef.current = { settings, sites, engines, board, tools }
   const userRef = useRef<CloudUser | null>(null)
   const metaRef = useRef<ProfileMeta | null>(null)
   const readyRef = useRef(false)
@@ -291,14 +305,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status !== 'authed' || !ready || pending) return
-    const signature = signatureOf({ settings, sites, engines })
+    const signature = signatureOf({ settings, sites, engines, board, tools })
     if (signature === lastSyncedSignatureRef.current) return
     if (applyingRef.current) return
     const timer = window.setTimeout(() => {
       if (!applyingRef.current) void performSync()
     }, 900)
     return () => window.clearTimeout(timer)
-  }, [settings, sites, engines, status, ready, pending, performSync])
+  }, [settings, sites, engines, board, tools, status, ready, pending, performSync])
 
   useEffect(() => {
     userRef.current = user

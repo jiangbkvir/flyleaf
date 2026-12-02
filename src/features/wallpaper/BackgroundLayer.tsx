@@ -98,6 +98,7 @@ export function BackgroundLayer() {
     root.dataset.scheme = scheme
     root.style.setProperty('--accent', appearance.accent)
     root.style.setProperty('--accent-fg', luminance(appearance.accent) > 0.62 ? '#15181c' : '#ffffff')
+    root.style.setProperty('--card-opacity', String(appearance.cardOpacity ?? 100))
     const previewColor = color
     for (const effect of BACKGROUND_EFFECTS) {
       if (effect.id !== 'none' && effect.id) {
@@ -109,7 +110,7 @@ export function BackgroundLayer() {
     }
     const meta = document.querySelector('meta[name="theme-color"]')
     meta?.setAttribute('content', scheme === 'dark' ? '#0b0d10' : '#ece9e1')
-  }, [scheme, appearance.accent, color])
+  }, [scheme, appearance.accent, appearance.cardOpacity, color])
 
   useEffect(() => {
     setMediaFailed(false)

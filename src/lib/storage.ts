@@ -1,4 +1,10 @@
-import { bingWallpapersSchema, enginesSchema, settingsSchema, siteDataSchema } from './schema'
+import {
+  bingWallpapersSchema,
+  boardDataSchema,
+  enginesSchema,
+  settingsSchema,
+  siteDataSchema,
+} from './schema'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
@@ -6,17 +12,27 @@ import { findWallpaperItem } from '@/config/wallpapers'
 import { reindexSiteData } from '@/lib/site-data'
 import type {
   BingWallpaper,
+  BoardData,
   SearchEngine,
   Settings,
   SiteData,
   WallpaperState,
 } from '@/types'
+import { emptyBoard } from '@/lib/board'
+import { COUNTDOWN_ITEMS_KEY } from '@/lib/countdown'
+import {
+  LEGACY_WEATHER_CITY_KEY,
+  TOOLS_DATA_KEY,
+} from '@/features/tools/tool-data'
 
 export const STORAGE_KEYS = {
   settings: 'flyleaf.v1.settings',
   sites: 'flyleaf.v1.sites',
   engines: 'flyleaf.v1.engines',
   bing: 'flyleaf.v1.bing',
+  board: 'flyleaf.v1.board',
+  boardPanel: 'flyleaf.v1.panel',
+  todosView: 'flyleaf.v1.todos-view',
 } as const
 
 function canUseStorage() {
@@ -108,6 +124,23 @@ export function writeEngines(engines: SearchEngine[]) {
   window.localStorage.setItem(STORAGE_KEYS.engines, JSON.stringify(engines))
 }
 
+export function readBoard(): BoardData {
+  if (!canUseStorage()) return emptyBoard()
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.board)
+    if (!raw) return emptyBoard()
+    const parsed = boardDataSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? (parsed.data as BoardData) : emptyBoard()
+  } catch {
+    return emptyBoard()
+  }
+}
+
+export function writeBoard(board: BoardData) {
+  if (!canUseStorage()) return
+  window.localStorage.setItem(STORAGE_KEYS.board, JSON.stringify(board))
+}
+
 export interface BingCache {
   fetchedAt: number
   items: BingWallpaper[]
@@ -135,4 +168,7 @@ export function writeBingCache(cache: BingCache) {
 export function resetLocalData() {
   if (!canUseStorage()) return
   Object.values(STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key))
+  ;[TOOLS_DATA_KEY, COUNTDOWN_ITEMS_KEY, LEGACY_WEATHER_CITY_KEY].forEach((key) =>
+    window.localStorage.removeItem(key),
+  )
 }

@@ -1,4 +1,10 @@
-import type { SearchEngine, Settings, SiteData } from '../src/types'
+import type {
+  BoardData,
+  SearchEngine,
+  Settings,
+  SiteData,
+  ToolsData,
+} from '../src/types'
 
 export interface Env {
   DB: D1Database
@@ -11,6 +17,8 @@ export interface ProfilePayload {
   settings: Settings
   sites: SiteData
   engines: SearchEngine[]
+  board?: BoardData
+  tools?: ToolsData
 }
 
 export interface UserRow {

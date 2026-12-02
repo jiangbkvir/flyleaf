@@ -70,7 +70,7 @@ function SortableCategoryRow({
       className={cn(
         'flex shrink-0 items-center gap-0.5 rounded-xl transition md:w-full',
         selected
-          ? 'bg-[var(--panel)] text-fg shadow-sm'
+          ? 'bg-accent/15 text-accent'
           : 'text-fg-muted hover:bg-tile hover:text-fg',
         isDragging && 'z-20 bg-tile opacity-80 shadow-lg',
       )}

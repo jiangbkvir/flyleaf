@@ -42,6 +42,8 @@ export const settingsSchema = z.object({
   layout: z.object({
     showNavOnHome: z.boolean(),
     showFrequent: z.boolean().optional(),
+    showBoard: z.boolean().optional(),
+    showBrand: z.boolean().optional(),
   }),
   quote: z
     .object({
@@ -55,6 +57,7 @@ export const settingsSchema = z.object({
     effect: z.enum(['none', 'soft', 'aurora', 'dusk', 'diffuse', 'paper']),
     overlayOpacity: z.number().min(0).max(80),
     blur: z.number().min(0).max(24),
+    cardOpacity: z.number().min(0).max(100).optional(),
     fit: z.enum(['cover', 'contain']),
     wallpaper: wallpaperStateSchema,
     favorites: z.array(favoriteWallpaperSchema),
@@ -118,6 +121,59 @@ export const bingWallpaperSchema = z.object({
 
 export const bingWallpapersSchema = z.array(bingWallpaperSchema)
 
+export const memoItemSchema = z.object({
+  id: z.string(),
+  content: z.string(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  order: z.number(),
+})
+
+export const todoItemSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  done: z.boolean(),
+  createdAt: z.number(),
+  completedAt: z.number().optional(),
+  order: z.number(),
+})
+
+export const boardDataSchema = z.object({
+  schemaVersion: z.literal(1),
+  memos: z.array(memoItemSchema),
+  todos: z.array(todoItemSchema),
+})
+
+export const toolLayoutItemSchema = z.object({
+  i: z.string(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+  children: z.array(z.string()).optional(),
+  activeId: z.string().optional(),
+})
+
+export const toolPageSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().optional(),
+  layout: z.array(toolLayoutItemSchema),
+  hidden: z.array(z.string()),
+})
+
+export const toolCardSchema = z.object({
+  type: z.string().min(1),
+  name: z.string().optional(),
+  data: z.record(z.string(), z.unknown()),
+})
+
+export const toolsDataSchema = z.object({
+  schemaVersion: z.literal(1),
+  pages: z.array(toolPageSchema),
+  activePageId: z.string(),
+  cards: z.record(z.string(), toolCardSchema),
+})
+
 export const backupSchema = z.object({
   app: z.literal('flyleaf'),
   schemaVersion: z.literal(1),
@@ -125,4 +181,6 @@ export const backupSchema = z.object({
   settings: settingsSchema,
   sites: siteDataSchema,
   engines: enginesSchema,
+  board: boardDataSchema.optional(),
+  tools: toolsDataSchema.optional(),
 })

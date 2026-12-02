@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch'
 import { DATE_FORMAT_OPTIONS, DEFAULT_DATE_FORMAT } from '@/config/clock'
 import { SITE } from '@/config/site'
 import { backupSchema } from '@/lib/schema'
+import { buildBackupArchive, parseBackupArchive } from '@/lib/backup-archive'
 import { DEFAULT_QUOTE_API } from '@/lib/quote'
 import { downloadJson, todayStamp } from '@/lib/utils'
 import { useApp } from '@/store/app-store'
@@ -65,8 +66,21 @@ export function GeneralSettings() {
   const [confirmReset, setConfirmReset] = useState(false)
   const chromeFileRef = useRef<HTMLInputElement>(null)
 
-  function onFileChange(file: File | undefined) {
+  async function onFileChange(file: File | undefined) {
     if (!file) return
+    if (file.name.toLowerCase().endsWith('.zip')) {
+      try {
+        const buffer = await file.arrayBuffer()
+        const { backup, warnings } = parseBackupArchive(new Uint8Array(buffer))
+        setPending(backup)
+        if (warnings.length > 0) {
+          toast.warning(`备份已读取，但跳过了 ${warnings.length} 项损坏内容`)
+        }
+      } catch (reason) {
+        toast.error(reason instanceof Error ? reason.message : '无法读取 ZIP 备份')
+      }
+      return
+    }
     const reader = new FileReader()
     reader.onload = () => {
       try {
@@ -81,6 +95,22 @@ export function GeneralSettings() {
       }
     }
     reader.readAsText(file)
+  }
+
+  function downloadZipBackup() {
+    const bytes = buildBackupArchive(createBackup())
+    const buffer = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    ) as ArrayBuffer
+    const blob = new Blob([buffer], { type: 'application/zip' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `flyleaf-backup-${todayStamp()}.zip`
+    anchor.click()
+    URL.revokeObjectURL(url)
+    toast.success('备份已导出')
   }
 
   function onChromeFileChange(file: File | undefined) {
@@ -290,10 +320,8 @@ export function GeneralSettings() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => {
-              downloadJson(`flyleaf-backup-${todayStamp()}.json`, createBackup())
-              toast.success('备份已导出')
-            }}
+            className="col-span-2"
+            onClick={downloadZipBackup}
           >
             <Download className="size-3.5" />
             导出备份
@@ -305,7 +333,6 @@ export function GeneralSettings() {
           <Button
             variant="secondary"
             size="sm"
-            className="col-span-2"
             onClick={() => chromeFileRef.current?.click()}
           >
             <Bookmark className="size-3.5" />
@@ -315,10 +342,10 @@ export function GeneralSettings() {
         <input
           ref={fileRef}
           type="file"
-          accept="application/json,.json"
+          accept="application/zip,.zip,application/json,.json"
           className="hidden"
           onChange={(event) => {
-            onFileChange(event.target.files?.[0])
+            void onFileChange(event.target.files?.[0])
             event.target.value = ''
           }}
         />
@@ -341,7 +368,8 @@ export function GeneralSettings() {
         </div>
         <div className="flex items-start gap-2 rounded-xl bg-tile px-3 py-2.5 text-[11px] leading-relaxed text-fg-muted">
           <HardDrive className="mt-0.5 size-3.5 shrink-0" />
-          导入的 JSON 包含设置、搜索引擎与全部网址，不包含本机上传的图片/视频壁纸，导入后需重新选择。
+          备份会按工具拆分卡片配置，某个文件损坏时只跳过对应卡片，并兼容导入旧版 JSON
+          备份。备份包含设置、搜索引擎、全部网址、备忘录、待办与工具布局，不包含本机上传的图片/视频壁纸，导入后需重新选择。
         </div>
       </SettingsSection>
 
@@ -380,12 +408,17 @@ export function GeneralSettings() {
             <DialogTitle>导入备份</DialogTitle>
             <DialogDescription>
               备份包含 {pending?.sites.categories.length ?? 0} 个分类、
-              {pending?.engines.length ?? 0} 个搜索引擎，导出于{' '}
+              {pending?.engines.length ?? 0} 个搜索引擎、
+              {pending?.tools?.pages.length ?? 0} 个工具页、
+              {Object.keys(pending?.tools?.cards ?? {}).length} 份卡片配置，导出于{' '}
               {pending ? new Date(pending.exportedAt).toLocaleString('zh-CN') : ''}。
             </DialogDescription>
           </DialogHeader>
           <div className="mt-5 rounded-xl bg-tile px-3 py-2.5 text-[11px] leading-relaxed text-fg-muted">
-            <p>覆盖导入会替换当前全部设置与数据；合并导入只补充当前不存在的分类与引擎。</p>
+            <p>
+              覆盖导入会替换当前全部设置与数据；合并导入会补充分类、引擎和工具页，
+              已存在的卡片配置以当前数据为准。
+            </p>
             {pending && pending.sites.categories.length < sites.categories.length ? (
               <p className="mt-2 font-medium text-amber-500">
                 当前有 {sites.categories.length} 个分类，这个备份只有{' '}

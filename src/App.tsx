@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { Toaster } from 'sonner'
-import { BackgroundLayer } from '@/features/wallpaper/BackgroundLayer'
 import { Clock } from '@/features/clock/Clock'
 import { SearchBar } from '@/features/search/SearchBar'
 import { SiteNav } from '@/features/bookmarks/SiteNav'
@@ -41,8 +40,9 @@ function Home() {
           : 'min-h-svh',
       )}
     >
-      <BackgroundLayer />
-      <Header onOpenSettings={() => openSettings('appearance')} />
+      <Header
+        onOpenSettings={() => openSettings('appearance')}
+      />
 
       <main className={cn(showNavOnHome && 'flex min-h-0 flex-1 flex-col')}>
         <div className={showNavOnHome ? 'flex min-h-0 w-full flex-1 flex-col' : 'contents'}>

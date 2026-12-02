@@ -46,6 +46,8 @@ export interface SearchSettings {
 export interface LayoutSettings {
   showNavOnHome: boolean
   showFrequent?: boolean
+  showBoard?: boolean
+  showBrand?: boolean
 }
 
 export interface QuoteSettings {
@@ -59,6 +61,7 @@ export interface AppearanceSettings {
   effect: BackgroundEffect
   overlayOpacity: number
   blur: number
+  cardOpacity?: number
   fit: WallpaperFit
   wallpaper: WallpaperState
   favorites: FavoriteWallpaper[]
@@ -155,6 +158,36 @@ export interface WallpaperTheme {
   gradient: string
 }
 
+export interface ToolLayoutItem {
+  i: string
+  x: number
+  y: number
+  w: number
+  h: number
+  children?: string[]
+  activeId?: string
+}
+
+export interface ToolPageData {
+  id: string
+  title?: string
+  layout: ToolLayoutItem[]
+  hidden: string[]
+}
+
+export interface ToolCardConfig {
+  type: string
+  name?: string
+  data: Record<string, unknown>
+}
+
+export interface ToolsData {
+  schemaVersion: 1
+  pages: ToolPageData[]
+  activePageId: string
+  cards: Record<string, ToolCardConfig>
+}
+
 export interface BackupFile {
   app: 'flyleaf'
   schemaVersion: 1
@@ -162,6 +195,8 @@ export interface BackupFile {
   settings: Settings
   sites: SiteData
   engines: SearchEngine[]
+  board?: BoardData
+  tools?: ToolsData
 }
 
 export interface CloudUser {
@@ -182,7 +217,34 @@ export interface ProfilePayload {
   settings: Settings
   sites: SiteData
   engines: SearchEngine[]
+  board?: BoardData
+  tools?: ToolsData
 }
+
+export interface MemoItem {
+  id: string
+  content: string
+  createdAt: number
+  updatedAt: number
+  order: number
+}
+
+export interface TodoItem {
+  id: string
+  text: string
+  done: boolean
+  createdAt: number
+  completedAt?: number
+  order: number
+}
+
+export interface BoardData {
+  schemaVersion: 1
+  memos: MemoItem[]
+  todos: TodoItem[]
+}
+
+export type BoardTab = 'memos' | 'todos'
 
 export interface CloudProfile {
   meta: ProfileMeta
