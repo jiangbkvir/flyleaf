@@ -10,6 +10,7 @@ import {
   type EpicGame,
 } from '@/lib/api/epic'
 import { useCardViewport } from '@/widgets/kit/viewport'
+import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { CardTabs } from '@/components/CardTabs'
 import { defineWidget } from '@/widgets/define-widget'
 
@@ -177,7 +178,6 @@ export function EpicGamesBody() {
       })
       .catch(() => {
         if (generationRef.current !== generation) return
-        setGames([])
         setError(true)
         setLoading(false)
       })
@@ -200,22 +200,30 @@ export function EpicGamesBody() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <CardTabs
-        value={activeTab}
-        options={EPIC_TABS.map((tab) => ({
-          value: tab.id,
-          label: tab.label,
-          hint: !loading && !error ? String(counts[tab.id]) : undefined,
-        }))}
-        onChange={setActiveTab}
-        label="Epic 免费游戏分类"
-        className="self-start"
-      />
+      <div className="flex shrink-0 items-center gap-1.5">
+        <CardTabs
+          value={activeTab}
+          options={EPIC_TABS.map((tab) => ({
+            value: tab.id,
+            label: tab.label,
+            hint: !loading && !error ? String(counts[tab.id]) : undefined,
+          }))}
+          onChange={setActiveTab}
+          label="Epic 免费游戏分类"
+          className="min-w-0 shrink"
+        />
+        <WidgetRefreshButton
+          onRefresh={() => setReloadKey((key) => key + 1)}
+          loading={loading}
+          label="刷新 Epic 免费游戏"
+          className="ml-auto"
+        />
+      </div>
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-        {loading ? (
+        {loading && games.length === 0 ? (
           <EpicSkeleton />
-        ) : error ? (
+        ) : error && games.length === 0 ? (
           <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 text-center">
             <p className="text-xs text-fg-subtle">Epic 免费游戏加载失败</p>
             <button

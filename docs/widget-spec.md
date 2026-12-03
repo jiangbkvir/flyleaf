@@ -108,15 +108,31 @@ export default defineWidget({
 - 缓存 `key` 必须包含所有影响结果的参数，例如 API 地址、城市或榜单路径。
 - 长周期数据（热榜、资讯）建议 `ttlMs` 为 30 分钟；实时数据再调低。
 - 请求失败要展示可重试状态，不要让异常冒泡到整页。
+- 所有请求外部接口的组件都必须提供可见的刷新按钮，统一使用 `src/widgets/kit/refresh-button.tsx` 的 `WidgetRefreshButton`，并写明无障碍 `label`。
+- 刷新必须绕过缓存并触发真实请求；已有内容时只显示按钮旋转状态，不得清空当前内容或回退到骨架屏。
+- 初始加载与无数据错误可以展示骨架或错误态，但错误态仍要保留刷新/重试入口。
 - 不要新增运行时依赖或写入密钥；外部接口地址应来自现有设置或固定常量。
 - 无需密钥的公共图片接口（如 QQ 头像）可以直接构造 `<img>` 地址，不必经过 `fetch`。
 
 ```tsx
-const { data, error, loading, refresh } = useWidgetResource({
+const { data, error, loading, refreshing, refresh } = useWidgetResource({
   key: `demo:${city}`,
   fetcher: () => fetchDemo(city),
   ttlMs: 30 * 60 * 1000,
 })
+
+return (
+  <div className="flex h-full min-h-0 flex-col">
+    <div className="flex shrink-0 justify-end">
+      <WidgetRefreshButton
+        onRefresh={refresh}
+        loading={loading || refreshing}
+        label="刷新示例数据"
+      />
+    </div>
+    <div className="min-h-0 flex-1">{/* 正文 */}</div>
+  </div>
+)
 ```
 
 ## 布局与响应式

@@ -13,7 +13,7 @@ const EMPTY_FEED: FeedResult = { rows: [] }
 export function useSixtyFeed(feed: SixtyFeed) {
   const { settings } = useApp()
   const api = settings.quote?.api
-  const { data, error, loading, refresh } = useWidgetResource<FeedResult>({
+  const { data, error, loading, refreshing, refresh } = useWidgetResource<FeedResult>({
     key: `sixty:${api ?? 'default'}:${feed.path}`,
     fetcher: () =>
       fetchSixtyJson<unknown>(sixtyEndpoint(api, feed.path)).then((raw) =>
@@ -23,5 +23,11 @@ export function useSixtyFeed(feed: SixtyFeed) {
     ttlMs: 30 * 60 * 1000,
   })
 
-  return { loading, error: Boolean(error), data: data ?? EMPTY_FEED, retry: refresh }
+  return {
+    loading,
+    refreshing,
+    error: Boolean(error),
+    data: data ?? EMPTY_FEED,
+    retry: refresh,
+  }
 }

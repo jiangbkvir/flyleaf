@@ -20,6 +20,7 @@ export interface WidgetResourceResult<T> {
   data?: T
   error?: unknown
   loading: boolean
+  refreshing: boolean
   refresh: () => void
 }
 
@@ -114,6 +115,7 @@ export function useWidgetResource<T>({
     data: entry.data,
     error: entry.error,
     loading: enabled && entry.data === undefined && entry.error === undefined,
+    refreshing: enabled && entry.promise !== undefined,
     refresh,
   }
 }

@@ -6,25 +6,34 @@ import { useApp } from '@/store/app-store'
 export function useHitokoto() {
   const { settings } = useApp()
   const api = settings.quote?.api
-  const [text, setText] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [state, setState] = useState<{
+    text: string | null
+    loading: boolean
+    refreshing: boolean
+    error: boolean
+  }>({ text: null, loading: true, refreshing: false, error: false })
 
   const load = useCallback(() => {
     let cancelled = false
-    setLoading(true)
-    setError(false)
+    setState((current) => ({
+      ...current,
+      loading: current.text === null,
+      refreshing: current.text !== null,
+      error: false,
+    }))
     fetchSixtyText(quoteEndpoint(api ?? DEFAULT_QUOTE_API, 'text'))
       .then((value) => {
         if (cancelled) return
-        setText(value)
+        setState({ text: value, loading: false, refreshing: false, error: false })
       })
       .catch(() => {
         if (cancelled) return
-        setError(true)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+        setState((current) => ({
+          ...current,
+          loading: false,
+          refreshing: false,
+          error: true,
+        }))
       })
     return () => {
       cancelled = true
@@ -33,5 +42,5 @@ export function useHitokoto() {
 
   useEffect(() => load(), [load])
 
-  return { text, loading, error, retry: load }
+  return { ...state, retry: load }
 }

@@ -12,6 +12,7 @@ import {
   type DoubanTabId,
 } from '@/lib/api/douban'
 import { useCardViewport } from '@/widgets/kit/viewport'
+import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { CardTabs } from '@/components/CardTabs'
 import { defineWidget } from '@/widgets/define-widget'
 
@@ -144,7 +145,11 @@ export function DoubanBody() {
           inflightRef.current.delete(key)
           setStates((current) => ({
             ...current,
-            [tabId]: { loading: false, error: true, items: [] },
+            [tabId]: {
+              loading: false,
+              error: true,
+              items: current[tabId]?.items ?? [],
+            },
           }))
         })
     },
@@ -159,18 +164,26 @@ export function DoubanBody() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <CardTabs
-        value={activeTab}
-        options={DOUBAN_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
-        onChange={setActiveTab}
-        label="豆瓣榜单分类"
-        className="self-start"
-      />
+      <div className="flex shrink-0 items-center gap-1.5">
+        <CardTabs
+          value={activeTab}
+          options={DOUBAN_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+          onChange={setActiveTab}
+          label="豆瓣榜单分类"
+          className="min-w-0 shrink"
+        />
+        <WidgetRefreshButton
+          onRefresh={() => load(activeTab, true)}
+          loading={state.loading}
+          label="刷新豆瓣榜单"
+          className="ml-auto"
+        />
+      </div>
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
         {state.loading && state.items.length === 0 ? (
           <DoubanSkeleton dense={dense} />
-        ) : state.error ? (
+        ) : state.error && state.items.length === 0 ? (
           <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 text-center">
             <p className="text-xs text-fg-subtle">豆瓣榜单加载失败</p>
             <button

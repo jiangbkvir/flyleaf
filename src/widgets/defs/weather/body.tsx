@@ -37,6 +37,7 @@ import {
 import { useApp } from '@/store/app-store'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { hasLocateAttempted, locateCityFromPosition, markLocateAttempted } from './locate'
 import { Metric, WeatherIcon, WeatherSkeleton } from './parts'
 
@@ -251,14 +252,11 @@ export function WeatherBody() {
           {!tiny && updateLabel ? (
             <span className="text-[9px] tabular-nums text-fg-subtle">{updateLabel} 更新</span>
           ) : null}
-          <button
-            type="button"
-            onClick={() => void load()}
-            aria-label="刷新天气"
-            className="flex size-6 items-center justify-center rounded-full text-fg-subtle transition hover:bg-tile hover:text-fg"
-          >
-            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
-          </button>
+          <WidgetRefreshButton
+            onRefresh={() => void load()}
+            loading={loading}
+            label="刷新天气"
+          />
         </div>
       </div>
 

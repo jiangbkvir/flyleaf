@@ -11,6 +11,7 @@ import {
 const EXPECTED_IDS = [
   ...SIXTY_FEEDS.map((feed) => feed.id),
   'quote',
+  'kfc',
   'weather',
   'douban',
   'epic-games',
@@ -28,7 +29,7 @@ const EXPECTED_IDS = [
 ]
 
 describe('小组件注册表', () => {
-  it('保留原有 26 个组件及顺序', () => {
+  it('保留原有 27 个组件及顺序', () => {
     expect(WIDGETS.map((definition) => definition.id)).toEqual(EXPECTED_IDS)
   })
 

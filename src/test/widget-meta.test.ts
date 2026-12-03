@@ -15,6 +15,7 @@ describe('工具卡片最大行高', () => {
     expect(maxRowsById.get('health')).toBe(4)
     expect(maxRowsById.get('password')).toBe(4)
     expect(maxRowsById.get('qq-avatar')).toBe(4)
+    expect(maxRowsById.get('kfc')).toBe(6)
     expect(maxRowsById.get('world-clock')).toBe(10)
     expect(maxRowsById.get('douban')).toBe(10)
   })
@@ -23,6 +24,7 @@ describe('工具卡片最大行高', () => {
     const fillHeightById = new Map(WIDGETS.map((card) => [card.id, card.fillHeight]))
     for (const id of [
       'quote',
+      'kfc',
       'weather',
       'douban',
       'epic-games',
