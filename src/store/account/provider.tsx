@@ -1,8 +1,10 @@
-import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { STATIC_MODE } from '@/lib/platform/runtime'
+import { clearLegacyCloudMediaCache } from '@/lib/storage/media-store'
 import { useApp } from '@/store/app-store'
 import type { ProfilePayload } from '@/types'
 import { useAccountActions } from './actions'
+import { useAccountMediaCacheLifecycle } from './media-cache-lifecycle'
 import { useAccountSession } from './session'
 import { useAccountSync } from './sync'
 import { AccountContext, type PendingResolution, type SyncState } from './types'
@@ -10,6 +12,7 @@ import { AccountContext, type PendingResolution, type SyncState } from './types'
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { settings, sites, engines, board, tools, replaceAllData } = useApp()
   const session = useAccountSession(STATIC_MODE)
+  useAccountMediaCacheLifecycle(session.user?.id)
   const [syncState, setSyncState] = useState<SyncState>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingResolution | null>(null)
@@ -21,6 +24,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     () => ({ settings, sites, engines, board, tools }),
     [settings, sites, engines, board, tools],
   )
+
+  useEffect(() => {
+    void clearLegacyCloudMediaCache()
+  }, [])
 
   const { performSync, applyRemote } = useAccountSync({
     staticMode: STATIC_MODE,

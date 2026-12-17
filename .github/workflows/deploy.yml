@@ -56,6 +56,16 @@ jobs:
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply flyleaf --remote
 
+      - name: Sync Chrome extension ID
+        run: |
+          if [ -n "$WORKER_CHROME_EXTENSION_ID" ]; then
+            printf '%s' "$WORKER_CHROME_EXTENSION_ID" | npx wrangler secret put CHROME_EXTENSION_ID
+          else
+            echo "CHROME_WEB_STORE_EXTENSION_ID 未配置，跳过扩展授权配置"
+          fi
+        env:
+          WORKER_CHROME_EXTENSION_ID: ${{ secrets.CHROME_WEB_STORE_EXTENSION_ID }}
+
       - name: Sync Turnstile secret
         run: |
           if [ -n "$TURNSTILE_SECRET" ]; then

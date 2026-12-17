@@ -5,6 +5,7 @@ import type { Env, UserRow } from './types'
 export const SESSION_COOKIE = 'flyleaf_session'
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000
 const PBKDF2_ITERATIONS = 100_000
+const BEARER_TOKEN_PATTERN = /^Bearer ([a-f0-9]{64})$/i
 
 function bytesToHex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -27,6 +28,14 @@ export function randomHex(byteLength = 32) {
 export async function sha256(value: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return bytesToHex(new Uint8Array(digest))
+}
+
+export async function pkceS256(verifier: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))
+  const bytes = new Uint8Array(digest)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
 }
 
 export async function hashPassword(password: string) {
@@ -88,7 +97,33 @@ export async function createSession(
   userId: string,
 ) {
   const token = randomHex(32)
+  const expiresAt = await storeSession(c, userId, token)
+
+  setCookie(c, SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: new URL(c.req.url).protocol === 'https:',
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: Math.floor((expiresAt - Date.now()) / 1000),
+  })
+}
+
+export async function createBearerSession(
+  c: Context<{ Bindings: Env }>,
+  userId: string,
+) {
+  const accessToken = randomHex(32)
+  const expiresAt = await storeSession(c, userId, accessToken)
+  return { accessToken, expiresAt }
+}
+
+async function storeSession(
+  c: Context<{ Bindings: Env }>,
+  userId: string,
+  token: string,
+) {
   const now = Date.now()
+  const expiresAt = now + SESSION_TTL
   await c.env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now).run()
   await c.env.DB.prepare(
     'INSERT INTO sessions (id, user_id, created_at, expires_at, user_agent) VALUES (?, ?, ?, ?, ?)',
@@ -97,18 +132,11 @@ export async function createSession(
       await sha256(token),
       userId,
       now,
-      now + SESSION_TTL,
+      expiresAt,
       (c.req.header('user-agent') ?? '').slice(0, 240),
     )
     .run()
-
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: new URL(c.req.url).protocol === 'https:',
-    sameSite: 'Lax',
-    path: '/',
-    maxAge: Math.floor(SESSION_TTL / 1000),
-  })
+  return expiresAt
 }
 
 export async function destroySession(c: Context<{ Bindings: Env }>) {
@@ -121,10 +149,24 @@ export async function destroySession(c: Context<{ Bindings: Env }>) {
   deleteCookie(c, SESSION_COOKIE, { path: '/' })
 }
 
+export async function destroyBearerSession(c: Context<{ Bindings: Env }>) {
+  const token = bearerToken(c.req.header('authorization'))
+  if (!token) return false
+  await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?')
+    .bind(await sha256(token))
+    .run()
+  return true
+}
+
+export function bearerToken(authorization: string | undefined) {
+  return authorization?.match(BEARER_TOKEN_PATTERN)?.[1] ?? null
+}
+
 export async function currentUser(
   c: Context<{ Bindings: Env }>,
 ): Promise<UserRow | null> {
-  const token = getCookie(c, SESSION_COOKIE)
+  const authorization = c.req.header('authorization')
+  const token = authorization ? bearerToken(authorization) : getCookie(c, SESSION_COOKIE)
   if (!token) return null
   const row = await c.env.DB.prepare(
     `SELECT u.id, u.email, u.display_name, u.password_hash, u.created_at

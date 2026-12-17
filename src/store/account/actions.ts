@@ -110,6 +110,13 @@ export function useAccountActions(options: AccountActionsOptions) {
     [finishAuth],
   )
 
+  const connectExtension = useCallback(
+    async (user: CloudUser) => {
+      await finishAuth(user)
+    },
+    [finishAuth],
+  )
+
   const logout = useCallback(async () => {
     try {
       await apiLogout()
@@ -223,6 +230,7 @@ export function useAccountActions(options: AccountActionsOptions) {
   return {
     login,
     register,
+    connectExtension,
     logout,
     resolvePending,
     saveShare,

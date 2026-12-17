@@ -7,6 +7,13 @@ import type {
 } from '@/types'
 import { mediaLimitForType, mediaLimitLabel } from '@/config/media'
 import { formatFileSize } from '@/lib/utils'
+import {
+  clearExtensionSession,
+  getExtensionAccessToken,
+} from '@/lib/platform/extension'
+import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
+
+const EXTENSION_API_BASE = 'https://nav.diaomao.icu'
 
 export class ApiError extends Error {
   status: number
@@ -27,12 +34,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('content-type', 'application/json')
   }
+  const accessToken = IS_EXTENSION_BUILD ? await getExtensionAccessToken() : null
+  if (accessToken) headers.set('authorization', `Bearer ${accessToken}`)
   let response: Response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${IS_EXTENSION_BUILD ? EXTENSION_API_BASE : ''}/api${path}`, {
       ...init,
       headers,
-      credentials: 'same-origin',
+      credentials: IS_EXTENSION_BUILD ? 'omit' : 'same-origin',
     })
   } catch {
     throw new ApiError(0, '无法连接服务器，请检查网络后重试', 'network_error')
@@ -41,6 +50,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isJson = response.headers.get('content-type')?.includes('application/json')
   const payload = isJson ? await response.json().catch(() => null) : null
   if (!response.ok) {
+    if (IS_EXTENSION_BUILD && response.status === 401) {
+      await clearExtensionSession()
+    }
     const body = payload as { error?: string; code?: string } | null
     throw new ApiError(
       response.status,
@@ -64,6 +76,17 @@ export interface AuthResponse {
 
 export function getSession() {
   return request<SessionResponse>('/auth/session')
+}
+
+export function createExtensionAuthorization(input: {
+  redirectUri: string
+  state: string
+  codeChallenge: string
+}) {
+  return request<{ redirectUrl: string }>('/auth/extension/authorize', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }
 
 export function login(input: {
@@ -90,6 +113,11 @@ export function register(input: {
 }
 
 export function logout() {
+  if (IS_EXTENSION_BUILD) {
+    return request<{ ok: boolean }>('/auth/extension/revoke', { method: 'POST' }).finally(
+      clearExtensionSession,
+    )
+  }
   return request<{ ok: boolean }>('/auth/logout', { method: 'POST' })
 }
 

@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "扉页 Flyleaf 新标签页",
+  "version": "1.0.0",
+  "description": "个人导航首页、超级书签页与每日信息起点。",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://nav.diaomao.icu/*",
+    "https://api.diaomao.icu/*",
+    "https://bing.biturl.top/*",
+    "https://www.bing.com/*",
+    "https://api.bigdatacloud.net/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

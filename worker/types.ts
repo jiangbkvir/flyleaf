@@ -11,6 +11,7 @@ export interface Env {
   MEDIA: R2Bucket
   ASSETS: Fetcher
   TURNSTILE_SECRET?: string
+  CHROME_EXTENSION_ID?: string
 }
 
 export interface ProfilePayload {

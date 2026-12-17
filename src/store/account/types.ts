@@ -26,6 +26,7 @@ export interface AccountContextValue {
     displayName: string
     turnstileToken?: string
   }) => Promise<void>
+  connectExtension: (user: CloudUser) => Promise<void>
   logout: () => Promise<void>
   resolvePending: (choice: 'local' | 'cloud') => Promise<void>
   saveShare: (input: { isPublic: boolean; slug: string }) => Promise<ProfileMeta | null>

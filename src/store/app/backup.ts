@@ -6,6 +6,7 @@ import { emptyBoard } from '@/lib/model/board/board'
 import { emptyToolsData } from '@/lib/model/tools/data'
 import { applyBackup } from '@/lib/storage/backup'
 import { localizeDynamicWallpapers, resetLocalData } from '@/lib/storage/storage'
+import { clearDynamicWallpaperCache } from '@/lib/storage/dynamic-wallpaper-cache'
 import type {
   BackupFile,
   BoardData,
@@ -66,6 +67,7 @@ export function useBackupActions(
   }, [setters])
 
   const resetAll = useCallback(async () => {
+    await clearDynamicWallpaperCache()
     resetLocalData()
     setters.setSettings(DEFAULT_SETTINGS)
     setters.setSites(SEED_SITES)

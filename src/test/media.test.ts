@@ -5,6 +5,7 @@ import {
   mediaLimitForType,
   mediaLimitLabel,
 } from '@/config/media'
+import { accountScopedMediaKey } from '@/lib/storage/media-store'
 
 describe('媒体上传限制', () => {
   it('图片与视频使用不同上限', () => {
@@ -18,5 +19,15 @@ describe('媒体上传限制', () => {
     expect(mediaLimitLabel('image/webp')).toBe('图片上限 10MB')
     expect(mediaLimitLabel('video/webm')).toBe('视频上限 30MB')
     expect(mediaLimitLabel('text/plain')).toContain('仅支持')
+  })
+
+  it('云端媒体缓存按账户隔离，账户和媒体 ID 的组合不会互相覆盖', () => {
+    expect(accountScopedMediaKey('alice', 'wallpaper')).toBe('5:alicewallpaper')
+    expect(accountScopedMediaKey('alice', 'wallpaper')).not.toBe(
+      accountScopedMediaKey('bob', 'wallpaper'),
+    )
+    expect(accountScopedMediaKey('alice', 'wallpaper')).not.toBe(
+      accountScopedMediaKey('alice', 'other'),
+    )
   })
 })

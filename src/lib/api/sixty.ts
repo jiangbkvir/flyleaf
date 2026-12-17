@@ -1,3 +1,5 @@
+import { ensureExtensionHostPermission } from '@/lib/platform/extension-permissions'
+
 export const DEFAULT_SIXTY_API = 'https://api.diaomao.icu'
 
 export function normalizeSixtyApi(input?: string): string {
@@ -170,6 +172,7 @@ export function normalizeFeed(feedId: string, data: unknown): FeedResult {
 }
 
 export async function fetchSixtyJson<T>(url: string, timeoutMs = 20000): Promise<T> {
+  await ensureExtensionHostPermission(url)
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -191,6 +194,7 @@ export async function fetchSixtyJson<T>(url: string, timeoutMs = 20000): Promise
 }
 
 export async function fetchSixtyText(url: string, timeoutMs = 20000): Promise<string> {
+  await ensureExtensionHostPermission(url)
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), timeoutMs)
   try {

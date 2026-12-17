@@ -1,0 +1,227 @@
+name: Publish Chrome extension
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: chrome-web-store-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check Chrome Web Store configuration
+        id: store-config
+        shell: bash
+        run: |
+          set -euo pipefail
+          configured='${{ secrets.CHROME_WEB_STORE_EXTENSION_ID != '' && secrets.CHROME_WEB_STORE_PUBLISHER_ID != '' && secrets.CHROME_WEB_STORE_CLIENT_ID != '' && secrets.CHROME_WEB_STORE_CLIENT_SECRET != '' && secrets.CHROME_WEB_STORE_REFRESH_TOKEN != '' }}'
+          if [[ "$configured" == 'true' ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+            echo 'Chrome Web Store 凭据已配置。'
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::未配置完整的 Chrome Web Store Secrets；继续构建并上传产物，跳过商店上传和提审。'
+          fi
+
+      - name: Explain skipped store release
+        if: steps.store-config.outputs.configured != 'true'
+        shell: bash
+        run: |
+          {
+            echo '### Chrome Web Store 提审已跳过'
+            echo ''
+            echo '扩展构建与 ZIP 产物已完成；仓库尚未配置完整的 Chrome Web Store Secrets，因此本次没有上传或提交审核。配置发布文档列出的五个 Secrets 后，后续 main 推送会自动上传并提审。'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify application
+        run: npm run verify
+
+      - name: Build extension
+        run: npm run build:extension
+
+      - name: Set release version and package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f dist-extension/manifest.json ]]; then
+            echo "::error::扩展构建未生成 dist-extension/manifest.json"
+            exit 1
+          fi
+
+          run_number="$GITHUB_RUN_NUMBER"
+          run_attempt="$GITHUB_RUN_ATTEMPT"
+          minor=$((run_number / 65536))
+          patch=$((run_number % 65536))
+          revision=$((run_attempt - 1))
+          if (( minor > 65535 || revision > 65535 )); then
+            echo "::error::GitHub Actions 运行编号超出 Chrome 扩展版本范围"
+            exit 1
+          fi
+          version="1.${minor}.${patch}.${revision}"
+
+          jq --arg version "$version" '.version = $version' \
+            dist-extension/manifest.json > "$RUNNER_TEMP/manifest.json"
+          mv "$RUNNER_TEMP/manifest.json" dist-extension/manifest.json
+
+          if find dist-extension -type f \( -iname '*.mp4' -o -iname '*.webm' \) -print -quit | grep -q .; then
+            echo "::error::扩展包包含动态壁纸视频，请从构建产物中排除视频文件"
+            exit 1
+          fi
+
+          rm -f dist-extension.zip
+          (cd dist-extension && zip -qr "$GITHUB_WORKSPACE/dist-extension.zip" .)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: flyleaf-chrome-extension-${{ steps.package.outputs.version }}
+          path: dist-extension.zip
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Check latest main run
+        id: latest-run
+        if: steps.store-config.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != 'refs/heads/main' ]]; then
+            echo 'current=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::当前运行不在 main 分支；仅生成扩展产物，不发布到 Chrome Web Store。'
+            exit 0
+          fi
+
+          response="$(curl --fail --silent --show-error \
+            --url "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/chrome-extension-release.yml/runs?branch=main&per_page=1" \
+            --header "Authorization: Bearer $GITHUB_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --header 'X-GitHub-Api-Version: 2022-11-28')"
+          latest_run_id="$(jq -er '.workflow_runs[0].id' <<< "$response")"
+          if [[ "$latest_run_id" == "$GITHUB_RUN_ID" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+            echo '当前运行是 main 分支最新的商店发布运行。'
+          else
+            echo 'current=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::发现更新的 main 分支发布运行；跳过当前旧运行，避免提交过期版本。'
+          fi
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Upload and submit to Chrome Web Store
+        if: steps.store-config.outputs.configured == 'true' && steps.latest-run.outputs.current == 'true'
+        shell: bash
+        env:
+          CHROME_WEB_STORE_EXTENSION_ID: ${{ secrets.CHROME_WEB_STORE_EXTENSION_ID }}
+          CHROME_WEB_STORE_PUBLISHER_ID: ${{ secrets.CHROME_WEB_STORE_PUBLISHER_ID }}
+          CHROME_WEB_STORE_CLIENT_ID: ${{ secrets.CHROME_WEB_STORE_CLIENT_ID }}
+          CHROME_WEB_STORE_CLIENT_SECRET: ${{ secrets.CHROME_WEB_STORE_CLIENT_SECRET }}
+          CHROME_WEB_STORE_REFRESH_TOKEN: ${{ secrets.CHROME_WEB_STORE_REFRESH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          latest_main_run_id() {
+            local response
+            response="$(curl --fail --silent --show-error \
+              --url "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/chrome-extension-release.yml/runs?branch=main&per_page=1" \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header 'Accept: application/vnd.github+json' \
+              --header 'X-GitHub-Api-Version: 2022-11-28')"
+            jq -er '.workflow_runs[0].id' <<< "$response"
+          }
+
+          access_token_response="$RUNNER_TEMP/chrome-web-store-token.json"
+          curl --fail --silent --show-error \
+            --output "$access_token_response" \
+            --request POST \
+            --url https://oauth2.googleapis.com/token \
+            --header 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode 'grant_type=refresh_token' \
+            --data-urlencode "client_id=$CHROME_WEB_STORE_CLIENT_ID" \
+            --data-urlencode "client_secret=$CHROME_WEB_STORE_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CHROME_WEB_STORE_REFRESH_TOKEN"
+          access_token="$(jq -er '.access_token' "$access_token_response")"
+          echo "::add-mask::$access_token"
+
+          upload_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/cws-upload-response.json" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --url "https://chromewebstore.googleapis.com/upload/v2/publishers/${CHROME_WEB_STORE_PUBLISHER_ID}/items/${CHROME_WEB_STORE_EXTENSION_ID}:upload" \
+            --header "Authorization: Bearer $access_token" \
+            --header 'Content-Type: application/zip' \
+            --data-binary @dist-extension.zip)"
+          if [[ "$upload_status" != 2* ]]; then
+            echo "::error::Chrome Web Store 上传失败（HTTP $upload_status）；请检查商店条目、发布者和 API 凭据"
+            exit 1
+          fi
+
+          upload_state="$(jq -er '.uploadState' "$RUNNER_TEMP/cws-upload-response.json")"
+          if [[ "$upload_state" == 'IN_PROGRESS' ]]; then
+            for attempt in {1..12}; do
+              sleep 5
+              curl --fail --silent --show-error \
+                --output "$RUNNER_TEMP/cws-upload-status.json" \
+                --url "https://chromewebstore.googleapis.com/v2/publishers/${CHROME_WEB_STORE_PUBLISHER_ID}/items/${CHROME_WEB_STORE_EXTENSION_ID}:fetchStatus" \
+                --header "Authorization: Bearer $access_token"
+              upload_state="$(jq -er '.lastAsyncUploadState' "$RUNNER_TEMP/cws-upload-status.json")"
+              if [[ "$upload_state" == 'SUCCEEDED' ]]; then
+                break
+              fi
+              if [[ "$upload_state" == 'FAILED' || "$upload_state" == 'NOT_FOUND' ]]; then
+                echo "::error::Chrome Web Store 异步上传失败（$upload_state）"
+                exit 1
+              fi
+            done
+          fi
+          if [[ "$upload_state" != 'SUCCEEDED' ]]; then
+            echo "::error::Chrome Web Store 上传未完成（$upload_state）"
+            exit 1
+          fi
+
+          current_latest_run_id="$(latest_main_run_id)"
+          if [[ "$current_latest_run_id" != "$GITHUB_RUN_ID" ]]; then
+            echo '::notice::上传期间出现了更新的 main 分支发布运行；不提交当前版本审核。'
+            exit 0
+          fi
+
+          publish_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/cws-publish-response.json" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --url "https://chromewebstore.googleapis.com/v2/publishers/${CHROME_WEB_STORE_PUBLISHER_ID}/items/${CHROME_WEB_STORE_EXTENSION_ID}:publish" \
+            --header "Authorization: Bearer $access_token" \
+            --header 'Content-Type: application/json' \
+            --data '{"publishType":"DEFAULT_PUBLISH"}')"
+          if [[ "$publish_status" != 2* ]]; then
+            echo "::error::Chrome Web Store 提交审核失败（HTTP $publish_status）；请查看商店账号状态与权限配置"
+            exit 1
+          fi
+          echo "扩展已提交 Chrome Web Store 审核；最终发布取决于 Google 审核结果。"

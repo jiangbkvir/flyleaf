@@ -1,11 +1,39 @@
+import { useState } from 'react'
+import { ShieldCheck } from 'lucide-react'
+import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { SettingsRow, SettingsSection } from '@/components/settings/SettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { DEFAULT_QUOTE_API } from '@/lib/api/quote'
+import {
+  extensionHostPattern,
+  requestExtensionHostPermission,
+} from '@/lib/platform/extension-permissions'
+import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
 import { useApp } from '@/store/app-store'
 
 export function SixtyApiSection() {
   const { settings, updateQuote } = useApp()
+  const [api, setApi] = useState(settings.quote?.api ?? DEFAULT_QUOTE_API)
+  const [granting, setGranting] = useState(false)
+
+  async function grantApiPermission() {
+    if (granting) return
+    if (!extensionHostPattern(api)) {
+      toast.error('请输入 HTTPS 地址，或本机 localhost 地址')
+      return
+    }
+    setGranting(true)
+    try {
+      const granted = await requestExtensionHostPermission(api)
+      if (granted) toast.success('已授权该接口域名')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '接口域名授权失败')
+    } finally {
+      setGranting(false)
+    }
+  }
 
   return (
     <SettingsSection title="60sAPI" description="60sAPI 接口相关配置">
@@ -23,13 +51,30 @@ export function SixtyApiSection() {
           </a>
         </p>
         <Input
-          key={settings.quote?.api ?? DEFAULT_QUOTE_API}
-          defaultValue={settings.quote?.api ?? DEFAULT_QUOTE_API}
+          value={api}
+          onChange={(event) => setApi(event.target.value)}
           placeholder={DEFAULT_QUOTE_API}
           spellCheck={false}
           className="mt-2"
-          onBlur={(event) => updateQuote({ api: event.target.value })}
+          onBlur={() => updateQuote({ api })}
         />
+        {IS_EXTENSION_BUILD ? (
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <p className="text-[11px] leading-relaxed text-fg-subtle">
+              自定义域名仅在点击授权后访问。
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void grantApiPermission()}
+              disabled={granting}
+            >
+              <ShieldCheck className="size-3.5" />
+              授权域名
+            </Button>
+          </div>
+        ) : null}
       </div>
       <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] px-3">
         <SettingsRow

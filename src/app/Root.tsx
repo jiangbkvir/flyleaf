@@ -4,6 +4,7 @@ import { AccountProvider } from '@/store/account-store'
 import { BackgroundLayer } from '@/features/wallpaper'
 import { PublicPage } from '@/features/public'
 import { ToolsPage } from '@/features/tools'
+import { ExtensionAuthPage } from '@/features/account'
 import { publicAsset, STATIC_MODE } from '@/lib/platform/runtime'
 import { NAVIGATE_EVENT } from '@/lib/platform/navigation'
 import HomePage from './HomePage'
@@ -12,6 +13,10 @@ function isToolsPath(pathname: string) {
   const tools = publicAsset('/tools').replace(/\/+$/, '')
   const path = pathname.replace(/\/+$/, '')
   return path === tools || path === `${tools}/`
+}
+
+function isExtensionAuthPath(pathname: string) {
+  return pathname.replace(/\/+$/, '') === '/extension-auth'
 }
 
 export function Root() {
@@ -48,7 +53,13 @@ export function Root() {
       <AccountProvider>
         <div className="relative isolate min-h-svh">
           <BackgroundLayer />
-          {isToolsPath(pathname) ? <ToolsPage /> : <HomePage />}
+          {isExtensionAuthPath(pathname) ? (
+            <ExtensionAuthPage />
+          ) : isToolsPath(pathname) ? (
+            <ToolsPage />
+          ) : (
+            <HomePage />
+          )}
         </div>
       </AccountProvider>
     </AppProvider>

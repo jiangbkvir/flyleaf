@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/store/app-store'
 import { quoteEndpoint } from '@/lib/api/quote'
+import { ensureExtensionHostPermission } from '@/lib/platform/extension-permissions'
 
 const TYPE_SPEED_MS = 70
 const DELETE_SPEED_MS = 30
@@ -31,7 +32,9 @@ export function useDailyQuote(): string | null {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 8000)
 
-    fetch(quoteEndpoint(api, 'text'), { signal: controller.signal })
+    const endpoint = quoteEndpoint(api, 'text')
+    ensureExtensionHostPermission(endpoint)
+      .then(() => fetch(endpoint, { signal: controller.signal }))
       .then(async (response) => {
         if (!response.ok) return
         const text = (await response.text()).trim()

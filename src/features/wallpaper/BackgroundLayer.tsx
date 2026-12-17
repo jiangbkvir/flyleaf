@@ -2,6 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '@/store/app-store'
 import { BACKGROUND_EFFECTS, effectStyle } from '@/config/themes'
 import { resolveWallpaperUrl, releaseWallpaperUrl } from '@/lib/storage/media-store'
+import {
+  releaseDynamicWallpaperUrl,
+  resolveDynamicWallpaperUrl,
+} from '@/lib/storage/dynamic-wallpaper-cache'
+import { IS_EXTENSION_BUILD, publicAsset } from '@/lib/platform/runtime'
+import { useAccount } from '@/store/account-store'
 import type { SchemeMode } from '@/types'
 
 function hexToRgb(hex: string) {
@@ -34,9 +40,12 @@ function resolveScheme(mode: SchemeMode, systemDark: boolean) {
 
 export function BackgroundLayer() {
   const { settings } = useApp()
+  const { user } = useAccount()
+  const mediaAccountId = user?.id
   const { appearance } = settings
   const { wallpaper } = appearance
   const [customUrl, setCustomUrl] = useState<string | null>(null)
+  const [dynamicUrl, setDynamicUrl] = useState<string | null>(null)
   const [mediaFailed, setMediaFailed] = useState(false)
   const [systemDark, setSystemDark] = useState(
     () =>
@@ -55,7 +64,12 @@ export function BackgroundLayer() {
   const isVideo = wallpaper.kind === 'dynamic' || wallpaper.kind === 'custom-video'
   const isColor = wallpaper.kind === 'color'
   const color = wallpaper.color || appearance.accent
-  const mediaUrl = isCustom ? customUrl : wallpaper.url
+  const mediaUrl = isCustom
+    ? customUrl
+    : wallpaper.kind === 'dynamic' && IS_EXTENSION_BUILD
+      ? dynamicUrl ?? wallpaper.poster ?? null
+      : wallpaper.url
+  const videoReady = !IS_EXTENSION_BUILD || wallpaper.kind !== 'dynamic' || Boolean(dynamicUrl)
   const scheme = resolveScheme(appearance.scheme, systemDark)
 
   useEffect(() => {
@@ -73,7 +87,7 @@ export function BackgroundLayer() {
       setCustomUrl(null)
       return
     }
-    resolveWallpaperUrl(wallpaper)
+    resolveWallpaperUrl(wallpaper, mediaAccountId)
       .then((url) => {
         if (!cancelled) setCustomUrl(url)
       })
@@ -83,15 +97,41 @@ export function BackgroundLayer() {
     return () => {
       cancelled = true
     }
-  }, [isCustom, wallpaper.id, wallpaper.kind])
+  }, [isCustom, mediaAccountId, wallpaper])
+
+  useEffect(() => {
+    const sourceUrl = wallpaper.url ? publicAsset(wallpaper.url) : null
+    if (!IS_EXTENSION_BUILD || wallpaper.kind !== 'dynamic' || !sourceUrl) {
+      setDynamicUrl(null)
+      return
+    }
+    let cancelled = false
+    let acquired = false
+    resolveDynamicWallpaperUrl(sourceUrl)
+      .then((url) => {
+        acquired = true
+        if (cancelled) {
+          releaseDynamicWallpaperUrl(sourceUrl)
+        } else {
+          setDynamicUrl(url)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDynamicUrl(null)
+      })
+    return () => {
+      cancelled = true
+      if (acquired) releaseDynamicWallpaperUrl(sourceUrl)
+    }
+  }, [wallpaper.kind, wallpaper.url])
 
   useEffect(() => {
     return () => {
       if (wallpaper.kind === 'custom-image' || wallpaper.kind === 'custom-video') {
-        releaseWallpaperUrl(wallpaper.id)
+        releaseWallpaperUrl(wallpaper.id, mediaAccountId)
       }
     }
-  }, [wallpaper.id, wallpaper.kind])
+  }, [mediaAccountId, wallpaper.id, wallpaper.kind])
 
   useEffect(() => {
     const root = document.documentElement
@@ -150,7 +190,7 @@ export function BackgroundLayer() {
       ) : null}
 
       {!isColor && mediaUrl && !mediaFailed ? (
-        isVideo && !reduceMotion ? (
+        isVideo && videoReady && !reduceMotion ? (
           <video
             ref={videoRef}
             key={mediaUrl}

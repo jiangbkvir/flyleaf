@@ -4,12 +4,17 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import {
   checkRateLimit,
   clientIp,
+  bearerToken,
+  createBearerSession,
   createSession,
   currentUser,
+  destroyBearerSession,
   destroySession,
   hashPassword,
+  pkceS256,
   publicUser,
   randomHex,
+  sha256,
   verifyPassword,
   verifyTurnstile,
 } from './auth'
@@ -32,6 +37,11 @@ type AppContext = Context<AppEnv>
 
 const app = new Hono<AppEnv>()
 const MAX_PROFILE_BYTES = 2_000_000
+const EXTENSION_AUTH_CODE_TTL_MS = 5 * 60 * 1000
+const EXTENSION_ID_PATTERN = /^[a-p]{32}$/
+const PKCE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/
+const EXTENSION_STATE_PATTERN = /^[A-Za-z0-9._~-]{16,256}$/
+const PKCE_VERIFIER_PATTERN = /^[A-Za-z0-9._~-]{43,128}$/
 
 function fail(
   c: AppContext,
@@ -40,6 +50,17 @@ function fail(
   message: string,
 ) {
   return c.json({ error: message, code }, status)
+}
+
+function configuredExtensionOrigin(extensionId?: string) {
+  return extensionId && EXTENSION_ID_PATTERN.test(extensionId)
+    ? `chrome-extension://${extensionId}`
+    : null
+}
+
+function isAllowedExtensionOrigin(origin: string | undefined, extensionId?: string) {
+  const expectedOrigin = configuredExtensionOrigin(extensionId)
+  return Boolean(expectedOrigin && origin === expectedOrigin)
 }
 
 async function readJson<T>(c: AppContext, fallback: T): Promise<T> {
@@ -99,12 +120,32 @@ function extensionFor(type: string) {
 
 app.use('/api/*', async (c, next) => {
   c.header('cache-control', 'no-store')
+  const origin = c.req.header('origin')
+  const extensionOrigin = isAllowedExtensionOrigin(origin, c.env.CHROME_EXTENSION_ID)
+  if (extensionOrigin && origin) {
+    c.header('access-control-allow-origin', origin)
+    c.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
+    c.header('access-control-allow-headers', 'Authorization, Content-Type, Range')
+    c.header('access-control-expose-headers', 'Accept-Ranges, Content-Length, Content-Range, ETag')
+    c.header('vary', 'Origin')
+  }
+  if (c.req.method === 'OPTIONS') {
+    if (!extensionOrigin) return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+    return c.body(null, 204)
+  }
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
-    const origin = c.req.header('origin')
     if (origin) {
       try {
-        if (new URL(origin).host !== new URL(c.req.url).host) {
+        const isSameOrigin = origin === new URL(c.req.url).origin
+        const hasBearer = /^Bearer [a-f0-9]{64}$/i.test(
+          c.req.header('authorization') ?? '',
+        )
+        const isTokenExchange = c.req.path === '/api/auth/extension/token'
+        if (!isSameOrigin && !extensionOrigin) {
           return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+        }
+        if (extensionOrigin && !hasBearer && !isTokenExchange) {
+          return fail(c, 403, 'authorization_required', '扩展请求需要有效授权')
         }
       } catch {
         return fail(c, 403, 'origin_mismatch', '请求来源不合法')
@@ -194,6 +235,121 @@ app.post('/api/auth/login', async (c) => {
     user: publicUser(user),
     profile: profile ? profileMeta(profile) : null,
   })
+})
+
+app.post('/api/auth/extension/authorize', async (c) => {
+  const extensionId = c.env.CHROME_EXTENSION_ID
+  if (!configuredExtensionOrigin(extensionId)) {
+    return fail(c, 503, 'extension_not_configured', '浏览器扩展尚未配置')
+  }
+  const auth = await requireUser(c)
+  if (!auth.user) return auth.response
+  if (!checkRateLimit(`extension-auth:${auth.user.id}`, 10, 10 * 60_000)) {
+    return fail(c, 429, 'rate_limited', '授权尝试过于频繁，请稍后再试')
+  }
+  const body = await readJson<{
+    redirectUri?: string
+    state?: string
+    codeChallenge?: string
+  }>(c, {})
+  let redirectUri: URL
+  try {
+    redirectUri = new URL(String(body.redirectUri ?? ''))
+  } catch {
+    return fail(c, 400, 'invalid_redirect_uri', '扩展回调地址不正确')
+  }
+  const expectedRedirectOrigin = `https://${extensionId}.chromiumapp.org`
+  if (
+    redirectUri.origin !== expectedRedirectOrigin ||
+    redirectUri.pathname !== '/' ||
+    redirectUri.username ||
+    redirectUri.password ||
+    redirectUri.search ||
+    redirectUri.hash
+  ) {
+    return fail(c, 400, 'invalid_redirect_uri', '扩展回调地址不正确')
+  }
+  const state = String(body.state ?? '')
+  const codeChallenge = String(body.codeChallenge ?? '')
+  if (!EXTENSION_STATE_PATTERN.test(state)) {
+    return fail(c, 400, 'invalid_state', '授权状态不正确')
+  }
+  if (!PKCE_CHALLENGE_PATTERN.test(codeChallenge)) {
+    return fail(c, 400, 'invalid_code_challenge', '授权校验信息不正确')
+  }
+
+  const now = Date.now()
+  const code = randomHex(32)
+  await c.env.DB.prepare('DELETE FROM extension_auth_codes WHERE expires_at <= ?')
+    .bind(now)
+    .run()
+  await c.env.DB.prepare(
+    `INSERT INTO extension_auth_codes
+       (code_hash, user_id, code_challenge, redirect_uri, state, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      await sha256(code),
+      auth.user.id,
+      codeChallenge,
+      redirectUri.toString(),
+      state,
+      now,
+      now + EXTENSION_AUTH_CODE_TTL_MS,
+    )
+    .run()
+
+  redirectUri.searchParams.set('code', code)
+  redirectUri.searchParams.set('state', state)
+  return c.json({ redirectUrl: redirectUri.toString() })
+})
+
+app.post('/api/auth/extension/token', async (c) => {
+  const extensionId = c.env.CHROME_EXTENSION_ID
+  const origin = c.req.header('origin')
+  if (!configuredExtensionOrigin(extensionId) || !isAllowedExtensionOrigin(origin, extensionId)) {
+    return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+  }
+  const body = await readJson<{ code?: string; codeVerifier?: string }>(c, {})
+  const code = String(body.code ?? '')
+  const codeVerifier = String(body.codeVerifier ?? '')
+  if (!/^[a-f0-9]{64}$/i.test(code) || !PKCE_VERIFIER_PATTERN.test(codeVerifier)) {
+    return fail(c, 400, 'invalid_authorization_code', '授权码无效或已过期')
+  }
+
+  const now = Date.now()
+  const authorization = await c.env.DB.prepare(
+    `DELETE FROM extension_auth_codes
+      WHERE code_hash = ? AND expires_at > ?
+      RETURNING user_id, code_challenge`,
+  )
+    .bind(await sha256(code), now)
+    .first<{ user_id: string; code_challenge: string }>()
+  if (!authorization || (await pkceS256(codeVerifier)) !== authorization.code_challenge) {
+    return fail(c, 400, 'invalid_authorization_code', '授权码无效或已过期')
+  }
+
+  const user = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?')
+    .bind(authorization.user_id)
+    .first<UserRow>()
+  if (!user) return fail(c, 400, 'invalid_authorization_code', '授权码无效或已过期')
+
+  const session = await createBearerSession(c, user.id)
+  return c.json({
+    accessToken: session.accessToken,
+    expiresAt: session.expiresAt,
+    user: publicUser(user),
+  })
+})
+
+app.post('/api/auth/extension/revoke', async (c) => {
+  if (!bearerToken(c.req.header('authorization') ?? undefined)) {
+    return fail(c, 401, 'unauthorized', '请先登录')
+  }
+  const auth = await requireUser(c)
+  if (!auth.user) return auth.response
+  await destroyBearerSession(c)
+  return c.json({ ok: true })
 })
 
 app.post('/api/auth/logout', async (c) => {
@@ -516,7 +672,7 @@ app.get('/api/media/:id', async (c) => {
     'cache-control',
     row.is_public === 1
       ? 'public, max-age=31536000, immutable'
-      : 'private, max-age=3600',
+      : 'no-store',
   )
 
   if (object.range && 'offset' in object.range) {
