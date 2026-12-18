@@ -76,14 +76,17 @@ jobs:
 
           run_number="$GITHUB_RUN_NUMBER"
           run_attempt="$GITHUB_RUN_ATTEMPT"
-          minor=$((run_number / 65536))
+          # 商店条目可能已有发布版本（如 1.1），必须保证新版本号严格更大。
+          # 2.x 起始保证大于历史 1.x；minor 按天数递增、patch 按运行编号递增、revision 按重试次数递增。
+          epoch_days=$(( ($(date -u +%s) / 86400) - 10957 ))
+          minor="$epoch_days"
           patch=$((run_number % 65536))
           revision=$((run_attempt - 1))
-          if (( minor > 65535 || revision > 65535 )); then
+          if (( minor > 65535 || patch > 65535 || revision > 65535 )); then
             echo "::error::GitHub Actions 运行编号超出 Chrome 扩展版本范围"
             exit 1
           fi
-          version="1.${minor}.${patch}.${revision}"
+          version="2.${minor}.${patch}.${revision}"
 
           jq --arg version "$version" '.version = $version' \
             dist-extension/manifest.json > "$RUNNER_TEMP/manifest.json"
