@@ -166,6 +166,15 @@ async function requireAdmin(c: AppContext) {
   return { user: auth.user, response: null }
 }
 
+async function adminNoteRateLimited(c: AppContext, userId: string) {
+  return !(await checkRateLimit(
+    c.env.DB,
+    `admin-note:${userId}`,
+    ADMIN_NOTE_RATE_LIMIT,
+    ADMIN_NOTE_RATE_WINDOW_MS,
+  ))
+}
+
 function parseVersion(value: unknown) {
   const version =
     typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value
@@ -615,14 +624,7 @@ app.get('/api/admin-notes', async (c) => {
 app.post('/api/admin-notes', async (c) => {
   const auth = await requireAdmin(c)
   if (!auth.user) return auth.response
-  if (
-    !(await checkRateLimit(
-      c.env.DB,
-      `admin-note:${auth.user.id}`,
-      ADMIN_NOTE_RATE_LIMIT,
-      ADMIN_NOTE_RATE_WINDOW_MS,
-    ))
-  ) {
+  if (await adminNoteRateLimited(c, auth.user.id)) {
     return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
   }
 
@@ -669,6 +671,9 @@ app.post('/api/admin-notes', async (c) => {
 app.patch('/api/admin-notes/:id', async (c) => {
   const auth = await requireAdmin(c)
   if (!auth.user) return auth.response
+  if (await adminNoteRateLimited(c, auth.user.id)) {
+    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+  }
 
   const body = await readJson<{
     title?: unknown
@@ -738,6 +743,9 @@ app.patch('/api/admin-notes/:id', async (c) => {
 app.delete('/api/admin-notes/:id', async (c) => {
   const auth = await requireAdmin(c)
   if (!auth.user) return auth.response
+  if (await adminNoteRateLimited(c, auth.user.id)) {
+    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+  }
 
   const version = parseVersion(c.req.query('version'))
   if (version === null) {

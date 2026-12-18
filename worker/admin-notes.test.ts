@@ -464,7 +464,7 @@ describe('管理员笔记创建', () => {
     expect(database.revision).toBe(1)
   })
 
-  it('创建接口按管理员账号限流', async () => {
+  it('新建、编辑与删除共用管理员账号限流', async () => {
     const { env } = await makeEnvironment()
 
     for (let index = 0; index < 30; index += 1) {
@@ -488,6 +488,24 @@ describe('管理员笔记创建', () => {
 
     expect(limited.status).toBe(429)
     expect(await limited.json()).toMatchObject({ code: 'rate_limited' })
+
+    const updateLimited = await writeJson(
+      env,
+      '/api/admin-notes/note_0000000000000001',
+      'PATCH',
+      { title: '超限更新', version: 1 },
+      ADMIN_COOKIE,
+    )
+    expect(updateLimited.status).toBe(429)
+    expect(await updateLimited.json()).toMatchObject({ code: 'rate_limited' })
+
+    const deleteLimited = await request(
+      env,
+      '/api/admin-notes/note_0000000000000001?version=1',
+      { method: 'DELETE', cookie: ADMIN_COOKIE },
+    )
+    expect(deleteLimited.status).toBe(429)
+    expect(await deleteLimited.json()).toMatchObject({ code: 'rate_limited' })
   })
 })
 
