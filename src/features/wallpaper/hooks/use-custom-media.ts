@@ -3,6 +3,7 @@ import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from '@/config/media'
 import { deleteMedia, getMedia, listMediaIds, saveMedia, type MediaRecord } from '@/lib/storage/media-store'
 import { createId, formatFileSize } from '@/lib/utils'
 import { toast } from 'sonner'
+import { findDuplicateMedia } from '../model/media-dedupe'
 
 export interface CustomMediaItem {
   id: string
@@ -69,6 +70,23 @@ export function useCustomMedia(active: boolean) {
         )
         return
       }
+
+      let duplicate: MediaRecord | null = null
+      try {
+        const ids = await listMediaIds()
+        const records = (await Promise.all(ids.map((id) => getMedia(id)))).filter(
+          (record): record is MediaRecord => Boolean(record),
+        )
+        duplicate = await findDuplicateMedia(records, file)
+      } catch {
+        // 内容查重失败时仍允许保存，避免阻断正常使用。
+      }
+      if (duplicate) {
+        setVersion((value) => value + 1)
+        toast.info(`相同内容已存在，已复用现有文件「${duplicate.name}」`)
+        return
+      }
+
       const id = createId('media')
       await saveMedia({
         id,

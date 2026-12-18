@@ -7,7 +7,6 @@ import {
   resolveDynamicWallpaperUrl,
 } from '@/lib/storage/dynamic-wallpaper-cache'
 import { IS_EXTENSION_BUILD, publicAsset } from '@/lib/platform/runtime'
-import { useAccount } from '@/store/account-store'
 import type { SchemeMode } from '@/types'
 
 function hexToRgb(hex: string) {
@@ -38,10 +37,12 @@ function resolveScheme(mode: SchemeMode, systemDark: boolean) {
   return systemDark ? 'dark' : 'light'
 }
 
-export function BackgroundLayer() {
+export function BackgroundLayer({
+  mediaAccountId,
+}: {
+  mediaAccountId?: string
+} = {}) {
   const { settings } = useApp()
-  const { user } = useAccount()
-  const mediaAccountId = user?.id
   const { appearance } = settings
   const { wallpaper } = appearance
   const [customUrl, setCustomUrl] = useState<string | null>(null)
@@ -156,9 +157,25 @@ export function BackgroundLayer() {
     setMediaFailed(false)
     const video = videoRef.current
     if (!video || !isVideo) return
-    const play = video.play()
-    if (play && typeof play.catch === 'function') {
-      play.catch(() => setMediaFailed(true))
+    let cancelled = false
+    const syncPlayback = () => {
+      if (document.visibilityState === 'hidden' || reduceMotion) {
+        video.pause()
+        return
+      }
+      const play = video.play()
+      if (play && typeof play.catch === 'function') {
+        play.catch(() => {
+          if (!cancelled && document.visibilityState !== 'hidden') setMediaFailed(true)
+        })
+      }
+    }
+    syncPlayback()
+    document.addEventListener('visibilitychange', syncPlayback)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', syncPlayback)
+      video.pause()
     }
   }, [isVideo, mediaUrl, reduceMotion])
 
@@ -172,7 +189,10 @@ export function BackgroundLayer() {
       : undefined
 
   return (
-    <div className="pointer-events-none fixed inset-y-0 left-0 -z-10 w-screen overflow-hidden bg-[#0b0d10]">
+    <div
+      data-testid="background-layer"
+      className="pointer-events-none fixed inset-y-0 left-0 -z-10 w-screen overflow-hidden bg-[#0b0d10]"
+    >
       {isColor ? <div className="absolute inset-0" style={{ backgroundColor: color }} /> : null}
 
       {isColor && appearance.effect !== 'none' ? (

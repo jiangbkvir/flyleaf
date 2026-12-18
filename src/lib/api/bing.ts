@@ -4,6 +4,7 @@ import { publicAsset } from '@/lib/platform/runtime'
 import type { BingWallpaper } from '@/types'
 
 const SOURCE = 'https://bing.biturl.top/?resolution=1920&format=json&mkt=zh-CN&index='
+export const BING_WALLPAPER_TTL_MS = 30 * 60 * 1000
 
 interface BingResponse {
   start_date?: string
@@ -51,8 +52,17 @@ async function fetchSnapshot(): Promise<BingWallpaper[]> {
   return parsed.success ? parsed.data : []
 }
 
-export async function loadBingWallpapers() {
+export async function loadBingWallpapers(options: { forceRefresh?: boolean } = {}) {
   const cache = readBingCache()
+  const cacheAge = cache ? Date.now() - cache.fetchedAt : Number.POSITIVE_INFINITY
+  if (
+    !options.forceRefresh &&
+    cache?.items.length &&
+    cacheAge >= 0 &&
+    cacheAge < BING_WALLPAPER_TTL_MS
+  ) {
+    return { items: cache.items, source: 'cache' as const }
+  }
   try {
     const items = await fetchRemote()
     if (items.length === 0) throw new Error('empty')
