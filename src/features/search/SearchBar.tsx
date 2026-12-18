@@ -6,6 +6,7 @@ import { buildSearchUrl } from '@/config/search-engines'
 import { useIsMobile } from '@/lib/ui/use-media-query'
 import { useApp } from '@/store/app-store'
 import { buildSearchSuggestions, type SearchSuggestion } from '@/lib/model/bookmarks/search-suggestions'
+import { openExternalUrl } from '@/lib/platform/navigation'
 import { cn, parseDirectUrl } from '@/lib/utils'
 import { toast } from 'sonner'
 import { LinkIcon } from '@/features/bookmarks'
@@ -79,11 +80,7 @@ export function SearchBar({
   function openSuggestion(suggestion: SearchSuggestion) {
     setShowSuggestions(false)
     if (!readOnly) recordLinkVisit(suggestion.link)
-    const anchor = document.createElement('a')
-    anchor.href = suggestion.link.url
-    anchor.target = '_blank'
-    anchor.rel = 'noopener noreferrer'
-    anchor.click()
+    openExternalUrl(suggestion.link.url, settings.search.openInNewTab)
   }
 
   function submit() {
@@ -98,15 +95,7 @@ export function SearchBar({
       return
     }
     const url = directUrl ?? buildSearchUrl(activeEngine!, trimmed)
-    if (settings.search.openInNewTab) {
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.target = '_blank'
-      anchor.rel = 'noopener noreferrer'
-      anchor.click()
-    } else {
-      window.location.assign(url)
-    }
+    openExternalUrl(url, settings.search.openInNewTab)
   }
 
   const selectorButton = (
