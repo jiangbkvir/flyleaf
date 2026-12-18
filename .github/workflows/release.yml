@@ -1,0 +1,671 @@
+name: Release · 检查、打包与发布
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - package.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flyleaf-main-release
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: 版本检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.version.outputs.deploy }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check package version
+        id: version
+        shell: bash
+        env:
+          BASE_COMMIT: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          deploy="$(node scripts/release.mjs should-deploy --base "$BASE_COMMIT")"
+          version="$(node scripts/release.mjs version)"
+          tag="v${version}"
+          {
+            echo "deploy=$deploy"
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+          append_summary() {
+            printf '%s\n' "$@" >> "$GITHUB_STEP_SUMMARY"
+          }
+          if [[ "$deploy" != 'true' ]]; then
+            echo "::notice::package.json 版本未严格递增，跳过正式发布。"
+            append_summary \
+              '### 已跳过正式发布' \
+              '' \
+              "- 当前版本：\`$version\`" \
+              '- package.json 发生变化，但版本号没有严格大于上一个 main 版本。'
+          else
+            append_summary \
+              '### 开始正式发布' \
+              '' \
+              "- 版本：\`$version\`" \
+              "- Tag：\`$tag\`"
+          fi
+
+  code_check:
+    name: 代码检查
+    needs: preflight
+    if: needs.preflight.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify project
+        run: npm run verify
+
+  create_tag:
+    name: 创建或校验发布 Tag
+    needs:
+      - code_check
+      - preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create or verify release tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+        run: |
+          set -euo pipefail
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          commit="$GITHUB_SHA"
+          headers=(
+            --header "Authorization: Bearer $GH_TOKEN"
+            --header 'Accept: application/vnd.github+json'
+            --header 'X-GitHub-Api-Version: 2022-11-28'
+          )
+
+          verify_existing_tag() {
+            local ref_file="$1"
+            local tag_type
+            local tag_commit
+            tag_type="$(jq -er '.object.type' "$ref_file")"
+            tag_commit="$(jq -er '.object.sha' "$ref_file")"
+            while [[ "$tag_type" == 'tag' ]]; do
+              curl --fail --silent --show-error \
+                --output "$RUNNER_TEMP/tag-object.json" \
+                --url "$api/git/tags/${tag_commit}" \
+                "${headers[@]}"
+              tag_type="$(jq -er '.object.type' "$RUNNER_TEMP/tag-object.json")"
+              tag_commit="$(jq -er '.object.sha' "$RUNNER_TEMP/tag-object.json")"
+            done
+            if [[ "$tag_type" != 'commit' ]]; then
+              echo "::error::Tag ${TAG} 未指向 Git commit（类型：${tag_type}）"
+              return 1
+            fi
+            if [[ "$tag_commit" != "$commit" ]]; then
+              echo "::error::Tag ${TAG} 已指向 ${tag_commit}，拒绝将其覆盖为 ${commit}"
+              return 1
+            fi
+          }
+
+          ref_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/tag-ref.json" \
+            --write-out '%{http_code}' \
+            --url "$api/git/ref/tags/${TAG}" \
+            "${headers[@]}")"
+          if [[ "$ref_status" == '200' ]]; then
+            verify_existing_tag "$RUNNER_TEMP/tag-ref.json"
+            echo "Tag ${TAG} 已存在并指向当前 main 提交，直接复用。"
+            exit 0
+          fi
+          if [[ "$ref_status" != '404' ]]; then
+            echo "::error::查询 Tag ${TAG} 失败（HTTP ${ref_status}）"
+            cat "$RUNNER_TEMP/tag-ref.json"
+            echo ""
+            exit 1
+          fi
+
+          tag_object="$(jq -n \
+            --arg tag "$TAG" \
+            --arg message "扉页 Flyleaf ${TAG}" \
+            --arg object "$commit" \
+            '{tag: $tag, message: $message, object: $object, type: "commit"}' |
+            curl --fail --silent --show-error \
+              --request POST \
+              --url "$api/git/tags" \
+              "${headers[@]}" \
+              --header 'Content-Type: application/json' \
+              --data-binary @- |
+            jq -er '.sha')"
+
+          create_status="$(jq -n \
+            --arg ref "refs/tags/${TAG}" \
+            --arg sha "$tag_object" \
+            '{ref: $ref, sha: $sha}' |
+            curl --silent --show-error \
+              --output "$RUNNER_TEMP/create-tag-response.json" \
+              --write-out '%{http_code}' \
+              --request POST \
+              --url "$api/git/refs" \
+              "${headers[@]}" \
+              --header 'Content-Type: application/json' \
+              --data-binary @-)"
+          if [[ "$create_status" == 2* ]]; then
+            echo "已创建发布 Tag ${TAG}，指向 ${commit}。"
+            exit 0
+          fi
+
+          ref_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/tag-ref.json" \
+            --write-out '%{http_code}' \
+            --url "$api/git/ref/tags/${TAG}" \
+            "${headers[@]}")"
+          if [[ "$ref_status" == '200' ]] && verify_existing_tag "$RUNNER_TEMP/tag-ref.json"; then
+            echo "Tag ${TAG} 已由并发请求创建并指向当前 main 提交。"
+            exit 0
+          fi
+
+          echo "::error::创建 Tag ${TAG} 失败（HTTP ${create_status}）"
+          cat "$RUNNER_TEMP/create-tag-response.json"
+          echo ""
+          exit 1
+
+  package_web:
+    name: 打包 Cloudflare 网页
+    needs: create_tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Cloudflare web application
+        run: npm run build
+        env:
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+
+      - name: Upload Cloudflare build
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-cloudflare-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
+  package_pages:
+    name: 打包 GitHub Pages
+    needs: create_tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    env:
+      VITE_STATIC_MODE: 'true'
+      VITE_BASE_PATH: /${{ github.event.repository.name }}/
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Prepare Pages fallback
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  package_extension:
+    name: 打包浏览器扩展
+    needs:
+      - create_tag
+      - preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      archive: ${{ steps.package.outputs.archive }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build extension
+        run: npm run build:extension
+
+      - name: Package extension
+        id: package
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f dist-extension/manifest.json ]]; then
+            echo "::error::扩展构建未生成 dist-extension/manifest.json"
+            exit 1
+          fi
+          if ! jq -e --arg version "$VERSION" \
+            '.version == $version' dist-extension/manifest.json > /dev/null; then
+            echo "::error::dist-extension/manifest.json 的 version 与 package.json 的 ${VERSION} 不一致"
+            exit 1
+          fi
+          video_file="$(find dist-extension -type f \
+            \( -iname '*.mp4' -o -iname '*.webm' \) -print -quit)"
+          if [[ -n "$video_file" ]]; then
+            echo "::error::扩展包包含动态壁纸视频，请从构建产物中排除视频文件"
+            exit 1
+          fi
+
+          archive="flyleaf-extension-v${VERSION}.zip"
+          mkdir -p release-assets
+          rm -f "release-assets/$archive"
+          (cd dist-extension && zip -qr "$GITHUB_WORKSPACE/release-assets/$archive" .)
+          zip_entries="$(unzip -Z1 "release-assets/$archive")"
+          if ! grep -Fxq 'manifest.json' <<< "$zip_entries"; then
+            echo "::error::扩展 ZIP 根目录缺少 manifest.json"
+            exit 1
+          fi
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Upload extension package
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-extension
+          path: release-assets/*.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy_cloudflare:
+    name: 发布 Cloudflare
+    needs:
+      - package_web
+      - preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download Cloudflare build
+        uses: actions/download-artifact@v4
+        with:
+          name: release-cloudflare-dist
+          path: dist
+
+      - name: Apply D1 migrations
+        run: npx wrangler d1 migrations apply flyleaf --remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Sync wallpaper media to R2
+        run: node scripts/sync-wallpapers.mjs --remote --prune-dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Sync Chrome extension ID
+        run: |
+          if [ -n "$WORKER_CHROME_EXTENSION_ID" ]; then
+            printf '%s' "$WORKER_CHROME_EXTENSION_ID" | npx wrangler secret put CHROME_EXTENSION_ID
+          else
+            echo "CHROME_WEB_STORE_EXTENSION_ID 未配置，跳过扩展授权配置"
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_CHROME_EXTENSION_ID: ${{ secrets.CHROME_WEB_STORE_EXTENSION_ID }}
+
+      - name: Sync Turnstile secret
+        run: |
+          if [ -n "$TURNSTILE_SECRET" ]; then
+            printf '%s' "$TURNSTILE_SECRET" | npx wrangler secret put TURNSTILE_SECRET
+          else
+            echo "TURNSTILE_SECRET 未配置，跳过（Turnstile 为可选功能）"
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+
+      - name: Deploy Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deployment summary
+        run: |
+          {
+            echo '### 已发布 Cloudflare'
+            echo ''
+            echo "- 版本：\`${{ needs.preflight.outputs.version }}\`"
+            echo "- Tag：\`${{ needs.preflight.outputs.tag }}\`"
+            echo '- Worker：flyleaf'
+            echo '- 地址：https://flyleaf.jiangbkvir.workers.dev'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy_pages:
+    name: 发布 GitHub Pages
+    needs: package_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  publish_github_release:
+    name: 发布 GitHub Release
+    needs:
+      - package_extension
+      - create_tag
+      - preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download extension package
+        uses: actions/download-artifact@v4
+        with:
+          name: release-extension
+          path: release-assets
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+          ARCHIVE: ${{ needs.package_extension.outputs.archive }}
+        run: |
+          set -euo pipefail
+          archive="release-assets/${ARCHIVE}"
+          test -f "$archive" || {
+            echo "::error::未找到扩展安装包 ${archive}"
+            exit 1
+          }
+          api_headers=(
+            --header "Authorization: Bearer $GH_TOKEN"
+            --header 'Accept: application/vnd.github+json'
+            --header 'X-GitHub-Api-Version: 2022-11-28'
+          )
+          release_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/release.json" \
+            --write-out '%{http_code}' \
+            --url "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/${TAG}" \
+            "${api_headers[@]}")"
+          if [[ "$release_status" == '200' ]]; then
+            release_target="$(jq -r '.target_commitish // ""' "$RUNNER_TEMP/release.json")"
+            if [[ "$release_target" =~ ^[0-9a-fA-F]{40}$ && "$release_target" != "$GITHUB_SHA" ]]; then
+              echo "::error::Release ${TAG} 指向 ${release_target}，拒绝将其覆盖为 ${GITHUB_SHA}"
+              exit 1
+            fi
+          elif [[ "$release_status" == '404' ]]; then
+            cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          ## 扉页 Flyleaf v${VERSION}
+
+          此版本由 GitHub Actions 自动构建，与当前 main 分支 package.json 的版本一致。
+
+          ### Chrome / Edge 手动安装
+
+          1. 下载并解压 \`flyleaf-extension-v${VERSION}.zip\`。
+          2. 打开 \`chrome://extensions\`（Edge 为 \`edge://extensions\`），开启「开发者模式」。
+          3. 点击「加载已解压的扩展程序」，选择包含 \`manifest.json\` 的目录。
+          4. 安装后新建标签页即可使用扉页；登录后通过账号同步数据。
+
+          > 正式发布前已完成质量检查、Tag 校验和扩展构建校验。Chrome Web Store 自动上传与提审仅在商店凭据配置后执行，最终发布取决于 Google 审核结果。
+          EOF
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "扉页 Flyleaf v${VERSION}" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
+              --latest
+          else
+            echo "::error::查询 Release ${TAG} 失败（HTTP ${release_status}）"
+            cat "$RUNNER_TEMP/release.json"
+            echo ""
+            exit 1
+          fi
+
+          gh release upload "$TAG" "$archive" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+
+          {
+            echo '### 已发布 GitHub Release'
+            echo ''
+            echo "- 版本：\`${VERSION}\`"
+            echo "- Tag：\`${TAG}\`"
+            echo "- 安装包：\`${ARCHIVE}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish_chrome_store:
+    name: 发布 Chrome 应用商店
+    needs:
+      - package_extension
+      - preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download extension package
+        uses: actions/download-artifact@v4
+        with:
+          name: release-extension
+          path: release-assets
+
+      - name: Check Chrome Web Store configuration
+        id: store_config
+        shell: bash
+        run: |
+          set -euo pipefail
+          configured='${{ secrets.CHROME_WEB_STORE_EXTENSION_ID != '' && secrets.CHROME_WEB_STORE_PUBLISHER_ID != '' && secrets.CHROME_WEB_STORE_CLIENT_ID != '' && secrets.CHROME_WEB_STORE_CLIENT_SECRET != '' && secrets.CHROME_WEB_STORE_REFRESH_TOKEN != '' }}'
+          if [[ "$configured" == 'true' ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+            echo 'Chrome Web Store 凭据已配置。'
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::未配置完整的 Chrome Web Store Secrets，跳过商店上传和提审。'
+          fi
+
+      - name: Explain skipped store release
+        if: steps.store_config.outputs.configured != 'true'
+        shell: bash
+        run: |
+          {
+            echo '### Chrome Web Store 提审已跳过'
+            echo ''
+            echo '仓库尚未配置完整的 Chrome Web Store Secrets；GitHub Release 安装包仍会正常发布。配置发布文档列出的五个 Secrets 后，后续版本会自动上传并提审。'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload and submit to Chrome Web Store
+        if: steps.store_config.outputs.configured == 'true'
+        shell: bash
+        env:
+          CHROME_WEB_STORE_EXTENSION_ID: ${{ secrets.CHROME_WEB_STORE_EXTENSION_ID }}
+          CHROME_WEB_STORE_PUBLISHER_ID: ${{ secrets.CHROME_WEB_STORE_PUBLISHER_ID }}
+          CHROME_WEB_STORE_CLIENT_ID: ${{ secrets.CHROME_WEB_STORE_CLIENT_ID }}
+          CHROME_WEB_STORE_CLIENT_SECRET: ${{ secrets.CHROME_WEB_STORE_CLIENT_SECRET }}
+          CHROME_WEB_STORE_REFRESH_TOKEN: ${{ secrets.CHROME_WEB_STORE_REFRESH_TOKEN }}
+          ARCHIVE: ${{ needs.package_extension.outputs.archive }}
+        run: |
+          set -euo pipefail
+          archive="release-assets/${ARCHIVE}"
+          test -f "$archive" || {
+            echo "::error::未找到扩展安装包 ${archive}"
+            exit 1
+          }
+
+          access_token_response="$RUNNER_TEMP/chrome-web-store-token.json"
+          curl --fail --silent --show-error \
+            --output "$access_token_response" \
+            --request POST \
+            --url https://oauth2.googleapis.com/token \
+            --header 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode 'grant_type=refresh_token' \
+            --data-urlencode "client_id=$CHROME_WEB_STORE_CLIENT_ID" \
+            --data-urlencode "client_secret=$CHROME_WEB_STORE_CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$CHROME_WEB_STORE_REFRESH_TOKEN"
+          access_token="$(jq -er '.access_token' "$access_token_response")"
+          echo "::add-mask::$access_token"
+
+          upload_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/cws-upload-response.json" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --url "https://chromewebstore.googleapis.com/upload/v2/publishers/${CHROME_WEB_STORE_PUBLISHER_ID}/items/${CHROME_WEB_STORE_EXTENSION_ID}:upload" \
+            --header "Authorization: Bearer $access_token" \
+            --header 'Content-Type: application/zip' \
+            --data-binary "@$archive")"
+          if [[ "$upload_status" != 2* ]]; then
+            echo "::error::Chrome Web Store 上传失败（HTTP $upload_status）；请检查商店条目、发布者、API 凭据以及 manifest 中与商店条目匹配的 key"
+            echo "--- Chrome Web Store 上传响应 ---"
+            cat "$RUNNER_TEMP/cws-upload-response.json"
+            echo ""
+            exit 1
+          fi
+
+          upload_state="$(jq -er '.uploadState' "$RUNNER_TEMP/cws-upload-response.json")"
+          if [[ "$upload_state" == 'IN_PROGRESS' ]]; then
+            for _ in {1..12}; do
+              sleep 5
+              curl --fail --silent --show-error \
+                --output "$RUNNER_TEMP/cws-upload-status.json" \
+                --url "https://chromewebstore.googleapis.com/v2/publishers/${CHROME_WEB_STORE_PUBLISHER_ID}/items/${CHROME_WEB_STORE_EXTENSION_ID}:fetchStatus" \
+                --header "Authorization: Bearer $access_token"
+              upload_state="$(jq -er '.lastAsyncUploadState' "$RUNNER_TEMP/cws-upload-status.json")"
+              if [[ "$upload_state" == 'SUCCEEDED' ]]; then
+                break
+              fi
+              if [[ "$upload_state" == 'FAILED' || "$upload_state" == 'NOT_FOUND' ]]; then
+                echo "::error::Chrome Web Store 异步上传失败（$upload_state）"
+                echo "--- Chrome Web Store 状态响应 ---"
+                cat "$RUNNER_TEMP/cws-upload-status.json"
+                echo ""
+                exit 1
+              fi
+            done
+          fi
+          if [[ "$upload_state" != 'SUCCEEDED' ]]; then
+            echo "::error::Chrome Web Store 上传未完成（$upload_state）"
+            echo "--- Chrome Web Store 上传响应 ---"
+            cat "$RUNNER_TEMP/cws-upload-response.json"
+            echo ""
+            exit 1
+          fi
+
+          publish_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/cws-publish-response.json" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --url "https://chromewebstore.googleapis.com/v2/publishers/${CHROME_WEB_STORE_PUBLISHER_ID}/items/${CHROME_WEB_STORE_EXTENSION_ID}:publish" \
+            --header "Authorization: Bearer $access_token" \
+            --header 'Content-Type: application/json' \
+            --data '{"publishType":"DEFAULT_PUBLISH"}')"
+          if [[ "$publish_status" != 2* ]]; then
+            echo "::error::Chrome Web Store 提交审核失败（HTTP $publish_status）；请查看商店账号状态与权限配置"
+            echo "--- Chrome Web Store 发布响应 ---"
+            cat "$RUNNER_TEMP/cws-publish-response.json"
+            echo ""
+            exit 1
+          fi
+
+          {
+            echo '### 已提交 Chrome Web Store 审核'
+            echo ''
+            echo "- 版本：\`${{ needs.preflight.outputs.version }}\`"
+            echo '- 最终发布取决于 Google 审核结果。'
+          } >> "$GITHUB_STEP_SUMMARY"

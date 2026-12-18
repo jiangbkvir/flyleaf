@@ -45,7 +45,7 @@ npm run build:extension
 
 `npm test` 必须全量通过且不能依赖 `.only` 缩小范围。`verify` 会再次运行单测、构建、Lint 与 Worker 类型检查。涉及数据格式时同时检查 schema、迁移、备份合并与公开主页过滤测试；涉及可见交互时运行 `npm run test:e2e`。文档改动至少运行 `git diff --check`，并确认新增命令、路径和链接真实存在。无法执行的验证必须在结果中明确说明原因，不能声称已通过。
 
-`Frontend CI` 在 `dev` 推送与面向 `main` 的 PR 上执行独立质量门禁：`verify`、扩展构建、入口资源预算、Playwright 和本地冒烟检查。浏览器交互、静态资源或响应头改动还应执行 `npm run test:e2e` 与 `npm run smoke`；预算和命令说明见[质量门禁](docs/quality-gates.md)。CI 不读取发布凭据，也不触发正式部署。
+`Frontend CI` 在 `dev` 推送与面向 `main` 的 PR 上执行独立质量门禁，并在 Actions 中分别展示“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”Job。浏览器交互、静态资源或响应头改动还应执行 `npm run test:e2e` 与 `npm run smoke`；预算和命令说明见[质量门禁](docs/quality-gates.md)。CI 不读取发布凭据，也不触发正式部署。
 
 ## 发布规则
 
@@ -53,8 +53,10 @@ npm run build:extension
 - 版本门禁首次启用时，仓库基线统一提升到 `3.0.0`，以确保高于 Chrome 应用商店此前按运行编号生成的 `2.x` 版本；后续版本仍由 `./puss.command` 自动递增。
 - `dev` 上的业务改动应先由 AI 或开发者提交。`puss.command` 发现脏工作树会直接退出，不会代提交。
 - 运行 `./puss.command` 时，代码改动必须交互升级 `patch`、`minor`、`major` 或自定义 `X.Y.Z`；纯文档改动可以选择不升版本。
-- 脚本会执行完整验证，以 `--no-ff` 合并到 `main`，通过 hooks 推送并让 `dev` 快进到发布提交。发布后由 GitHub Actions 在检测到 `package.json` 版本严格提升时执行 Pages、Cloudflare、GitHub Release 与 Chrome 扩展流程。
-- 版本未变化时不得重复发布。失败时优先修复并重试，不能绕过版本比较、覆盖已有 GitHub Release 或手动降低版本号。
+- 版本提升时，脚本在完整验证后以 `--no-ff` 合并 `dev → main`，创建指向该合并提交的 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main` 与 Tag；纯文档选择 `skip` 时只推送 `main`，不创建 Tag。
+- `main` 推送后，GitHub Actions 的统一 Release 流程按“版本检查 → 代码检查 → 创建或校验 Tag → 打包 Cloudflare / GitHub Pages / 扩展 → 发布 Cloudflare / GitHub Pages / GitHub Release / Chrome 应用商店”执行。所有打包和部署都依赖 Tag Job 成功。
+- 版本未变化时不得重复发布。同名 Tag 已存在但指向其他提交、Tag 与当前 `main` 不一致或 Release 状态冲突时必须失败，不能覆盖 Tag、Release 或手动降低版本号。
+- 统一 Release 使用同一并发组串行执行，避免不同版本同时上传或发布。Chrome 商店审核失败会让该 Release run 标记失败，但不会回滚已经完成的网站发布。
 
 ## 失败与冲突处理
 
