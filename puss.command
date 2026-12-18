@@ -434,7 +434,7 @@ if [ "$(git rev-parse HEAD)" != "$ORIGINAL_MAIN" ]; then
 fi
 
 if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 git merge --no-ff \
-  -m "chore(release): 合并 dev 分支（v$RELEASE_VERSION）" "$DEV"; then
+  -m "chore(release): 合并 dev 分支（v${RELEASE_VERSION}）" "$DEV"; then
   die "合并 dev 到 main 失败，请解决可能的分支冲突。"
 fi
 

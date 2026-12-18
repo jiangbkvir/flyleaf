@@ -163,6 +163,10 @@ describe('工程版本与测试命令契约', () => {
     )
   })
 
+  it('发布脚本在中文标点前使用显式变量边界', () => {
+    expect(read('puss.command')).not.toMatch(/\$[A-Z_][A-Z0-9_]*[（），。：、]/u)
+  })
+
   it('Vitest 收集前端、Worker 与脚本测试', () => {
     const config = read('vitest.config.ts')
     expect(config).toContain("'src/**/*.test.{ts,tsx}'")
