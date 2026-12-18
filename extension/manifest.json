@@ -1,7 +1,6 @@
 {
   "manifest_version": 3,
   "name": "扉页 Flyleaf 新标签页",
-  "version": "1.0.0",
   "description": "个人导航首页、超级书签页与每日信息起点。",
   "icons": {
     "16": "icons/icon-16.png",

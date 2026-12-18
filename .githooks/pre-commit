@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+branch="$(git branch --show-current 2>/dev/null || true)"
+
+if [ "$branch" = "dev" ]; then
+  exit 0
+fi
+
+if [ "$branch" = "main" ] &&
+  [ "${PUSS_COMMAND_ALLOW_MAIN_COMMIT:-0}" = "1" ] &&
+  git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+
+cat >&2 <<'EOF'
+提交被拒绝：日常开发只能在 dev 分支提交。
+main 只允许通过仓库根目录的发布脚本合并：
+  ./puss.command
+不要使用 --no-verify 或手工绕过发布门禁。
+EOF
+exit 1

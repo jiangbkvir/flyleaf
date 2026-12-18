@@ -1,16 +1,19 @@
 import { access, readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readPackageVersion } from './release.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const output = path.join(root, 'dist-extension')
 const manifest = JSON.parse(await readFile(path.join(output, 'manifest.json'), 'utf8'))
+const expectedVersion = readPackageVersion(root)
 
 function assert(condition, message) {
   if (!condition) throw new Error(`扩展构建校验失败：${message}`)
 }
 
 assert(manifest.manifest_version === 3, 'manifest_version 必须为 3')
+assert(manifest.version === expectedVersion, `manifest 版本必须为 ${expectedVersion}`)
 assert(manifest.chrome_url_overrides?.newtab === 'index.html', '必须接管新标签页')
 assert(
   manifest.content_security_policy?.extension_pages?.includes("script-src 'self'"),

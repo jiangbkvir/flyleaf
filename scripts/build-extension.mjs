@@ -1,7 +1,8 @@
-import { cp, copyFile, mkdir, rm, stat } from 'node:fs/promises'
+import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { readPackageVersion } from './release.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const output = path.join(root, 'dist-extension')
@@ -29,7 +30,14 @@ for (const relativePath of [
 }
 
 const manifestSource = path.join(root, 'extension', 'manifest.json')
-await copyFile(manifestSource, path.join(output, 'manifest.json'))
+const sourceManifest = JSON.parse(await readFile(manifestSource, 'utf8'))
+const manifest = {
+  ...sourceManifest,
+  manifest_version: sourceManifest.manifest_version,
+  name: sourceManifest.name,
+  version: readPackageVersion(root),
+}
+await writeFile(path.join(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 await cp(path.join(root, 'extension', 'icons'), path.join(output, 'icons'), {
   recursive: true,
 })

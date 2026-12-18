@@ -1,0 +1,61 @@
+# 扉页 AI Coding 规范
+
+本文件约束 AI 编码助手在本仓库中的分支、提交、验证和发布行为。开始任务前还必须阅读 [AGENTS.md](AGENTS.md)、[前端架构](docs/architecture.md) 与 [小组件规范](docs/widget-spec.md)。
+
+## 分支与提交
+
+1. 所有开发都在长期 `dev` 分支完成；开始前执行 `git switch dev`，并确认没有未处理的其他任务改动。
+2. AI 可以在 `dev` 创建本地提交，提交信息使用清晰的 Conventional Commits 前缀，如 `feat:`、`fix:`、`refactor:`、`docs:`、`test:`、`chore:`。
+3. AI 不得直接修改 `main`，不得执行 `git push`、`git merge main`、创建 Release/Tag、提交 Chrome 应用商店，或运行 `./puss.command`。
+4. 发布只能由仓库所有者检查改动后手动运行 `./puss.command`。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
+5. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。
+
+## 开发前检查
+
+- 确认当前分支为 `dev`，工作树状态符合任务范围。
+- 首次克隆时执行 `npm run hooks:install` 启用 `.githooks`；不得修改或绕过 `core.hooksPath`。
+- 阅读与改动相关的架构、组件和数据契约文档。
+- 只在仓库内保留本任务需要的改动，不撤销或覆盖他人的未提交工作。
+- 不自行创建覆盖用户改动的提交；如需保留历史边界，先明确哪些文件属于当前任务。
+
+## 质量要求
+
+- 保持 `app → features → widgets → components → lib → types` 的依赖方向；跨 feature 只通过 `@/features/<name>` 公共入口引用。
+- 纯逻辑下沉到领域模块并补单测；修复缺陷时优先补可复现的回归测试。
+- 不新增运行时依赖，除非需求明确要求并说明理由；新增开发依赖也需说明用途。
+- 不修改路由、localStorage key、备份格式、`schemaVersion: 1` 或公开主页协议，除非任务明确要求并同步迁移、schema、备份与安全测试。
+- 外部接口组件必须使用 `WidgetRefreshButton`；刷新时保留已有内容，只显示旋转状态。
+- 保持现有视觉与交互，除非任务明确要求调整。页面容器建议不超过 200 行，组件不超过 250 行，hook 不超过 150 行，纯逻辑模块不超过 250 行。
+- 不提交 `dist/`、`dist-extension/`、密钥、真实账户数据、日志或无关生成文件。
+
+## 验证要求
+
+提交前至少执行与改动相关的测试，并完成以下完整门禁：
+
+```bash
+npm run verify
+npm run build:extension
+```
+
+涉及数据格式时同时检查 schema、迁移、备份合并与公开主页过滤测试。文档改动至少运行 `git diff --check`，并确认新增命令、路径和链接真实存在。无法执行的验证必须在结果中明确说明原因，不能声称已通过。
+
+## 发布规则
+
+- `package.json` 的 `version` 是唯一版本源；网站与扩展构建都从它读取固定版本。
+- 版本门禁首次启用时，仓库基线统一提升到 `3.0.0`，以确保高于 Chrome 应用商店此前按运行编号生成的 `2.x` 版本；后续版本仍由 `./puss.command` 自动递增。
+- `dev` 上的业务改动应先由 AI 或开发者提交。`puss.command` 发现脏工作树会直接退出，不会代提交。
+- 运行 `./puss.command` 时，代码改动必须交互升级 `patch`、`minor`、`major` 或自定义 `X.Y.Z`；纯文档改动可以选择不升版本。
+- 脚本会执行完整验证，以 `--no-ff` 合并到 `main`，通过 hooks 推送并让 `dev` 快进到发布提交。发布后由 GitHub Actions 在检测到 `package.json` 版本严格提升时执行 Pages、Cloudflare、GitHub Release 与 Chrome 扩展流程。
+- 版本未变化时不得重复发布。失败时优先修复并重试，不能绕过版本比较、覆盖已有 GitHub Release 或手动降低版本号。
+
+## 失败与冲突处理
+
+- 验证失败：修复根因后重新运行门禁；不要删除失败测试或放宽架构规则来绕过。
+- `dev` 落后于 `origin/main`：在 `dev` 上整理历史或合并 `origin/main`，解决冲突并完成验证后再运行发布脚本。
+- 版本冲突：只在 `dev` 修正版本，确保新版本严格高于当前 `main` 与 Chrome 商店已发布版本。
+- 合并或推送失败：检查脚本输出的本地恢复结果和 `git status`，确认远程状态后再决定是否重试。
+- 发现既有问题但不属于当前任务时，记录并告知用户，不顺带修复无关代码。
+
+## 完成汇报
+
+汇报应包含：改了什么、关键文件位置、执行过哪些验证、是否仍有风险或未完成项。未得到明确指令时，不推送、不发布、不创建 GitHub Release。

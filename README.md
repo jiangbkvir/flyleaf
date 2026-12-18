@@ -26,8 +26,8 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 
 适合安装包测试、商店暂不可用或需要离线验证时使用：
 
-1. 从 [Publish Chrome extension](https://github.com/jiangbkvir/flyleaf/actions/workflows/chrome-extension-release.yml) 最新成功的运行中下载 `flyleaf-chrome-extension-<版本>` artifact，解压后得到 `dist-extension.zip`；也可以在本地执行 `npm ci && npm run build:extension`，直接使用生成的 `dist-extension/` 目录。
-2. 如果下载的是 ZIP，请继续解压 `dist-extension.zip`，得到包含 `manifest.json` 的目录，并把目录放到固定位置，安装后不要删除或移动。
+1. 打开 [GitHub Releases](https://github.com/jiangbkvir/flyleaf/releases/latest)，下载最新发布包 `flyleaf-extension-v<版本>.zip`；也可以在本地执行 `npm ci && npm run build:extension`，直接使用生成的 `dist-extension/` 目录。
+2. 如果下载的是 ZIP，请解压得到包含 `manifest.json` 的目录，并把目录放到固定位置，安装后不要删除或移动。
 3. Chrome 打开 `chrome://extensions/`，Edge Chromium 打开 `edge://extensions/`。
 4. 开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
 5. 新开一个标签页确认扉页已接管新标签页。
@@ -68,6 +68,16 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 工具页的小组件按规范放在 `src/widgets/defs/`，构建时自动注册。字段说明、数据迁移、网络缓存与测试要求见 [小组件规范](docs/widget-spec.md)。
 
 目录职责、依赖方向、状态归属与文件拆分规范见 [前端架构](docs/architecture.md)。
+
+## 开发与发布流程
+
+日常开发遵循 [AI Coding 规范](AI_CODING.md) 与根目录 [AGENTS.md](AGENTS.md)：
+
+- 所有开发都在 `dev` 分支完成。AI 可以创建清晰的本地提交，但不得推送、合并 `main`、创建 Tag/Release 或发布 Chrome 扩展。
+- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): vX.Y.Z` 提交，再合并 `dev → main` 并推送。
+- `package.json` 的 `version` 是唯一版本源。GitHub Actions 只会在 `main` 上的版本严格高于推送前版本时部署 Pages、Cloudflare、GitHub Release 与 Chrome 扩展；纯文档合并可不升版本，此时不会触发部署。
+- 首次克隆可执行 `npm run hooks:install`（直接运行 `./puss.command` 也会自动安装）。hooks 会阻止向 `main` 日常提交以及绕过发布脚本的 `git push`。
+- 发布成功后，GitHub Release 的 `flyleaf-extension-v<版本>.zip` 可用于手动加载；Chrome 应用商店上架仍取决于 Google 审核。
 
 ## 本地运行
 
@@ -126,15 +136,13 @@ npx wrangler login
 
 ### 5. 部署
 
-```bash
-npm run deploy
-```
+生产发布统一通过仓库根目录的 `./puss.command` 完成，详见[开发与发布流程](#开发与发布流程)。它会在验证通过后升级版本、合并 `dev → main` 并触发 GitHub Actions。
 
-`npm run deploy` 会先执行类型检查与前端构建，再由 Wrangler 发布 Worker 和 `dist/` 静态资源。
+仅在本机排查部署问题时，仍可运行 `npm run deploy`；它会先执行类型检查与前端构建，再由 Wrangler 发布当前工作区，不创建版本、GitHub Release 或 Chrome 扩展提交。
 
 ## GitHub Actions 自动部署
 
-仓库已包含 `.github/workflows/deploy.yml`。推送到 `main` 或手动触发 workflow 时会：
+仓库已包含 `.github/workflows/deploy.yml`。当 `./puss.command` 提升 `package.json` 版本并推送到 `main` 后，workflow 才会执行：
 
 1. 安装依赖并校验 Cloudflare 凭据。
 2. 构建前端并运行测试。
@@ -156,9 +164,9 @@ API Token 可在 Cloudflare Dashboard 的 `My Profile → API Tokens → Create 
 
 首次部署前仍需手动创建 D1 与 R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
 
-配置完成后，每次推送到 `main` 都会自动部署；也可以在 GitHub 的 `Actions → Deploy to Cloudflare → Run workflow` 手动触发。
+配置完成后，通过 `./puss.command` 严格提升版本并合并到 `main` 会自动部署。仅文档合并、未提升版本的合并或未改变版本的 `package.json` 提交会在 preflight 中被跳过。
 
-Chrome 应用商店的自动构建、上传与提审由独立的 `Publish Chrome extension` workflow 处理。完整配置见 [Chrome 扩展自动发布](docs/chrome-extension-release.md)。
+Chrome 应用商店的自动构建、GitHub Release、上传与提审由独立的 `Publish Chrome extension` workflow 处理。完整配置见 [Chrome 扩展自动发布](docs/chrome-extension-release.md)。
 
 ## GitHub Pages 静态版
 
@@ -175,7 +183,7 @@ https://jiangbkvir.github.io/flyleaf/
 - 隐藏登录、云端同步和公开主页入口，不发起 `/api` 请求。
 - 壁纸、必应快照等资源自动适配仓库子路径。
 
-在 GitHub 仓库的 `Settings → Pages` 中把 Source 设置为 `GitHub Actions` 后，推送到 `main` 会自动发布；也可以在 `Actions → Deploy static site to GitHub Pages` 手动触发。
+在 GitHub 仓库的 `Settings → Pages` 中把 Source 设置为 `GitHub Actions` 后，通过 `./puss.command` 严格提升版本并合并到 `main` 会自动发布；未升版本的合并不会触发。
 
 ## Turnstile（可选）
 
@@ -232,17 +240,20 @@ https://jiangbkvir.github.io/flyleaf/
 ```bash
 npm run dev              # 前端开发服务器
 npm run dev:worker       # Cloudflare Worker 本地开发
+npm run hooks:install    # 启用 .githooks 分支与发布门禁
+npm run version:check    # 校验 package.json 与 package-lock.json 版本一致
 npm run build            # 类型检查并构建生产包
 npm run build:extension  # 构建独立 MV3 扩展到 dist-extension/
 npm run preview          # 预览生产构建
 npm test                 # 运行 Vitest
 npm run lint             # ESLint
-npm run verify           # 运行测试、构建、ESLint 与 Worker 类型检查
+npm run verify           # 校验版本并运行测试、构建、ESLint 与 Worker 类型检查
 npm run wallpapers       # 重新生成官方 SVG 壁纸
 npm run db:migrate:local # 本地 D1 迁移
-npm run db:migrate:remote# 远端 D1 迁移
+npm run db:migrate:remote # 远端 D1 迁移
 npm run typecheck:worker # Worker 单独类型检查
 npm run deploy           # 构建并发布到 Cloudflare
+./puss.command           # 手动升级版本、合并 dev → main 并发布
 ```
 
 ## 目录结构
@@ -275,8 +286,20 @@ worker/
   data.ts            数据校验与公开数据过滤
 migrations/
   0001_init.sql      D1 表结构
+  0002_extension_auth_codes.sql  扩展授权码表
+.githooks/
+  pre-commit         阻止在非 dev 分支提交
+  pre-push           阻止绕过发布脚本的推送
+scripts/
+  release.mjs        版本校验、递增与部署判定
+  setup-hooks.sh     安装仓库 Git hooks
+  build-extension.mjs 构建扩展并注入统一版本
+puss.command         手动发布入口（dev → main）
+AI_CODING.md         AI 编码、验证与发布规范
 .github/workflows/
-  deploy.yml         GitHub Actions 自动部署
+  deploy.yml         Cloudflare 自动部署
+  pages.yml          GitHub Pages 静态版部署
+  chrome-extension-release.yml  GitHub Release 与 Chrome 商店发布
 public/
   data/              必应壁纸离线快照
   wallpapers/        官方与动态壁纸
