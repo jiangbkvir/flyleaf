@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Moon, Sun } from 'lucide-react'
+import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { useApp } from '@/store/app-store'
 import type { SchemeMode } from '@/types'
 
@@ -86,18 +87,20 @@ export function ThemeToggle() {
   }
 
   return (
-    <button
-      type="button"
+    <MotionIconButton
       onClick={toggleTheme}
-      className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition hover:text-fg"
+      effect="theme"
+      interaction="pop"
+      className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg"
       aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
       title={isDark ? '切换到浅色模式' : '切换到深色模式'}
-    >
-      {isDark ? (
-        <Sun className="size-[17px]" strokeWidth={1.8} />
-      ) : (
-        <Moon className="size-[17px]" strokeWidth={1.8} />
-      )}
-    </button>
+      icon={
+        isDark ? (
+          <Sun className="size-[17px]" strokeWidth={1.8} />
+        ) : (
+          <Moon className="size-[17px]" strokeWidth={1.8} />
+        )
+      }
+    />
   )
 }

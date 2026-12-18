@@ -87,6 +87,7 @@ export interface AppContextValue {
   importBackup: (backup: BackupFile, mode: 'replace' | 'merge') => void
   createBackup: () => BackupFile
   replaceAllData: (data: ProfilePayload) => void
+  applyBookmarksOnly: (categories: BookmarkCategory[]) => void
   resetAll: () => Promise<void>
 }
 

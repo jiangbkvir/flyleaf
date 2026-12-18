@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CornerDownLeft, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
+import { EngineIcon } from '@/components/EngineIcon'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { buildSearchUrl } from '@/config/search-engines'
 import { useIsMobile } from '@/lib/ui/use-media-query'
@@ -9,10 +11,9 @@ import { buildSearchSuggestions, type SearchSuggestion } from '@/lib/model/bookm
 import { openExternalUrl } from '@/lib/platform/navigation'
 import { cn, parseDirectUrl } from '@/lib/utils'
 import { toast } from 'sonner'
-import { LinkIcon } from '@/features/bookmarks'
 import { useDailyQuote, useTypewriter } from './use-daily-quote'
-import { EngineIcon } from './EngineIcon'
 import { EnginePanel } from './EnginePanel'
+import { SearchSuggestions } from './SearchSuggestions'
 
 export function SearchBar({
   onManageEngines,
@@ -108,13 +109,15 @@ export function SearchBar({
       aria-label="选择搜索引擎"
     >
       {activeEngine ? (
-        <span key={activeEngine.id} className="animate-pop flex">
-          <EngineIcon
-            host={activeEngine.host}
-            name={activeEngine.name}
-            color={activeEngine.color}
-            className="size-6"
-          />
+        <span className="flex transition-transform duration-300 ease-out group-hover:-rotate-3 group-hover:scale-110">
+          <span key={activeEngine.id} className="animate-pop flex">
+            <EngineIcon
+              host={activeEngine.host}
+              name={activeEngine.name}
+              color={activeEngine.color}
+              className="size-6"
+            />
+          </span>
         </span>
       ) : null}
       {showEngineName ? (
@@ -132,24 +135,26 @@ export function SearchBar({
           <>
             <button
               type="button"
-                onClick={() => {
-                  setShowSuggestions(false)
-                  setOpen(true)
-                }}
+              onClick={() => {
+                setShowSuggestions(false)
+                setOpen(true)
+              }}
               className={cn(
-                'flex h-full shrink-0 items-center rounded-l-full text-sm font-medium text-fg transition-colors duration-200',
+                'group flex h-full shrink-0 items-center rounded-l-full text-sm font-medium text-fg transition-colors duration-200',
                 showEngineName ? 'gap-1.5 px-3.5' : 'w-10 justify-center px-0',
               )}
               aria-label="选择搜索引擎"
             >
               {activeEngine ? (
-                <span key={activeEngine.id} className="animate-pop flex">
-                  <EngineIcon
-                    host={activeEngine.host}
-                    name={activeEngine.name}
-                    color={activeEngine.color}
-                    className="size-6"
-                  />
+                <span className="flex transition-transform duration-300 ease-out group-hover:-rotate-3 group-hover:scale-110">
+                  <span key={activeEngine.id} className="animate-pop flex">
+                    <EngineIcon
+                      host={activeEngine.host}
+                      name={activeEngine.name}
+                      color={activeEngine.color}
+                      className="size-6"
+                    />
+                  </span>
                 </span>
               ) : null}
               {showEngineName ? (
@@ -277,84 +282,38 @@ export function SearchBar({
         </div>
 
         {query ? (
-          <button
-            type="button"
+          <MotionIconButton
             onClick={() => {
               setQuery('')
               setShowSuggestions(false)
               setHighlightedIndex(0)
               inputRef.current?.focus()
             }}
-            className="animate-pop mr-1 hidden size-8 shrink-0 items-center justify-center rounded-full text-fg-subtle transition-colors hover:text-fg sm:flex"
+            effect="pop"
+            interaction="pop"
+            className="mr-1 hidden size-8 shrink-0 items-center justify-center rounded-full text-fg-subtle transition-colors hover:text-fg sm:flex"
             aria-label="清空"
-          >
-            <X className="size-4" />
-          </button>
+            icon={<X className="size-4" />}
+          />
         ) : null}
 
-        <button
-          type="button"
+        <MotionIconButton
           onClick={submit}
+          effect="pop"
+          interaction="pop"
           className="search-submit mr-2 my-auto flex size-6 shrink-0 items-center justify-center rounded-full text-accent"
           aria-label="搜索"
-        >
-          <Search className="size-6" strokeWidth={1.8} />
-        </button>
+          icon={<Search className="size-6" strokeWidth={1.8} />}
+        />
       </div>
 
-      {suggestionsVisible ? (
-        <div
-          id="search-suggestions"
-          role="listbox"
-          aria-label="匹配的书签"
-          className="glass-panel search-suggestion-panel animate-pop absolute inset-x-0 top-[calc(100%+0.55rem)] z-40 overflow-hidden rounded-[22px] p-1.5"
-        >
-          <div className="flex items-center justify-between px-3 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-fg-subtle">
-            <span>书签</span>
-            <span>{suggestions.length}</span>
-          </div>
-          <ul className="max-h-[min(360px,42svh)] overflow-y-auto overscroll-contain">
-            {suggestions.map((suggestion, index) => (
-              <li key={suggestion.key}>
-                <button
-                  id={`search-suggestion-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={index === highlightedIndex}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  onClick={() => openSuggestion(suggestion)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors duration-150',
-                    index === highlightedIndex ? 'bg-tile-hover' : 'hover:bg-tile',
-                  )}
-                >
-                  <LinkIcon link={suggestion.link} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-fg">
-                      {suggestion.link.title}
-                    </span>
-                    <span className="block truncate text-[11px] text-fg-subtle">
-                      {suggestion.host}
-                      {suggestion.categoryName ? ` · ${suggestion.categoryName}` : ''}
-                    </span>
-                  </span>
-                  <CornerDownLeft
-                    className={cn(
-                      'size-3.5 shrink-0 transition-opacity duration-150',
-                      index === highlightedIndex ? 'opacity-60' : 'opacity-0',
-                    )}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="flex items-center justify-end gap-3 px-3 pb-1 pt-1.5 text-[10px] text-fg-subtle">
-            <span>↑↓ 选择</span>
-            <span>Enter 打开</span>
-          </div>
-        </div>
-      ) : null}
+      <SearchSuggestions
+        visible={suggestionsVisible}
+        suggestions={suggestions}
+        highlightedIndex={highlightedIndex}
+        onHighlight={setHighlightedIndex}
+        onOpen={openSuggestion}
+      />
     </div>
   )
 }

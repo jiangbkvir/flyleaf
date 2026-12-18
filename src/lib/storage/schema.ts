@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { isHttpUrl } from '../../../shared/http-url'
+
+const httpUrlSchema = z.string().refine(isHttpUrl, '仅支持有效的 HTTP 或 HTTPS 地址')
 
 export const wallpaperKindSchema = z.enum([
   'official',
@@ -33,6 +36,7 @@ export const settingsSchema = z.object({
     dateFormat: z.enum(['monthDay', 'cn', 'dash', 'slash', 'compact']).optional(),
     showLunar: z.boolean().optional(),
     template: z.enum(['plain', 'card']).optional(),
+    showClockFullscreenShortcut: z.boolean().optional(),
   }),
   search: z.object({
     openInNewTab: z.boolean(),
@@ -67,7 +71,7 @@ export const settingsSchema = z.object({
 export const linkSchema = z.object({
   id: z.string(),
   title: z.string(),
-  url: z.string(),
+  url: httpUrlSchema,
   icon: z.string().optional(),
   description: z.string().optional(),
   order: z.number(),
@@ -101,7 +105,7 @@ export const searchEngineSchema = z.object({
   id: z.string(),
   name: z.string(),
   category: z.enum(['搜索', 'AI', '社区', '影音', '购物', '生活', '工具', '图片']),
-  urlTemplate: z.string(),
+  urlTemplate: httpUrlSchema,
   host: z.string().optional(),
   color: z.string().optional(),
   builtin: z.boolean(),

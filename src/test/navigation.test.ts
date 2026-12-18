@@ -21,4 +21,14 @@ describe('外部导航', () => {
 
     expect(clickedTarget).toBe(expectedTarget)
   })
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'https://user:password@example.com',
+  ])('忽略不安全的外部地址：%s', (url) => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
+    openExternalUrl(url, true)
+    expect(click).not.toHaveBeenCalled()
+  })
 })

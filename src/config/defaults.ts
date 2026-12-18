@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
     dateFormat: 'monthDay',
     showLunar: true,
     template: 'plain',
+    showClockFullscreenShortcut: true,
   },
   search: {
     openInNewTab: true,

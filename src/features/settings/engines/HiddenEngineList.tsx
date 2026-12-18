@@ -1,5 +1,5 @@
 import { Eye, EyeOff } from 'lucide-react'
-import { EngineIcon } from '@/features/search'
+import { EngineIcon } from '@/components/EngineIcon'
 import type { SearchEngine } from '@/types'
 
 export function HiddenEngineList({

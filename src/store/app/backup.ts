@@ -4,12 +4,13 @@ import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
 import { emptyBoard } from '@/lib/model/board/board'
 import { emptyToolsData } from '@/lib/model/tools/data'
-import { applyBackup } from '@/lib/storage/backup'
+import { applyBackup, applyFullProfile } from '@/lib/storage/backup'
 import { localizeDynamicWallpapers, resetLocalData } from '@/lib/storage/storage'
 import { clearDynamicWallpaperCache } from '@/lib/storage/dynamic-wallpaper-cache'
 import type {
   BackupFile,
   BoardData,
+  BookmarkCategory,
   ProfilePayload,
   SearchEngine,
   Settings,
@@ -59,11 +60,16 @@ export function useBackupActions(
   )
 
   const replaceAllData = useCallback((data: ProfilePayload) => {
-    setters.setSettings(localizeDynamicWallpapers(data.settings))
-    setters.setSites(data.sites)
-    setters.setEngines(data.engines)
-    setters.setBoard(data.board ?? emptyBoard())
-    if (data.tools) setters.setTools(data.tools)
+    const next = applyFullProfile(data)
+    setters.setSettings(localizeDynamicWallpapers(next.settings))
+    setters.setSites(next.sites)
+    setters.setEngines(next.engines)
+    setters.setBoard(next.board)
+    setters.setTools(next.tools)
+  }, [setters])
+
+  const applyBookmarksOnly = useCallback((categories: BookmarkCategory[]) => {
+    setters.setSites((current) => ({ ...current, categories }))
   }, [setters])
 
   const resetAll = useCallback(async () => {
@@ -81,6 +87,7 @@ export function useBackupActions(
     importBackup,
     createBackup,
     replaceAllData,
+    applyBookmarksOnly,
     resetAll,
   }
 }

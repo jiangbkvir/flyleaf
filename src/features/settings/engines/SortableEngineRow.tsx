@@ -1,8 +1,8 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Pencil, Star, Trash2 } from 'lucide-react'
+import { EngineIcon } from '@/components/EngineIcon'
 import { Switch } from '@/components/ui/switch'
-import { EngineIcon } from '@/features/search'
 import type { SearchEngine } from '@/types'
 import { cn } from '@/lib/utils'
 

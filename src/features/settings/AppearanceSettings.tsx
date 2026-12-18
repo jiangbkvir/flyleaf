@@ -66,7 +66,13 @@ function WallpaperPreview() {
   )
 }
 
-export function AppearanceSettings({ onOpenWallpaper }: { onOpenWallpaper: () => void }) {
+export function AppearanceSettings({
+  onOpenWallpaper,
+  onPrefetchWallpaper,
+}: {
+  onOpenWallpaper: () => void
+  onPrefetchWallpaper?: () => void
+}) {
   const { settings, updateAppearance, updateLayout } = useApp()
   const { appearance, layout } = settings
   const { wallpaper } = appearance
@@ -74,7 +80,13 @@ export function AppearanceSettings({ onOpenWallpaper }: { onOpenWallpaper: () =>
   return (
     <div className="space-y-7">
       <SettingsSection title="壁纸" description="官方、必应、动态、纯色与本机媒体，全部即时生效。">
-        <button type="button" onClick={onOpenWallpaper} className="group relative block w-full text-left">
+        <button
+          type="button"
+          onClick={onOpenWallpaper}
+          onPointerEnter={onPrefetchWallpaper}
+          onFocus={onPrefetchWallpaper}
+          className="group relative block w-full text-left"
+        >
           <WallpaperPreview />
           <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md transition group-hover:bg-black/45">
             <LayoutGrid className="size-3" />

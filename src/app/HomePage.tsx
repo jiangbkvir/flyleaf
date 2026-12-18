@@ -1,29 +1,61 @@
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { Clock } from '@/features/clock'
 import { SearchBar } from '@/features/search'
 import { SiteNav } from '@/features/bookmarks'
-import { Header } from '@/app/shell/Header'
-import { SettingsSheet, type SettingsTab } from '@/features/settings'
-import { WallpaperDialog } from '@/features/wallpaper'
-import { AccountDialog, PendingDialog } from '@/features/account'
+import { Header } from '@/features/header'
+import {
+  SettingsSheet,
+  preloadSettingsSheet,
+  type SettingsTab,
+} from '@/features/settings'
+import {
+  WallpaperDialog,
+  preloadWallpaperDialog,
+} from '@/features/wallpaper'
+import { AccountDialogs, preloadAccountDialog } from '@/features/account'
+import { LazyBoundary } from '@/components/async/LazyBoundary'
 import { useApp } from '@/store/app-store'
 import { SITE } from '@/config/site'
 import { cn } from '@/lib/utils'
 import { STATIC_MODE } from '@/lib/platform/runtime'
+import { useClockFullscreen } from '@/app/shell/use-clock-fullscreen'
 
-function Home() {
+function loadClockDisplayFullscreen() {
+  return import('@/widgets/clock-display-fullscreen')
+}
+
+const ClockDisplayFullscreen = lazy(() =>
+  loadClockDisplayFullscreen().then((module) => ({
+    default: module.ClockDisplayFullscreen,
+  })),
+)
+
+function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
   const { settings } = useApp()
   const showNavOnHome = settings.layout.showNavOnHome
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
   const [wallpaperOpen, setWallpaperOpen] = useState(false)
+  const [settingsMounted, setSettingsMounted] = useState(false)
+  const [wallpaperMounted, setWallpaperMounted] = useState(false)
+  const {
+    isOpen: clockFullscreenOpen,
+    open: openClockFullscreen,
+    close: closeClockFullscreen,
+  } = useClockFullscreen()
 
   function openSettings(tab: SettingsTab) {
+    setSettingsMounted(true)
     setSettingsTab(tab)
     setSettingsOpen(true)
+  }
+
+  function openWallpaper() {
+    setWallpaperMounted(true)
+    setWallpaperOpen(true)
   }
 
   function scrollToBookmarks() {
@@ -41,6 +73,11 @@ function Home() {
     >
       <Header
         onOpenSettings={() => openSettings('appearance')}
+        onPrefetchAccount={preloadAccountDialog}
+        onPrefetchSettings={preloadSettingsSheet}
+        onPrefetchTools={onPrefetchTools}
+        onOpenClockFullscreen={openClockFullscreen}
+        onPrefetchClockFullscreen={() => void loadClockDisplayFullscreen()}
       />
 
       <main className={cn(showNavOnHome && 'flex min-h-0 flex-1 flex-col')}>
@@ -106,20 +143,55 @@ function Home() {
         </footer>
       )}
 
-      <SettingsSheet
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        tab={settingsTab}
-        onTabChange={setSettingsTab}
-        onOpenWallpaper={() => setWallpaperOpen(true)}
-      />
-      <WallpaperDialog open={wallpaperOpen} onOpenChange={setWallpaperOpen} />
-      {STATIC_MODE ? null : (
-        <>
-          <AccountDialog />
-          <PendingDialog />
-        </>
-      )}
+      {clockFullscreenOpen ? (
+        createPortal(
+          <div data-clock-fullscreen-layer="true" className="contents">
+            <LazyBoundary
+              label="全屏时钟"
+              variant="dialog"
+              resetKey={clockFullscreenOpen}
+              onClose={closeClockFullscreen}
+            >
+              <ClockDisplayFullscreen />
+            </LazyBoundary>
+          </div>,
+          document.body,
+        )
+      ) : null}
+      {settingsMounted || settingsOpen ? (
+        <LazyBoundary
+          label="设置"
+          variant="dialog"
+          resetKey={settingsOpen}
+          onClose={() => {
+            setSettingsOpen(false)
+            setSettingsMounted(false)
+          }}
+        >
+          <SettingsSheet
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            tab={settingsTab}
+            onTabChange={setSettingsTab}
+            onOpenWallpaper={openWallpaper}
+            onPrefetchWallpaper={preloadWallpaperDialog}
+          />
+        </LazyBoundary>
+      ) : null}
+      {wallpaperMounted || wallpaperOpen ? (
+        <LazyBoundary
+          label="壁纸库"
+          variant="dialog"
+          resetKey={wallpaperOpen}
+          onClose={() => {
+            setWallpaperOpen(false)
+            setWallpaperMounted(false)
+          }}
+        >
+          <WallpaperDialog open={wallpaperOpen} onOpenChange={setWallpaperOpen} />
+        </LazyBoundary>
+      ) : null}
+      {STATIC_MODE ? null : <AccountDialogs />}
       {createPortal(
         <Toaster
           position="top-center"
@@ -136,6 +208,6 @@ function Home() {
   )
 }
 
-export default function App() {
-  return <Home />
+export default function App({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
+  return <Home onPrefetchTools={onPrefetchTools} />
 }

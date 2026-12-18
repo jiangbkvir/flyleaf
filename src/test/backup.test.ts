@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
-import { applyBackup } from '@/lib/storage/backup'
+import { applyBackup, applyFullProfile } from '@/lib/storage/backup'
+import { emptyBoard } from '@/lib/model/board/board'
 import { emptyToolsData } from '@/lib/model/tools/data'
 import type {
   BackupFile,
@@ -182,7 +183,7 @@ describe('备份导入', () => {
     expect(result.tools).toBe(backupTools)
   })
 
-  it('兼容没有备忘录和工具数据的旧备份', () => {
+  it('兼容旧备份：清空看板并保留当前工具', () => {
     const result = applyBackup(
       {
         settings: currentSettings,
@@ -197,5 +198,39 @@ describe('备份导入', () => {
 
     expect(result.board).toEqual({ schemaVersion: 1, memos: [], todos: [] })
     expect(result.tools).toBe(currentTools)
+  })
+})
+
+describe('完整账户快照替换', () => {
+  it('完整快照正常替换全部数据域', () => {
+    const result = applyFullProfile({
+      settings: backupSettings,
+      sites: backupSites,
+      engines: backupEngines,
+      board: backupBoard,
+      tools: backupTools,
+    })
+
+    expect(result.settings).toBe(backupSettings)
+    expect(result.sites).toBe(backupSites)
+    expect(result.engines).toBe(backupEngines)
+    expect(result.board).toBe(backupBoard)
+    expect(result.tools).toBe(backupTools)
+  })
+
+  it('缺失看板或工具时使用空数据，不继承当前快照', () => {
+    const result = applyFullProfile({
+      settings: backupSettings,
+      sites: backupSites,
+      engines: backupEngines,
+    })
+
+    expect(result.settings).toBe(backupSettings)
+    expect(result.sites).toBe(backupSites)
+    expect(result.engines).toBe(backupEngines)
+    expect(result.board).toEqual(emptyBoard())
+    expect(result.board).not.toBe(currentBoard)
+    expect(result.tools).toEqual(emptyToolsData())
+    expect(result.tools).not.toBe(currentTools)
   })
 })

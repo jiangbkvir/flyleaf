@@ -18,6 +18,7 @@ export interface ClockSettings {
   dateFormat?: ClockDateFormat
   showLunar?: boolean
   template?: ClockTemplate
+  showClockFullscreenShortcut?: boolean
 }
 
 export interface SearchSettings {

@@ -1,7 +1,8 @@
 import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { BoardData, ProfilePayload, SearchEngine, Settings, SiteData, ToolsData } from '@/types'
 import { readBoard, readEngines, readSettings, readSites } from '@/lib/storage/storage'
-import { readToolsData } from '@/lib/model/tools/data'
+import { emptyBoard } from '@/lib/model/board/board'
+import { emptyToolsData, readToolsData } from '@/lib/model/tools/data'
 import { useBackupActions } from './backup'
 import { useAppPersistence } from './persistence'
 import { useBoardSlice } from './slices/board'
@@ -21,19 +22,25 @@ export function AppProvider({
   persist?: boolean
 }) {
   const [settings, setSettingsState] = useState<Settings>(
-    () => initialData?.settings ?? readSettings(),
+    () => (initialData === undefined ? readSettings() : initialData.settings),
   )
   const [sites, setSitesState] = useState<SiteData>(
-    () => initialData?.sites ?? readSites(),
+    () => (initialData === undefined ? readSites() : initialData.sites),
   )
   const [engines, setEnginesState] = useState<SearchEngine[]>(
-    () => initialData?.engines ?? readEngines(),
+    () => (initialData === undefined ? readEngines() : initialData.engines),
   )
   const [board, setBoardState] = useState<BoardData>(
-    () => initialData?.board ?? readBoard(),
+    () =>
+      initialData === undefined
+        ? readBoard()
+        : initialData.board ?? emptyBoard(),
   )
   const [tools, setToolsState] = useState<ToolsData>(
-    () => initialData?.tools ?? readToolsData(),
+    () =>
+      initialData === undefined
+        ? readToolsData()
+        : initialData.tools ?? emptyToolsData(),
   )
 
   const setters = useMemo(

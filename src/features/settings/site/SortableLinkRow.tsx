@@ -1,8 +1,8 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Pencil, Trash2 } from 'lucide-react'
+import { LinkIcon } from '@/components/LinkIcon'
 import { Switch } from '@/components/ui/switch'
-import { LinkIcon } from '@/features/bookmarks'
 import type { LinkItem } from '@/types'
 import { cn, hostnameOf } from '@/lib/utils'
 
