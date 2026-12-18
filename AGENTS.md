@@ -6,7 +6,7 @@
 
 ```bash
 npm run dev              # 前端开发服务器
-npm run hooks:install    # 启用 .githooks 分支与发布门禁
+npm run hooks:install    # 启用提交信息、分支与推送门禁
 npm test                 # Vitest
 npm run build            # 类型检查与生产构建
 npm run build:extension  # 构建并校验独立 MV3 扩展
@@ -19,6 +19,7 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 ## 分支与发布红线
 
 - 日常开发与本地提交只在 `dev` 分支进行；不得直接修改 `main`、执行 `git push`、创建 Tag/Release 或发布 Chrome 应用商店。
+- 提交标题必须使用中文 Conventional Commits：`<type>(<scope>)!: 中文描述`。`type` 仅限常规类型，描述必须以汉字开头；`commit-msg` hook 会自动拒绝不合规提交。
 - AI 不得运行 `./puss.command`；发布只能由仓库所有者检查 `dev` 改动后手动执行。
 - `package.json` 的 `version` 是唯一版本源。版本升级由 `puss.command` 调用版本脚本同步到 `package.json` 与 `package-lock.json`，不得夹带在业务提交中或手工降低。
 - 不得使用 `--no-verify`、删除 hooks、篡改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量绕过门禁。

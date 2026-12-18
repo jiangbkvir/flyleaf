@@ -5,15 +5,17 @@
 ## 分支与提交
 
 1. 所有开发都在长期 `dev` 分支完成；开始前执行 `git switch dev`，并确认没有未处理的其他任务改动。
-2. AI 可以在 `dev` 创建本地提交，提交信息使用清晰的 Conventional Commits 前缀，如 `feat:`、`fix:`、`refactor:`、`docs:`、`test:`、`chore:`。
-3. AI 不得直接修改 `main`，不得执行 `git push`、`git merge main`、创建 Release/Tag、提交 Chrome 应用商店，或运行 `./puss.command`。
-4. 发布只能由仓库所有者检查改动后手动运行 `./puss.command`。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
-5. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。
+2. 所有提交标题必须使用中文 Conventional Commits，格式为 `<type>(<scope>)!: 中文描述`。`type` 只能是 `feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`build`、`ci`、`chore`、`revert`；`scope` 可省略，冒号后必须有一个空格，中文描述必须以汉字开头。
+3. 推荐提交示例：`feat(settings): 重新设计关于模块`、`fix: 修复移动端搜索框布局`、`chore(release): 发布 v3.1.0`。禁止 `feat: add about links`、`update: 更新模块`、`修复模块` 等英文、未知类型或缺少规范前缀的标题。
+4. `commit-msg` hook 会调用 `scripts/commit-message.mjs` 校验标题；正文和页脚可选，需要编写时同样使用中文说明，代码、命令、URL、版本号等技术内容可保留英文。
+5. AI 不得直接修改 `main`，不得执行 `git push`、`git merge main`、创建 Release/Tag、提交 Chrome 应用商店，或运行 `./puss.command`。
+6. 发布只能由仓库所有者检查改动后手动运行 `./puss.command`。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
+7. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。
 
 ## 开发前检查
 
 - 确认当前分支为 `dev`，工作树状态符合任务范围。
-- 首次克隆时执行 `npm run hooks:install` 启用 `.githooks`；不得修改或绕过 `core.hooksPath`。
+- 首次克隆时执行 `npm run hooks:install` 启用提交信息、分支与推送 `.githooks`；不得修改或绕过 `core.hooksPath`。
 - 阅读与改动相关的架构、组件和数据契约文档。
 - 只在仓库内保留本任务需要的改动，不撤销或覆盖他人的未提交工作。
 - 不自行创建覆盖用户改动的提交；如需保留历史边界，先明确哪些文件属于当前任务。

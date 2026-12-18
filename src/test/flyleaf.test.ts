@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES, ENGINE_CATEGORIES, buildSearchUrl } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
+import { SITE } from '@/config/site'
 import {
   DYNAMIC_WALLPAPERS,
   OFFICIAL_WALLPAPERS,
@@ -96,6 +97,16 @@ describe('时钟日期', () => {
 })
 
 describe('数据与内置配置', () => {
+  it('关于信息使用 package.json 版本号和有效项目链接', () => {
+    const packageJson = JSON.parse(
+      readFileSync(join(process.cwd(), 'package.json'), 'utf8'),
+    ) as { version: string }
+
+    expect(SITE.version).toBe(packageJson.version)
+    expect(new URL(SITE.links.github).protocol).toBe('https:')
+    expect(new URL(SITE.links.chromeWebStore).protocol).toBe('https:')
+  })
+
   it('默认设置通过 schema 校验', () => {
     expect(settingsSchema.safeParse(DEFAULT_SETTINGS).success).toBe(true)
     expect(DEFAULT_SETTINGS.search.showEngineName).toBe(false)

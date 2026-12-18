@@ -74,7 +74,8 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 日常开发遵循 [AI Coding 规范](AI_CODING.md) 与根目录 [AGENTS.md](AGENTS.md)：
 
 - 所有开发都在 `dev` 分支完成。AI 可以创建清晰的本地提交，但不得推送、合并 `main`、创建 Tag/Release 或发布 Chrome 扩展。
-- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): vX.Y.Z` 提交，再合并 `dev → main` 并推送。
+- 提交标题必须使用中文 Conventional Commits，格式为 `<type>(<scope>)!: 中文描述`，例如 `feat(settings): 重新设计关于模块`。`commit-msg` hook 会拒绝英文描述、未知类型和格式错误的提交。
+- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): 发布 vX.Y.Z` 提交，再以中文提交信息合并 `dev → main` 并推送。
 - `package.json` 的 `version` 是唯一版本源。GitHub Actions 只会在 `main` 上的版本严格高于推送前版本时部署 Pages、Cloudflare、GitHub Release 与 Chrome 扩展；纯文档合并可不升版本，此时不会触发部署。
 - 首次克隆可执行 `npm run hooks:install`（直接运行 `./puss.command` 也会自动安装）。hooks 会阻止向 `main` 日常提交以及绕过发布脚本的 `git push`。
 - 发布成功后，GitHub Release 的 `flyleaf-extension-v<版本>.zip` 可用于手动加载；Chrome 应用商店上架仍取决于 Google 审核。
@@ -240,7 +241,7 @@ https://jiangbkvir.github.io/flyleaf/
 ```bash
 npm run dev              # 前端开发服务器
 npm run dev:worker       # Cloudflare Worker 本地开发
-npm run hooks:install    # 启用 .githooks 分支与发布门禁
+npm run hooks:install    # 启用提交信息、分支与推送门禁
 npm run version:check    # 校验 package.json 与 package-lock.json 版本一致
 npm run build            # 类型检查并构建生产包
 npm run build:extension  # 构建独立 MV3 扩展到 dist-extension/
@@ -289,8 +290,10 @@ migrations/
   0002_extension_auth_codes.sql  扩展授权码表
 .githooks/
   pre-commit         阻止在非 dev 分支提交
+  commit-msg         校验中文 Conventional Commits
   pre-push           阻止绕过发布脚本的推送
 scripts/
+  commit-message.mjs 提交信息格式与中文校验
   release.mjs        版本校验、递增与部署判定
   setup-hooks.sh     安装仓库 Git hooks
   build-extension.mjs 构建扩展并注入统一版本
