@@ -1,17 +1,28 @@
 # 扉页开发约定
 
-本文件适用于整个仓库。开始修改前先阅读 [前端架构](docs/architecture.md) 与 [小组件规范](docs/widget-spec.md)。
+本文件适用于整个仓库。AI 编码与发布红线以 [AI Coding 规范](AI_CODING.md) 为准；开始修改前还必须阅读 [前端架构](docs/architecture.md) 与 [小组件规范](docs/widget-spec.md)。
 
 ## 常用命令
 
 ```bash
 npm run dev              # 前端开发服务器
+npm run hooks:install    # 启用 .githooks 分支与发布门禁
 npm test                 # Vitest
 npm run build            # 类型检查与生产构建
+npm run build:extension  # 构建并校验独立 MV3 扩展
 npm run lint             # ESLint（含模块边界规则）
 npm run typecheck:worker # Worker 类型检查
-npm run verify           # 依次执行以上四项验证
+npm run verify           # 校验版本并执行测试、构建、Lint 与 Worker 类型检查
+./puss.command --help    # 查看手动发布入口用法
 ```
+
+## 分支与发布红线
+
+- 日常开发与本地提交只在 `dev` 分支进行；不得直接修改 `main`、执行 `git push`、创建 Tag/Release 或发布 Chrome 应用商店。
+- AI 不得运行 `./puss.command`；发布只能由仓库所有者检查 `dev` 改动后手动执行。
+- `package.json` 的 `version` 是唯一版本源。版本升级由 `puss.command` 调用版本脚本同步到 `package.json` 与 `package-lock.json`，不得夹带在业务提交中或手工降低。
+- 不得使用 `--no-verify`、删除 hooks、篡改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量绕过门禁。
+- 只有 `main` 上的 `package.json` 版本严格提升才会触发 Pages、Cloudflare、GitHub Release 与 Chrome 扩展发布；纯文档合并不升级版本，也不触发部署。
 
 ## 模块边界
 
@@ -39,5 +50,6 @@ npm run verify           # 依次执行以上四项验证
 
 - 相关单测通过，旧测试不回归。
 - `npm run verify` 通过。
+- 涉及扩展、清单或发布脚本时，`npm run build:extension` 通过。
 - 无新增 ESLint error；既有 warning 不应扩大。
 - 涉及数据格式时，同步更新 schema、迁移、备份与公开主页测试。

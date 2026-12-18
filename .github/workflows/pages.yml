@@ -4,7 +4,8 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
+    paths:
+      - package.json
 
 permissions:
   contents: read
@@ -16,7 +17,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      deploy: ${{ steps.version.outputs.deploy }}
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check package version
+        id: version
+        shell: bash
+        env:
+          BASE_COMMIT: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          deploy="$(node scripts/release.mjs should-deploy --base "$BASE_COMMIT")"
+          version="$(node scripts/release.mjs version)"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$deploy" != 'true' ]]; then
+            echo "::notice::package.json 版本未严格递增，跳过 GitHub Pages 部署。"
+            {
+              echo '### 已跳过 GitHub Pages 部署'
+              echo ''
+              echo "- 当前版本：\`$version\`"
+              echo '- `package.json` 发生变化，但版本号没有严格大于上一个 main 版本。'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build:
+    needs: preflight
+    if: needs.preflight.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
