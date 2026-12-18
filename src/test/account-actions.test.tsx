@@ -32,6 +32,7 @@ const user: CloudUser = {
   email: 'alice@example.com',
   displayName: 'Alice',
   createdAt: 10,
+  isAdmin: false,
 }
 
 const nextUser: CloudUser = {

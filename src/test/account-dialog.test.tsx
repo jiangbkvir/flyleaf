@@ -73,6 +73,7 @@ describe('AccountDialog 拆分后的界面契约', () => {
         email: 'alice@example.com',
         displayName: 'Alice',
         createdAt: 1,
+        isAdmin: false,
       },
       meta: {
         slug: 'alice',

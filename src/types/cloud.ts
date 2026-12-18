@@ -19,6 +19,7 @@ export interface CloudUser {
   email: string
   displayName: string
   createdAt: number
+  isAdmin: boolean
 }
 
 export interface ProfileMeta {

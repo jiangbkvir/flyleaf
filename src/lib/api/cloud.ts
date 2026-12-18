@@ -29,7 +29,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('content-type', 'application/json')
@@ -75,7 +75,7 @@ export interface AuthResponse {
 }
 
 export function getSession() {
-  return request<SessionResponse>('/auth/session')
+  return requestJson<SessionResponse>('/auth/session')
 }
 
 export function createExtensionAuthorization(input: {
@@ -83,7 +83,7 @@ export function createExtensionAuthorization(input: {
   state: string
   codeChallenge: string
 }) {
-  return request<{ redirectUrl: string }>('/auth/extension/authorize', {
+  return requestJson<{ redirectUrl: string }>('/auth/extension/authorize', {
     method: 'POST',
     body: JSON.stringify(input),
   })
@@ -94,7 +94,7 @@ export function login(input: {
   password: string
   turnstileToken?: string
 }) {
-  return request<AuthResponse>('/auth/login', {
+  return requestJson<AuthResponse>('/auth/login', {
     method: 'POST',
     body: JSON.stringify(input),
   })
@@ -106,7 +106,7 @@ export function register(input: {
   displayName: string
   turnstileToken?: string
 }) {
-  return request<AuthResponse>('/auth/register', {
+  return requestJson<AuthResponse>('/auth/register', {
     method: 'POST',
     body: JSON.stringify(input),
   })
@@ -114,26 +114,26 @@ export function register(input: {
 
 export function logout() {
   if (IS_EXTENSION_BUILD) {
-    return request<{ ok: boolean }>('/auth/extension/revoke', { method: 'POST' }).finally(
+    return requestJson<{ ok: boolean }>('/auth/extension/revoke', { method: 'POST' }).finally(
       clearExtensionSession,
     )
   }
-  return request<{ ok: boolean }>('/auth/logout', { method: 'POST' })
+  return requestJson<{ ok: boolean }>('/auth/logout', { method: 'POST' })
 }
 
 export function getMyProfile() {
-  return request<{ profile: CloudProfile | null }>('/me/profile')
+  return requestJson<{ profile: CloudProfile | null }>('/me/profile')
 }
 
 export function putMyProfile(data: ProfilePayload, version: number) {
-  return request<{ profile: ProfileMeta | null }>('/me/profile', {
+  return requestJson<{ profile: ProfileMeta | null }>('/me/profile', {
     method: 'PUT',
     body: JSON.stringify({ data, version }),
   })
 }
 
 export function updateShare(input: { isPublic: boolean; slug: string }) {
-  return request<{ profile: ProfileMeta | null }>('/me/share', {
+  return requestJson<{ profile: ProfileMeta | null }>('/me/share', {
     method: 'PATCH',
     body: JSON.stringify(input),
   })
@@ -144,14 +144,14 @@ export function updateAccount(input: {
   currentPassword?: string
   newPassword?: string
 }) {
-  return request<{ user: CloudUser }>('/me/account', {
+  return requestJson<{ user: CloudUser }>('/me/account', {
     method: 'PATCH',
     body: JSON.stringify(input),
   })
 }
 
 export function getPublicProfile(slug: string) {
-  return request<PublicProfile>(`/public/${encodeURIComponent(slug)}`)
+  return requestJson<PublicProfile>(`/public/${encodeURIComponent(slug)}`)
 }
 
 export interface MediaQuota {
@@ -167,7 +167,7 @@ export interface MediaQuota {
 }
 
 export function getMediaQuota() {
-  return request<MediaQuota>('/me/media')
+  return requestJson<MediaQuota>('/me/media')
 }
 
 export function uploadMedia(id: string, file: File | Blob, name: string) {
@@ -185,14 +185,14 @@ export function uploadMedia(id: string, file: File | Blob, name: string) {
   const form = new FormData()
   form.set('id', id)
   form.set('file', file, name)
-  return request<{ media: { id: string; name: string; type: string; size: number } }>(
+  return requestJson<{ media: { id: string; name: string; type: string; size: number } }>(
     '/me/media',
     { method: 'POST', body: form },
   )
 }
 
 export function deleteMedia(id: string) {
-  return request<{ ok: boolean }>(`/me/media/${encodeURIComponent(id)}`, {
+  return requestJson<{ ok: boolean }>(`/me/media/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }

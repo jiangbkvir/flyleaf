@@ -1,3 +1,4 @@
+export type * from './admin-notes'
 export type * from './board'
 export type * from './bookmarks'
 export type * from './cloud'

@@ -28,6 +28,7 @@ export interface UserRow {
   display_name: string
   password_hash: string
   created_at: number
+  is_admin?: number
 }
 
 export interface SessionRow {
@@ -52,5 +53,21 @@ export interface MediaRow {
   type: string
   size: number
   r2_key: string
+  created_at: number
+}
+
+export interface AdminNoteRow {
+  id: string
+  author_user_id: string
+  title: string
+  body: string
+  version: number
+  created_at: number
+  updated_at: number
+  deleted_at: number | null
+}
+
+export interface AdminUserRow {
+  user_id: string
   created_at: number
 }
