@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
+export { SettingsActionRow, SettingsRow } from './SettingsRow'
+export { SettingsField } from './SettingsField'
+export { SettingsNotice } from './SettingsNotice'
+
 export function SettingsSection({
   title,
   description,
@@ -17,7 +21,7 @@ export function SettingsSection({
       <div>
         <h3 className="text-[13px] font-semibold tracking-wide text-fg">{title}</h3>
         {description ? (
-          <p className="mt-0.5 text-[11px] leading-relaxed text-fg-subtle">{description}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-fg-subtle">{description}</p>
         ) : null}
       </div>
       {children}
@@ -25,29 +29,34 @@ export function SettingsSection({
   )
 }
 
-export function SettingsRow({
-  label,
-  description,
+export function SettingsCard({
   children,
   className,
+  padded = false,
 }: {
-  label: string
-  description?: string
-  children?: ReactNode
+  children: ReactNode
   className?: string
+  padded?: boolean
 }) {
   return (
     <div
       className={cn(
-        'flex min-h-11 items-center justify-between gap-4 rounded-xl px-1 py-1.5',
+        'overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--panel)_58%,transparent)]',
+        padded && 'p-3.5',
         className,
       )}
     >
-      <div className="min-w-0">
-        <p className="text-[13px] font-medium text-fg">{label}</p>
-        {description ? <p className="text-[11px] text-fg-subtle">{description}</p> : null}
-      </div>
-      <div className="shrink-0">{children}</div>
+      {children}
     </div>
   )
+}
+
+export function SettingsRowList({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  return <div className={cn('divide-y divide-[var(--line)]', className)}>{children}</div>
 }

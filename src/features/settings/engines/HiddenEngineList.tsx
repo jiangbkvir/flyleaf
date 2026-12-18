@@ -1,5 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { EngineIcon } from '@/components/EngineIcon'
+import { SettingsRowList } from '@/components/settings/SettingsSection'
 import type { SearchEngine } from '@/types'
 
 export function HiddenEngineList({
@@ -10,11 +11,11 @@ export function HiddenEngineList({
   onRestore: (id: string) => void
 }) {
   return (
-    <div className="space-y-1">
+    <SettingsRowList>
       {engines.map((engine) => (
         <div
           key={engine.id}
-          className="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 hover:bg-tile"
+          className="flex min-h-11 items-center gap-2.5 px-3.5 transition-colors hover:bg-tile/50"
         >
           <EyeOff className="size-3.5 shrink-0 text-fg-subtle" />
           <EngineIcon
@@ -27,13 +28,13 @@ export function HiddenEngineList({
           <button
             type="button"
             onClick={() => onRestore(engine.id)}
-            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-fg-subtle transition hover:bg-tile hover:text-fg"
+            className="flex min-h-11 items-center gap-1 rounded-full px-2 text-[11px] text-fg-subtle transition hover:bg-tile hover:text-fg sm:min-h-8"
           >
             <Eye className="size-3.5" />
             恢复
           </button>
         </div>
       ))}
-    </div>
+    </SettingsRowList>
   )
 }

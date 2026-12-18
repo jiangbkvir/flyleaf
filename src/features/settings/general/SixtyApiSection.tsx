@@ -3,7 +3,13 @@ import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { SettingsRow, SettingsSection } from '@/components/settings/SettingsSection'
+import {
+  SettingsCard,
+  SettingsField,
+  SettingsNotice,
+  SettingsRow,
+  SettingsRowList,
+} from '@/components/settings/SettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { DEFAULT_QUOTE_API } from '@/lib/api/quote'
 import {
@@ -36,47 +42,54 @@ export function SixtyApiSection() {
   }
 
   return (
-    <SettingsSection title="60sAPI" description="60sAPI 接口相关配置">
-      <div className="rounded-xl border border-[var(--line)] px-3 py-3">
-        <p className="text-[13px] font-medium text-fg">60s API 地址</p>
-        <p className="text-[11px] text-fg-subtle">
-          默认为 api.diaomao.icu，可替换为自建 60s 实例地址。
-          <a
-            href="https://github.com/vikiboss/60s"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="ml-1 text-accent hover:underline"
-          >
-            开源项目地址
-          </a>
-        </p>
-        <Input
-          value={api}
-          onChange={(event) => setApi(event.target.value)}
-          placeholder={DEFAULT_QUOTE_API}
-          spellCheck={false}
-          className="mt-2"
-          onBlur={() => updateQuote({ api })}
-        />
-        {IS_EXTENSION_BUILD ? (
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[11px] leading-relaxed text-fg-subtle">
-              自定义域名仅在点击授权后访问。
-            </p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => void grantApiPermission()}
-              disabled={granting}
-            >
-              <ShieldCheck className="size-3.5" />
-              授权域名
-            </Button>
-          </div>
-        ) : null}
-      </div>
-      <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] px-3">
+    <SettingsCard>
+      <SettingsRowList>
+        <SettingsField
+          label="60s API 地址"
+          htmlFor="settings-sixty-api"
+          description={
+            <>
+              默认为 api.diaomao.icu，可替换为自建 60s 实例地址。
+              <a
+                href="https://github.com/vikiboss/60s"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="ml-1 text-accent hover:underline"
+              >
+                开源项目地址
+              </a>
+            </>
+          }
+        >
+          <Input
+            id="settings-sixty-api"
+            value={api}
+            onChange={(event) => setApi(event.target.value)}
+            placeholder={DEFAULT_QUOTE_API}
+            spellCheck={false}
+            className="h-11"
+            onBlur={() => updateQuote({ api })}
+          />
+          {IS_EXTENSION_BUILD ? (
+            <SettingsNotice>
+              <div className="flex items-center justify-between gap-3">
+                <span>自定义域名仅在点击授权后访问。</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-11 shrink-0 sm:h-8"
+                  onClick={() => void grantApiPermission()}
+                  disabled={granting}
+                >
+                  <ShieldCheck className="size-3.5" />
+                  授权域名
+                </Button>
+              </div>
+            </SettingsNotice>
+          ) : null}
+        </SettingsField>
+
         <SettingsRow
           label="搜索框显示每日一言"
           description="关闭后搜索框恢复显示默认提示语。"
@@ -86,7 +99,7 @@ export function SixtyApiSection() {
             onCheckedChange={(checked) => updateQuote({ showInSearch: checked })}
           />
         </SettingsRow>
-      </div>
-    </SettingsSection>
+      </SettingsRowList>
+    </SettingsCard>
   )
 }
