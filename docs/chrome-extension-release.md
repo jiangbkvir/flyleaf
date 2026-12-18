@@ -32,7 +32,7 @@
 ## 发布行为
 
 - 发布统一由 `dev → ./puss.command → main` 触发。版本检查 Job 使用 `scripts/release.mjs should-deploy` 比较 `package.json` 与推送前提交的版本；只有版本严格提升才继续打包和发布。维护者需确保新版本高于 Chrome Web Store 中已发布的版本。
-- `./puss.command` 会以 `--no-ff` 合并 `dev`，在 `dev` 创建 `chore(release): 发布 vX.Y.Z` 版本提交，再创建指向 `main` 合并提交的 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main` 与 Tag。纯文档选择 `skip` 时只推送 `main`，不创建 Tag。脚本不允许跳过可部署改动的版本升级，也不允许绕过 hooks。
+- `./puss.command` 会以 `--no-ff` 合并 `dev`，在 `dev` 创建 `chore(release): 发布 vX.Y.Z` 版本提交，先把本地 `dev` 指向 `main` 合并提交，再创建 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag。纯文档选择 `skip` 时原子推送 `main` 与 `dev`，不创建 Tag。脚本不允许跳过可部署改动的版本升级，也不允许绕过 hooks。
 - 版本检查通过后，统一 Release 先执行代码检查，再由“创建或校验 Tag”Job 确保 `vX.Y.Z` 指向当前 `main` 提交；该 Job 成功后才会开始任何打包和部署。Tag 已存在且指向同一提交时复用；指向其他提交时失败关闭，禁止覆盖。
 - 版本号使用 `package.json` 的固定值，不根据运行编号、日期或重试次数动态生成。扩展打包 Job 会校验 manifest 版本、排除动态壁纸视频，并生成 `flyleaf-extension-vX.Y.Z.zip`；GitHub Release Job 上传同一 ZIP，供 Chrome / Edge Chromium 手动加载验证。
 - 统一 Release 使用同一并发组串行执行，避免多个版本同时打包、部署或上传商店。Chrome Web Store 审核拒绝或 API/凭据错误会使“发布 Chrome 应用商店”Job 失败，但不会回滚同一 run 中已经完成的 Cloudflare、GitHub Pages 或 GitHub Release 发布。

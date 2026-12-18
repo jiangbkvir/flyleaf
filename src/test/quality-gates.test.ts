@@ -168,6 +168,7 @@ function createPrePushRepository(
     stdio: 'pipe',
   })
   const headOid = git(cwd, 'rev-parse', 'HEAD')
+  git(cwd, 'branch', 'dev', headOid)
 
   const hook = join(cwd, '.githooks', 'pre-push')
   execFileSync('mkdir', ['-p', join(cwd, '.githooks')], { stdio: 'pipe' })
@@ -259,12 +260,15 @@ describe('工程版本与测试命令契约', () => {
     expect(read('puss.command')).not.toMatch(/\$[A-Z_][A-Z0-9_]*[（），。：、]/u)
   })
 
-  it('发布脚本只在版本提升时创建 Tag，并原子推送 main 与 Tag', () => {
+  it('发布脚本只在版本提升时创建 Tag，并原子推送 main、dev 与 Tag', () => {
     const source = read('puss.command')
     expect(source).toContain('git tag -a "$RELEASE_TAG"')
+    expect(source).toContain('git branch -f "$DEV" HEAD')
+    expect(source).toContain('ORIGINAL_DEV="$(git rev-parse "$DEV")"')
     expect(source).toContain(
-      'git push --atomic "$REMOTE" "$MAIN" "refs/tags/$RELEASE_TAG"',
+      'git push --atomic "$REMOTE" "$MAIN" "$DEV" "refs/tags/$RELEASE_TAG"',
     )
+    expect(source).toContain('git push --atomic "$REMOTE" "$MAIN" "$DEV"')
   })
 
   it('Vitest 收集前端、Worker 与脚本测试', () => {
@@ -376,10 +380,11 @@ describe('Git 提交测试门禁', { timeout: gitIntegrationTimeout }, () => {
 })
 
 describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
-  it('版本未提升时允许只推送 main', () => {
+  it('版本未提升时允许原子推送 main 与 dev', () => {
     const repository = createPrePushRepository('3.0.0', '3.0.0')
     const result = runPrePush(repository, [
       pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
     ])
 
     expect(result.status, result.stderr).toBe(0)
@@ -389,10 +394,39 @@ describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
     const repository = createPrePushRepository()
     const result = runPrePush(repository, [
       pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
     ])
 
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain('Tag')
+  })
+
+  it('未同步远程 dev 时拒绝发布', () => {
+    const repository = createPrePushRepository()
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('dev')
+  })
+
+  it('拒绝 main 与 dev 版本不一致的发布', () => {
+    const repository = createPrePushRepository()
+    execFileSync('git', ['tag', '-a', 'v3.0.1', '-m', '发布 v3.0.1', repository.headOid], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.baseOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('不一致')
   })
 
   it('允许 main 与指向同一提交的注释 Tag 一起推送', () => {
@@ -405,10 +439,59 @@ describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
     const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
     const result = runPrePush(repository, [
       pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
       pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
     ])
 
     expect(result.status, result.stderr).toBe(0)
+  })
+
+  it('拒绝落后于 main 的 dev，即使两边版本一致', () => {
+    const repository = createPrePushRepository()
+    git(repository.cwd, 'switch', '-c', 'dev-behind', repository.baseOid)
+    writeFileSync(
+      join(repository.cwd, 'package.json'),
+      `${JSON.stringify({ name: 'fixture', private: true, version: '3.0.1' }, null, 2)}\n`,
+    )
+    execFileSync('git', ['add', 'package.json'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    execFileSync('git', ['commit', '-m', 'test: 构造落后 dev'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const behindOid = git(repository.cwd, 'rev-parse', 'HEAD')
+    git(repository.cwd, 'branch', '-f', 'dev', behindOid)
+    git(repository.cwd, 'switch', 'main')
+    git(repository.cwd, 'reset', '--hard', behindOid)
+    execFileSync('git', ['commit', '--allow-empty', '-m', 'test: main 前进一个提交'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const mainOid = git(repository.cwd, 'rev-parse', 'HEAD')
+
+    execFileSync(
+      'git',
+      ['tag', '-a', 'v3.0.1', '-m', '发布 v3.0.1', mainOid],
+      {
+        cwd: repository.cwd,
+        env: isolatedGitEnvironment(),
+        stdio: 'pipe',
+      },
+    )
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', mainOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', behindOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('同一个发布合并提交')
   })
 
   it('拒绝指向其他提交的发布 Tag', () => {
@@ -421,6 +504,7 @@ describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
     const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
     const result = runPrePush(repository, [
       pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
       pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
     ])
 
@@ -438,6 +522,7 @@ describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
     const tagOid = git(repository.cwd, 'rev-parse', 'v9.9.9')
     const result = runPrePush(repository, [
       pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
       pushLine('refs/tags/v9.9.9', tagOid, 'refs/tags/v9.9.9', zeroOid),
     ])
 

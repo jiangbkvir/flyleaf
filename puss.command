@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# 扉页手动发布入口：把已提交的 dev 分支合并到 main，并在版本提升时原子推送 Tag。
+# 扉页手动发布入口：把已提交的 dev 分支合并到 main，并原子推送 dev、main 与发布 Tag。
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,7 +17,9 @@ RELEASE_VERSION=""
 RELEASE_TAG=""
 DEPLOY_ON_MERGE=0
 ORIGINAL_MAIN=""
+ORIGINAL_DEV=""
 MAIN_TOUCHED=0
+DEV_MOVED=0
 PUBLISH_SUCCEEDED=0
 RESTORE_UNCOMMITTED_BUMP=0
 BUMP_COMMITTED=0
@@ -27,7 +29,6 @@ USER_CANCELLED=0
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
   C_RESET=$'\033[0m'
   C_BOLD=$'\033[1m'
-  C_DIM=$'\033[2m'
   C_RED=$'\033[31m'
   C_GREEN=$'\033[32m'
   C_YELLOW=$'\033[33m'
@@ -35,7 +36,6 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
 else
   C_RESET=""
   C_BOLD=""
-  C_DIM=""
   C_RED=""
   C_GREEN=""
   C_YELLOW=""
@@ -56,7 +56,7 @@ usage() {
   - 只有 package.json 的 version 严格提升才会触发 Pages、Cloudflare、GitHub Release
     与 Chrome 应用商店发布；纯文档改动可选择不升级版本。
   - 版本提升时会在 main 合并提交上创建 vX.Y.Z 注释 Tag，并用 --atomic 同时
-    推送 main 与 Tag；纯文档不升级版本时只推送 main。
+    推送 main、dev 与 Tag；纯文档不升级版本时原子推送 main 与 dev。
   - 所有 push 必须经过本脚本，Git hooks 会拒绝普通 git push。
 
 用法：
@@ -81,7 +81,8 @@ usage() {
 说明：
   - 升级版本时，脚本会同步修改 package.json 与 package-lock.json，并创建
     chore(release): 发布 vX.Y.Z 提交。
-  - 合并使用 --no-ff 保留 dev 提交历史；推送成功后 dev 会快进到新的 main。
+  - 合并使用 --no-ff 保留 dev 提交历史；推送前会把本地 dev 指向同一个发布合并
+    提交，确保远程 dev 与 main 始终保持一致。
   - 发布 Tag 推送失败时，脚本会清理本地新 Tag 并恢复本地 main。
 EOF
 }
@@ -143,6 +144,11 @@ cleanup() {
       [ "$(git rev-parse HEAD 2>/dev/null || true)" != "$ORIGINAL_MAIN" ]; then
       git reset --keep "$ORIGINAL_MAIN" >/dev/null 2>&1 || {
         printf '%s\n' "警告：未能恢复本地 main，请检查 git status。" >&2
+      }
+    fi
+    if [ "$DEV_MOVED" -eq 1 ]; then
+      git branch -f "$DEV" "$ORIGINAL_DEV" >/dev/null 2>&1 || {
+        printf '%s\n' "警告：未能恢复本地 dev，请检查 git status。" >&2
       }
     fi
     git switch "$DEV" >/dev/null 2>&1 || true
@@ -293,6 +299,14 @@ git fetch --prune "$REMOTE" "$MAIN"
 
 git rev-parse --verify "$REMOTE/$MAIN" >/dev/null 2>&1 ||
   die "找不到 ${REMOTE}/${MAIN}。"
+remote_dev_ref="$(git ls-remote --heads "$REMOTE" "refs/heads/$DEV" 2>/dev/null)" ||
+  die "无法检查远程 ${DEV} 分支，请确认网络和远程仓库可用后重试。"
+if [ -n "$remote_dev_ref" ]; then
+  log "同步 origin/dev..."
+  git fetch --prune "$REMOTE" "$DEV"
+  git merge-base --is-ancestor "$REMOTE/$DEV" "$DEV" ||
+    die "$REMOTE/$DEV 不是本地 $DEV 的祖先。请先合并远程 dev 后重试。"
+fi
 git merge-base --is-ancestor "$REMOTE/$MAIN" HEAD ||
   die "$REMOTE/$MAIN 尚未包含在 dev 中。请先把 dev rebase 到最新 $REMOTE/$MAIN 后再发布。"
 
@@ -351,8 +365,7 @@ else
     case "$VERSION_CHOICE" in
       patch|minor|major|skip) ;;
       *)
-        if ! printf '%s' "$VERSION_CHOICE" |
-          grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+        if ! [[ "$VERSION_CHOICE" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
           die "版本号必须为数字 X.Y.Z，例如 3.1.0。"
         fi
         ;;
@@ -460,6 +473,13 @@ if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 git merge --no-ff \
   die "合并 dev 到 main 失败，请解决可能的分支冲突。"
 fi
 
+ORIGINAL_DEV="$(git rev-parse "$DEV")"
+log "将本地 dev 指向发布合并提交，确保两个分支同步推送..."
+if ! git branch -f "$DEV" HEAD; then
+  die "无法把本地 dev 指向发布合并提交。"
+fi
+DEV_MOVED=1
+
 if [ "$DEPLOY_ON_MERGE" -eq 1 ]; then
   log "创建发布 Tag ${RELEASE_TAG}..."
   if ! git tag -a "$RELEASE_TAG" -m "扉页 Flyleaf ${RELEASE_TAG}" HEAD; then
@@ -467,14 +487,14 @@ if [ "$DEPLOY_ON_MERGE" -eq 1 ]; then
   fi
   TAG_CREATED=1
 
-  log "原子推送 main 与 Tag ${RELEASE_TAG}..."
-  if ! PUSS_COMMAND_ALLOW_PUSH=1 git push --atomic "$REMOTE" "$MAIN" "refs/tags/$RELEASE_TAG"; then
-    die "推送 main 与 Tag 失败，原子推送未完成，本地合并将恢复到发布前状态。"
+  log "原子推送 main、dev 与 Tag ${RELEASE_TAG}..."
+  if ! PUSS_COMMAND_ALLOW_PUSH=1 git push --atomic "$REMOTE" "$MAIN" "$DEV" "refs/tags/$RELEASE_TAG"; then
+    die "推送 main、dev 与 Tag 失败，原子推送未完成，本地合并将恢复到发布前状态。"
   fi
 else
-  log "推送 main（纯文档合并，不创建 Tag）..."
-  if ! PUSS_COMMAND_ALLOW_PUSH=1 git push "$REMOTE" "$MAIN"; then
-    die "推送 main 失败，本地合并将恢复到发布前状态。"
+  log "原子推送 main 与 dev（纯文档合并，不创建 Tag）..."
+  if ! PUSS_COMMAND_ALLOW_PUSH=1 git push --atomic "$REMOTE" "$MAIN" "$DEV"; then
+    die "推送 main 与 dev 失败，原子推送未完成，本地合并将恢复到发布前状态。"
   fi
 fi
 
@@ -487,7 +507,7 @@ git merge --ff-only "$MAIN"
 
 printf '\n%b发布完成：v%s%b\n' "$C_GREEN$C_BOLD" "$RELEASE_VERSION" "$C_RESET"
 if [ "$DEPLOY_ON_MERGE" -eq 1 ]; then
-  printf '已原子推送 main 与 %s；GitHub Actions 将执行版本门禁、创建或校验 Tag，并发布 Cloudflare、Pages 与应用商店。\n' "$RELEASE_TAG"
+  printf '已原子推送 main、dev 与 %s；GitHub Actions 将执行版本门禁、创建或校验 Tag，并发布 Cloudflare、Pages 与应用商店。\n' "$RELEASE_TAG"
 else
-  printf '本次未提升版本，不会触发部署 workflow。\n'
+  printf '本次未提升版本，已同步 main 与 dev，不会触发部署 workflow。\n'
 fi

@@ -126,12 +126,20 @@ describe('正式发布 Job 契约', () => {
     for (const [jobId, requiredNeeds] of [
       ['create_tag', ['code_check', 'preflight']],
       ['package_extension', ['create_tag', 'preflight']],
-      ['deploy_cloudflare', ['package_web', 'preflight']],
+      [
+        'deploy_gate',
+        ['preflight', 'package_web', 'package_pages', 'package_extension'],
+      ],
+      ['deploy_cloudflare', ['package_web', 'preflight', 'deploy_gate']],
+      ['deploy_pages', ['package_pages', 'deploy_gate']],
       [
         'publish_github_release',
-        ['package_extension', 'create_tag', 'preflight'],
+        ['package_extension', 'create_tag', 'preflight', 'deploy_gate'],
       ],
-      ['publish_chrome_store', ['package_extension', 'preflight']],
+      [
+        'publish_chrome_store',
+        ['package_extension', 'preflight', 'deploy_gate'],
+      ],
     ] as const) {
       const block = jobBlock(workflow, jobId)
       for (const dependency of requiredNeeds) {
@@ -159,14 +167,40 @@ describe('正式发布 Job 契约', () => {
     const publishStore = jobBlock(workflow, 'publish_chrome_store')
 
     expect(deployCloudflare).toContain('name: 发布 Cloudflare')
-    expect(deployCloudflare).toMatch(/needs:\n\s+- package_web\n\s+- preflight/)
+    expect(deployCloudflare).toMatch(
+      /needs:\n\s+- package_web\n\s+- preflight\n\s+- deploy_gate/,
+    )
     expect(deployPages).toContain('name: 发布 GitHub Pages')
-    expect(deployPages).toContain('needs: package_pages')
+    expect(deployPages).toMatch(/needs:\n\s+- package_pages\n\s+- deploy_gate/)
     expect(publishRelease).toContain('name: 发布 GitHub Release')
     expect(publishRelease).toContain('- package_extension')
     expect(publishRelease).toContain('- preflight')
     expect(publishStore).toContain('name: 发布 Chrome 应用商店')
-    expect(publishStore).toMatch(/needs:\n\s+- package_extension\n\s+- preflight/)
+    expect(publishStore).toMatch(
+      /needs:\n\s+- package_extension\n\s+- preflight\n\s+- deploy_gate/,
+    )
+  })
+
+  it('全部打包成功且 main 版本未前进后才允许部署', () => {
+    const gate = jobBlock(workflow, 'deploy_gate')
+    expect(gate).toContain('name: 发布门禁')
+    expect(gate).toContain('git fetch --no-tags origin main')
+    expect(gate).toContain('git merge-base --is-ancestor')
+    expect(gate).toContain('git show FETCH_HEAD:package.json')
+    expect(gate).toContain('ready=true')
+    expect(gate).toContain('ready=false')
+    expect(gate).toContain('main 已前进到版本')
+
+    for (const jobId of [
+      'deploy_cloudflare',
+      'deploy_pages',
+      'publish_github_release',
+      'publish_chrome_store',
+    ]) {
+      expect(jobBlock(workflow, jobId), jobId).toContain(
+        "if: needs.deploy_gate.outputs.ready == 'true'",
+      )
+    }
   })
 
   it('商店凭据缺失时只跳过商店步骤，不影响其他发布', () => {

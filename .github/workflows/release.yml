@@ -346,11 +346,72 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  deploy_gate:
+    name: 发布门禁
+    needs:
+      - preflight
+      - package_web
+      - package_pages
+      - package_extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.verify.outputs.ready }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Verify main still uses this release version
+        id: verify
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          current_sha="$(git rev-parse FETCH_HEAD)"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "$current_sha"; then
+            echo "::warning::main 已改写，当前发布提交不在 main 历史中，跳过部署。"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          current_version="$(git show FETCH_HEAD:package.json | node -e '
+            let input = ""
+            process.stdin.setEncoding("utf8")
+            process.stdin.on("data", (chunk) => { input += chunk })
+            process.stdin.on("end", () => {
+              const value = JSON.parse(input).version
+              if (typeof value !== "string" || value.length === 0) process.exit(1)
+              process.stdout.write(value)
+            })
+          ')"
+          if [[ "$current_version" != "$VERSION" ]]; then
+            echo "::notice::main 已前进到版本 ${current_version}，本次 ${VERSION} 不再部署。"
+            {
+              echo '### 已跳过过期发布'
+              echo ''
+              echo "- 本次版本：\`${VERSION}\`"
+              echo "- main 当前版本：\`${current_version}\`"
+              echo '- 所有打包均已完成，但 main 已出现更高版本，因此未覆盖新版本部署。'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "全部打包完成，main 仍使用版本 ${VERSION}，允许发布。"
+
   deploy_cloudflare:
     name: 发布 Cloudflare
     needs:
       - package_web
       - preflight
+      - deploy_gate
+    if: needs.deploy_gate.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -428,7 +489,10 @@ jobs:
 
   deploy_pages:
     name: 发布 GitHub Pages
-    needs: package_pages
+    needs:
+      - package_pages
+      - deploy_gate
+    if: needs.deploy_gate.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -449,6 +513,8 @@ jobs:
       - package_extension
       - create_tag
       - preflight
+      - deploy_gate
+    if: needs.deploy_gate.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -537,6 +603,8 @@ jobs:
     needs:
       - package_extension
       - preflight
+      - deploy_gate
+    if: needs.deploy_gate.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

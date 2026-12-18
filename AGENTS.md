@@ -25,7 +25,7 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 - AI 不得运行 `./puss.command`；发布只能由仓库所有者检查 `dev` 改动后手动执行。
 - `package.json` 的 `version` 是唯一版本源。版本升级由 `puss.command` 调用版本脚本同步到 `package.json` 与 `package-lock.json`，不得夹带在业务提交中或手工降低。
 - 不得使用 `--no-verify`、删除 hooks、篡改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量绕过门禁。
-- 版本提升时，`puss.command` 会为本次 `main` 合并提交创建 `vX.Y.Z` 注释 Tag，并以原子推送同时更新 `main` 与 Tag；纯文档跳过版本时不创建 Tag。
+- 版本提升时，`puss.command` 会先把本地 `dev` 指向本次 `main` 合并提交，再为该提交创建 `vX.Y.Z` 注释 Tag，并以原子推送同时更新 `main`、`dev` 与 Tag；纯文档跳过版本时不创建 Tag，但仍同步 `main` 与 `dev`。
 - 只有 `main` 上的 `package.json` 版本严格提升才会触发统一 Release：版本检查、代码检查、创建或校验 Tag、分别打包，再发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店。
 - Release 的任何打包和部署都必须在 Tag 创建或校验成功后执行；同名 Tag 指向其他提交时必须失败，不得覆盖。
 

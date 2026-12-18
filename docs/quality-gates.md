@@ -1,6 +1,6 @@
 # 开发质量门禁与发布
 
-开发检查与正式发布使用两条独立流程。日常代码在 `dev` 上开发；`Frontend CI` 只检查和构建，不写入 Cloudflare、GitHub Pages、GitHub Release 或 Chrome 商店。仓库所有者检查 `dev` 后手动执行 `./puss.command`，由脚本统一升级版本、合并、创建发布 Tag 并原子推送。
+开发检查与正式发布使用两条独立流程。日常代码在 `dev` 上开发；`Frontend CI` 只检查和构建，不写入 Cloudflare、GitHub Pages、GitHub Release 或 Chrome 商店。仓库所有者检查 `dev` 后手动执行 `./puss.command`，由脚本统一升级版本、合并、创建发布 Tag，并原子推送 `main`、`dev` 与 Tag。
 
 ## 触发规则
 
@@ -8,10 +8,12 @@
 | --- | --- | --- |
 | 本地 `pre-commit` | `dev` 的每次提交，以及发布脚本允许的 `main` 合并 | 全量 `npm test`，失败即拒绝提交 |
 | `Frontend CI` | 推送 `dev`、面向 `main` 的 PR，或手动触发 | 分别执行“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”；不部署 |
-| 统一 Release | `main` 的 `package.json` 发生变化，且版本严格高于推送前版本 | 代码检查 → 创建或校验 `vX.Y.Z` Tag → 分别打包 → 发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店 |
-| 纯文档合并 | `puss.command` 选择不升级版本 | 只合并到 `main`，不创建 Tag，不部署 |
+| 统一 Release | `main` 的 `package.json` 发生变化，且版本严格高于推送前版本 | 代码检查 → 创建或校验 `vX.Y.Z` Tag → 分别打包 → 全部打包成功且 main 版本未前进 → 发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店 |
+| 纯文档合并 | `puss.command` 选择不升级版本 | 合并到 `main` 并同步 `dev`，不创建 Tag，不部署 |
 
-`package.json` 的 `version` 是唯一版本源，当前固定版本同时用于网站、扩展 manifest、Tag、Release 和安装包名称。不要通过 Actions 运行编号或时间临时生成版本。`package-lock.json` 根版本由版本脚本同步，AI 不手工修改版本号。版本提升时，`puss.command` 创建指向 `main` 合并提交的注释 Tag，并用 `git push --atomic` 同时推送分支与 Tag；同名 Tag 指向其他提交时发布流程失败，禁止覆盖。
+`package.json` 的 `version` 是唯一版本源，当前固定版本同时用于网站、扩展 manifest、Tag、Release 和安装包名称。不要通过 Actions 运行编号或时间临时生成版本。`package-lock.json` 根版本由版本脚本同步，AI 不手工修改版本号。版本提升时，`puss.command` 先把本地 `dev` 指向 `main` 合并提交，再创建指向该提交的注释 Tag，并用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；`pre-push` 会要求 `dev` 与 `main` 指向同一个提交，并校验远程快进关系。同名 Tag 指向其他提交时发布流程失败，禁止覆盖。
+
+三个平台的打包 Job 全部成功后，统一“发布门禁”会重新读取 `origin/main`：只有当前发布提交仍在 `main` 历史中、且 `main` 的 `package.json` 版本仍等于本次发布版本时，才会启动任何平台部署。任一打包失败都会阻止所有部署；旧运行重跑时若 `main` 已升级到更高版本，也只保留打包产物并跳过部署，避免旧版本覆盖新版本。
 
 ## 测试分层
 
