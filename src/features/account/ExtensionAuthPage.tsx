@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
-import { AccountDialog } from './AccountDialog'
-import { PendingDialog } from './PendingDialog'
+import { AccountDialogs } from './AccountDialogs'
 import { Button } from '@/components/ui/button'
 import { createExtensionAuthorization } from '@/lib/api/cloud'
 import { useAccount } from '@/store/account-store'
@@ -74,8 +73,7 @@ export function ExtensionAuthPage() {
           </Button>
         )}
       </section>
-      <AccountDialog />
-      <PendingDialog />
+      <AccountDialogs />
     </main>
   )
 }

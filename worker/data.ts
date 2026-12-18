@@ -39,9 +39,27 @@ export function isProfilePayload(value: unknown): value is ProfilePayload {
     Boolean(data.sites) &&
     data.sites?.schemaVersion === 1 &&
     Array.isArray(data.sites?.categories) &&
+    data.sites.categories.every(isSafeCategory) &&
     Array.isArray(data.engines) &&
+    data.engines.every((engine) => isRecord(engine) && isHttpUrl(engine.urlTemplate)) &&
     isBoardData(data.board) &&
     isToolsData(data.tools)
+  )
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isSafeCategory(value: unknown) {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.groups) &&
+    value.groups.every((group) => (
+      isRecord(group) &&
+      Array.isArray(group.links) &&
+      group.links.every((link) => isRecord(link) && isHttpUrl(link.url))
+    ))
   )
 }
 

@@ -29,7 +29,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     void clearLegacyCloudMediaCache()
   }, [])
 
-  const { performSync, applyRemote } = useAccountSync({
+  const { performSync, applyRemote, applySnapshot } = useAccountSync({
     staticMode: STATIC_MODE,
     stateRef,
     userRef: session.userRef,
@@ -54,7 +54,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const actions = useAccountActions({
     pending,
     userRef: session.userRef,
-    applyingRef: session.applyingRef,
     lastSyncedSignatureRef: session.lastSyncedSignatureRef,
     setUser: session.setUser,
     setStatus: session.setStatus,
@@ -62,7 +61,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setPending,
     updateMeta: session.updateMeta,
     updateReady: session.updateReady,
-    replaceAllData,
+    applySnapshot,
     applyRemote,
     performSync,
     setSyncState,

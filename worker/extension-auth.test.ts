@@ -23,10 +23,16 @@ interface StoredCode {
   expires_at: number
 }
 
+interface StoredRateLimit {
+  attempt_count: number
+  reset_at: number
+}
+
 class MemoryD1 {
   users = new Map<string, Record<string, unknown>>()
   sessions = new Map<string, StoredSession>()
   codes = new Map<string, StoredCode>()
+  rateLimits = new Map<string, StoredRateLimit>()
 
   prepare(query: string) {
     return new MemoryStatement(this, query)
@@ -76,6 +82,11 @@ class MemoryStatement {
         state: String(this.values[4]),
         expires_at: Number(this.values[6]),
       })
+    } else if (query.startsWith('DELETE FROM rate_limits WHERE reset_at <=')) {
+      const now = Number(this.values[0])
+      for (const [keyHash, record] of this.database.rateLimits) {
+        if (record.reset_at <= now) this.database.rateLimits.delete(keyHash)
+      }
     }
     return { success: true, meta: { changes: 1 }, results: [] }
   }
@@ -96,6 +107,19 @@ class MemoryStatement {
     }
     if (query.startsWith('SELECT * FROM users WHERE id =')) {
       return (this.database.users.get(String(this.values[0])) ?? null) as T | null
+    }
+    if (query.startsWith('INSERT INTO rate_limits')) {
+      const keyHash = String(this.values[0])
+      const resetAt = Number(this.values[1])
+      const now = Number(this.values[2])
+      const existing = this.database.rateLimits.get(keyHash)
+      const expired = !existing || existing.reset_at <= now
+      const attemptCount = expired ? 1 : existing.attempt_count + 1
+      this.database.rateLimits.set(keyHash, {
+        attempt_count: attemptCount,
+        reset_at: expired ? resetAt : existing.reset_at,
+      })
+      return { attempt_count: attemptCount } as T
     }
     return null
   }

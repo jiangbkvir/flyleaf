@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterPublicData } from './data'
+import { filterPublicData, isProfilePayload } from './data'
 import type { ProfilePayload, Settings, SiteData } from '../src/types'
 
 function makePayload(): ProfilePayload {
@@ -86,5 +86,23 @@ describe('公开主页数据过滤', () => {
     expect('visits' in link).toBe(false)
     expect('lastVisitedAt' in link).toBe(false)
     expect(result.settings.layout.showFrequent).toBe(false)
+  })
+
+  it('拒绝私有主页中的不安全书签和搜索模板 URL', () => {
+    const invalidSite = makePayload()
+    invalidSite.sites.categories[0].groups[0].links[0].url = 'javascript:alert(1)'
+    expect(isProfilePayload(invalidSite)).toBe(false)
+
+    const invalidEngine = makePayload()
+    invalidEngine.engines = [{
+      id: 'unsafe',
+      name: 'Unsafe',
+      category: '工具',
+      urlTemplate: 'data:text/html,{q}',
+      builtin: false,
+      enabled: true,
+      order: 0,
+    }]
+    expect(isProfilePayload(invalidEngine)).toBe(false)
   })
 })
