@@ -48,7 +48,7 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 - **壁纸库**：官方自制壁纸、必应每日壁纸、31 段动态壁纸、纯色壁纸、本机图片/视频、收藏与参数微调。
 - **主题系统**：主题色是系统强调色；纯色壁纸可叠加柔光、极光、暮光、弥散、素纸等模糊光晕，也可调整遮罩、模糊与填充方式。
 - **设置抽屉**：桌面端右侧抽屉、移动端底部面板；外观、搜索、网址、通用四个分页。
-- **小组件仪表盘**：`/tools` 内置 27 个小组件，按资讯、效率、生活、工具分组添加；组件定义自动注册，支持数据版本迁移、共享请求缓存与错误隔离。
+- **小组件仪表盘**：`/tools` 内置 28 个小组件，按资讯、效率、生活、工具分组添加；每个组件拥有独立配置目录并由框架自动扫描，支持数据版本迁移、共享请求缓存与错误隔离。
 - **账户与云端**：可选注册登录。本机继续优先读写，登录后自动同步；版本冲突时可选择保留本机或云端。
 - **公开主页**：访问 `/u/<slug>` 即可查看分享者的实时主页；隐藏的网址、分组、分类、收藏夹与邮箱不会公开。
 
@@ -65,7 +65,7 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 
 ## 扩展小组件
 
-工具页的小组件按规范放在 `src/widgets/defs/`，构建时自动注册。字段说明、数据迁移、网络缓存与测试要求见 [小组件规范](docs/widget-spec.md)。
+工具页的小组件按规范放在 `src/widgets/components/<id>/`，构建时自动扫描 `widget.config.ts` 注册。字段说明、数据迁移、网络缓存与测试要求见 [小组件规范](docs/widget-spec.md)。
 
 目录职责、依赖方向、状态归属与文件拆分规范见 [前端架构](docs/architecture.md)。
 
@@ -79,6 +79,8 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 - `package.json` 的 `version` 是唯一版本源。GitHub Actions 只会在 `main` 上的版本严格高于推送前版本时部署 Pages、Cloudflare、GitHub Release 与 Chrome 扩展；纯文档合并可不升版本，此时不会触发部署。
 - 首次克隆可执行 `npm run hooks:install`（直接运行 `./puss.command` 也会自动安装）。hooks 会阻止向 `main` 日常提交以及绕过发布脚本的 `git push`。
 - 发布成功后，GitHub Release 的 `flyleaf-extension-v<版本>.zip` 可用于手动加载；Chrome 应用商店上架仍取决于 Google 审核。
+
+`Frontend CI` 在 `dev` 推送和面向 `main` 的 PR 中执行验证、扩展构建、入口体积预算、Chromium 交互测试与本地冒烟；它不访问生产、不部署。预算阈值、安全响应头的平台限制和本地复现命令见[开发质量门禁](docs/quality-gates.md)。
 
 ## 本地运行
 
@@ -246,7 +248,11 @@ npm run version:check    # 校验 package.json 与 package-lock.json 版本一�
 npm run build            # 类型检查并构建生产包
 npm run build:extension  # 构建独立 MV3 扩展到 dist-extension/
 npm run preview          # 预览生产构建
+npm run preview:headers  # 本地预览并应用 dist/_headers
 npm test                 # 运行 Vitest
+npm run test:e2e         # Chromium 首页与设置交互检查
+npm run budget:check     # 检查入口 JS/CSS 压缩体积预算
+npm run smoke            # 启动本地预览并检查资源及安全响应头
 npm run lint             # ESLint
 npm run verify           # 校验版本并运行测试、构建、ESLint 与 Worker 类型检查
 npm run wallpapers       # 重新生成官方 SVG 壁纸
@@ -277,7 +283,7 @@ src/
     account/         账户会话、同步、冲突与 marker
   styles/            tokens、基础样式、表面、动效与 Markdown
   widgets/
-    defs/            内置小组件定义
+    components/      每个小组件一个固定目录（配置、正文、可选设置）
     frame/           仪表盘卡片外壳
     kit/             小组件共享 hook 与状态组件
   types/             TypeScript 类型
@@ -300,6 +306,7 @@ scripts/
 puss.command         手动发布入口（dev → main）
 AI_CODING.md         AI 编码、验证与发布规范
 .github/workflows/
+  ci.yml             dev 与 PR 的质量检查，不部署
   deploy.yml         Cloudflare 自动部署
   pages.yml          GitHub Pages 静态版部署
   chrome-extension-release.yml  GitHub Release 与 Chrome 商店发布

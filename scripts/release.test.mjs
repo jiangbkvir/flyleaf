@@ -18,6 +18,23 @@ import {
 } from './release.mjs'
 
 const temporaryDirectories = []
+const gitLocationVariables = [
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR',
+  'GIT_DIR',
+  'GIT_INDEX_FILE',
+  'GIT_NAMESPACE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_PREFIX',
+  'GIT_QUARANTINE_PATH',
+  'GIT_WORK_TREE',
+]
+
+function isolatedGitEnvironment() {
+  const env = { ...process.env }
+  for (const key of gitLocationVariables) delete env[key]
+  return env
+}
 
 function createProject(version = '3.0.0') {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'flyleaf-release-'))
@@ -44,7 +61,11 @@ function createProject(version = '3.0.0') {
 }
 
 function git(directory, ...args) {
-  return execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim()
+  return execFileSync('git', args, {
+    cwd: directory,
+    env: isolatedGitEnvironment(),
+    encoding: 'utf8',
+  }).trim()
 }
 
 function initializeRepository(directory) {

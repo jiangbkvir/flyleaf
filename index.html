@@ -10,10 +10,301 @@
       content="扉页 Flyleaf —— 你的个人导航首页，一个搜索、书签、壁纸与每日信息起点。"
     />
     <title>扉页 Flyleaf · 你的一天，从这里翻开</title>
+    <style>
+      :root {
+        color-scheme: light;
+        background: #e9e5dc;
+      }
+
+      html[data-scheme="dark"] {
+        color-scheme: dark;
+        background: #0b0d10;
+      }
+
+      body {
+        margin: 0;
+      }
+
+      #root {
+        min-height: 100svh;
+      }
+
+      .boot-shell {
+        --boot-fg: #1b1f24;
+        --boot-line: rgba(24, 30, 36, 0.09);
+        --boot-panel: rgba(255, 255, 255, 0.62);
+        --boot-tile: rgba(255, 255, 255, 0.7);
+        --boot-shimmer: rgba(255, 255, 255, 0.42);
+        position: relative;
+        display: flex;
+        min-height: 100svh;
+        flex-direction: column;
+        overflow: hidden;
+        color: var(--boot-fg);
+        background:
+          radial-gradient(circle at 50% 18%, rgba(93, 179, 31, 0.16), transparent 34%),
+          linear-gradient(145deg, #eeeae2 0%, #e5e9e2 48%, #dfe8d9 100%);
+      }
+
+      html[data-scheme="dark"] .boot-shell {
+        --boot-fg: #f7f9fb;
+        --boot-line: rgba(255, 255, 255, 0.12);
+        --boot-panel: rgba(15, 18, 23, 0.62);
+        --boot-tile: rgba(255, 255, 255, 0.1);
+        --boot-shimmer: rgba(255, 255, 255, 0.12);
+        background:
+          radial-gradient(circle at 50% 18%, rgba(93, 179, 31, 0.18), transparent 34%),
+          linear-gradient(145deg, #0c1110 0%, #0b0d10 52%, #10150e 100%);
+      }
+
+      .boot-shell::before {
+        position: absolute;
+        top: -24svh;
+        left: 50%;
+        width: min(84vw, 900px);
+        aspect-ratio: 1;
+        content: "";
+        border-radius: 50%;
+        background: rgba(93, 179, 31, 0.08);
+        filter: blur(80px);
+        transform: translateX(-50%);
+      }
+
+      .boot-header {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+      }
+
+      .boot-brand,
+      .boot-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .boot-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #76c93a, #4b9418);
+        box-shadow: 0 10px 30px -12px rgba(74, 148, 24, 0.7);
+      }
+
+      .boot-wordmark {
+        width: 86px;
+        height: 12px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.72;
+      }
+
+      .boot-action {
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--boot-line);
+        border-radius: 999px;
+        background: var(--boot-tile);
+      }
+
+      .boot-main {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        width: min(100% - 32px, 1120px);
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        margin: 0 auto;
+        padding: clamp(56px, 10svh, 120px) 0 40px;
+      }
+
+      .boot-clock {
+        display: flex;
+        width: min(224px, 60vw);
+        height: 88px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border: 1px solid var(--boot-line);
+        border-radius: 28px;
+        background: var(--boot-panel);
+        box-shadow: 0 22px 55px -30px rgba(12, 18, 24, 0.45);
+        backdrop-filter: blur(24px);
+      }
+
+      .boot-clock-line {
+        width: 38px;
+        height: 9px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.35;
+      }
+
+      .boot-clock-time {
+        width: 126px;
+        height: 28px;
+        border-radius: 9px;
+        background: currentColor;
+        opacity: 0.84;
+      }
+
+      .boot-search {
+        display: flex;
+        width: min(720px, 100%);
+        height: 68px;
+        align-items: center;
+        gap: 14px;
+        margin-top: 26px;
+        padding: 0 22px;
+        border: 1px solid var(--boot-line);
+        border-radius: 22px;
+        background: var(--boot-panel);
+        box-shadow: 0 22px 55px -30px rgba(12, 18, 24, 0.45);
+        backdrop-filter: blur(24px);
+      }
+
+      .boot-search-icon {
+        width: 22px;
+        height: 22px;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+        opacity: 0.34;
+      }
+
+      .boot-search-line {
+        width: min(260px, 48%);
+        height: 11px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.22;
+      }
+
+      .boot-grid {
+        display: grid;
+        width: min(920px, 100%);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: clamp(34px, 7svh, 62px);
+      }
+
+      .boot-card {
+        height: 58px;
+        border: 1px solid var(--boot-line);
+        border-radius: 15px;
+        background:
+          linear-gradient(100deg, transparent 20%, var(--boot-shimmer) 46%, transparent 72%),
+          var(--boot-tile);
+        background-size: 240% 100%, auto;
+        animation: boot-shimmer 1.8s ease-in-out infinite;
+      }
+
+      .boot-card:nth-child(2n) {
+        animation-delay: 120ms;
+      }
+
+      .boot-card:nth-child(3n) {
+        animation-delay: 240ms;
+      }
+
+      .boot-status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @keyframes boot-shimmer {
+        0%,
+        100% {
+          background-position: 0% 0, 0 0;
+          opacity: 0.7;
+        }
+        50% {
+          background-position: 100% 0, 0 0;
+          opacity: 1;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .boot-header {
+          padding: 14px 16px;
+        }
+
+        .boot-action:nth-child(2) {
+          display: none;
+        }
+
+        .boot-main {
+          width: min(100% - 24px, 1120px);
+          padding-top: clamp(44px, 9svh, 84px);
+        }
+
+        .boot-search {
+          height: 60px;
+          border-radius: 19px;
+        }
+
+        .boot-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .boot-card {
+          animation: none;
+        }
+      }
+    </style>
     <script src="%BASE_URL%theme-init.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-shell" aria-hidden="true">
+        <div class="boot-header">
+          <div class="boot-brand">
+            <span class="boot-mark"></span>
+            <span class="boot-wordmark"></span>
+          </div>
+          <div class="boot-actions">
+            <span class="boot-action"></span>
+            <span class="boot-action"></span>
+            <span class="boot-action"></span>
+          </div>
+        </div>
+        <main class="boot-main">
+          <div class="boot-clock">
+            <span class="boot-clock-line"></span>
+            <span class="boot-clock-time"></span>
+            <span class="boot-clock-line"></span>
+          </div>
+          <div class="boot-search">
+            <span class="boot-search-icon"></span>
+            <span class="boot-search-line"></span>
+          </div>
+          <div class="boot-grid">
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+            <span class="boot-card"></span>
+          </div>
+        </main>
+      </div>
+      <p class="boot-status" role="status">正在载入扉页…</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

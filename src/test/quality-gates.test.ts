@@ -1,0 +1,272 @@
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, join, relative } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { afterEach, describe, expect, it } from 'vitest'
+import { SITE } from '@/config/site'
+
+const root = process.cwd()
+const packageJson = JSON.parse(
+  readFileSync(join(root, 'package.json'), 'utf8'),
+) as {
+  version: string
+  scripts: Record<string, string>
+}
+
+const temporaryDirectories: string[] = []
+
+function isolatedGitEnvironment(): NodeJS.ProcessEnv {
+  const env = { ...process.env }
+  for (const key of [
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    'GIT_COMMON_DIR',
+    'GIT_DIR',
+    'GIT_INDEX_FILE',
+    'GIT_NAMESPACE',
+    'GIT_OBJECT_DIRECTORY',
+    'GIT_PREFIX',
+    'GIT_QUARANTINE_PATH',
+    'GIT_WORK_TREE',
+  ]) {
+    delete env[key]
+  }
+  return env
+}
+
+function read(relativePath: string): string {
+  return readFileSync(join(root, relativePath), 'utf8')
+}
+
+function walk(directory: string): string[] {
+  if (!existsSync(directory)) return []
+  return readdirSync(directory).flatMap((name) => {
+    const path = join(directory, name)
+    return statSync(path).isDirectory() ? walk(path) : [path]
+  })
+}
+
+function filesMatching(directory: string, pattern: RegExp): string[] {
+  return walk(directory)
+    .filter((path) => pattern.test(path))
+    .sort()
+}
+
+function createHookRepository(): {
+  cwd: string
+  hook: string
+  log: string
+} {
+  const cwd = mkdtempSync(join(tmpdir(), 'flyleaf-pre-commit-'))
+  temporaryDirectories.push(cwd)
+  const env = isolatedGitEnvironment()
+  execFileSync('git', ['init', '-b', 'dev'], { cwd, env, stdio: 'pipe' })
+  execFileSync('git', ['config', 'user.name', 'Flyleaf Test'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+  execFileSync('git', ['config', 'user.email', 'test@flyleaf.local'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+  writeFileSync(join(cwd, 'README.md'), '# test\n')
+  execFileSync('git', ['add', 'README.md'], { cwd, env, stdio: 'pipe' })
+  execFileSync('git', ['commit', '-m', 'test: 初始化测试仓库'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+
+  const hook = join(cwd, '.githooks', 'pre-commit')
+  execFileSync('mkdir', ['-p', join(cwd, '.githooks')], { stdio: 'pipe' })
+  copyFileSync(join(root, '.githooks', 'pre-commit'), hook)
+  chmodSync(hook, 0o755)
+
+  const bin = join(cwd, 'bin')
+  execFileSync('mkdir', ['-p', bin], { stdio: 'pipe' })
+  const npm = join(bin, 'npm')
+  const log = join(cwd, 'npm-calls.log')
+  writeFileSync(
+    npm,
+    [
+      '#!/usr/bin/env bash',
+      'set -Eeuo pipefail',
+      'printf "%s\\n" "$*" >> "${FLYLEAF_TEST_NPM_LOG}"',
+      'exit "${FLYLEAF_TEST_NPM_EXIT:-0}"',
+      '',
+    ].join('\n'),
+  )
+  chmodSync(npm, 0o755)
+
+  return { cwd, hook, log }
+}
+
+function runHook(
+  repository: ReturnType<typeof createHookRepository>,
+  options: {
+    npmExit?: number
+    allowMainCommit?: boolean
+  } = {},
+) {
+  const env = {
+    ...isolatedGitEnvironment(),
+    PATH: `${join(repository.cwd, 'bin')}:${process.env.PATH ?? ''}`,
+    FLYLEAF_TEST_NPM_LOG: repository.log,
+    FLYLEAF_TEST_NPM_EXIT: String(options.npmExit ?? 0),
+    PUSS_COMMAND_ALLOW_MAIN_COMMIT: options.allowMainCommit ? '1' : '0',
+  }
+  return spawnSync('bash', [repository.hook], {
+    cwd: repository.cwd,
+    env,
+    encoding: 'utf8',
+  })
+}
+
+function npmCalls(repository: ReturnType<typeof createHookRepository>): string[] {
+  if (!existsSync(repository.log)) return []
+  return readFileSync(repository.log, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+afterEach(() => {
+  while (temporaryDirectories.length > 0) {
+    rmSync(temporaryDirectories.pop()!, { recursive: true, force: true })
+  }
+})
+
+describe('工程版本与测试命令契约', () => {
+  it('package.json 是唯一版本源，SITE 不维护独立版本', () => {
+    expect(packageJson.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
+    expect(SITE.version).toBe(packageJson.version)
+    expect(read('src/config/site.ts')).toContain(
+      "import { version } from '../../package.json'",
+    )
+  })
+
+  it('提交测试与完整验证命令始终保持串联', () => {
+    expect(packageJson.scripts.test).toBe('vitest run')
+    expect(packageJson.scripts.verify.split('&&').map((part) => part.trim())).toContain(
+      'npm test',
+    )
+  })
+
+  it('Vitest 收集前端、Worker 与脚本测试', () => {
+    const config = read('vitest.config.ts')
+    expect(config).toContain("'src/**/*.test.{ts,tsx}'")
+    expect(config).toContain("'worker/**/*.test.ts'")
+    expect(config).toContain("'scripts/**/*.test.mjs'")
+    expect(config).toContain("setupFiles: './src/test/setup.ts'")
+  })
+
+  it('单元测试不包含 only 或 skip 标记', () => {
+    const files = [
+      ...filesMatching(join(root, 'src'), /\.test\.(?:ts|tsx)$/),
+      ...filesMatching(join(root, 'worker'), /\.test\.ts$/),
+      ...filesMatching(join(root, 'scripts'), /\.test\.mjs$/),
+    ]
+    const forbidden = /(?:describe|it|test)\s*\.\s*(?:only|skip)\s*\(/
+    const offenders = files.filter((path) => forbidden.test(readFileSync(path, 'utf8')))
+
+    expect(offenders.map((path) => relative(root, path))).toEqual([])
+  })
+
+  it('测试文件基名唯一，避免报告与筛选歧义', () => {
+    const files = [
+      ...filesMatching(join(root, 'src'), /\.(?:test|spec)\.(?:ts|tsx)$/),
+      ...filesMatching(join(root, 'worker'), /\.test\.ts$/),
+      ...filesMatching(join(root, 'scripts'), /\.test\.mjs$/),
+      ...filesMatching(join(root, 'e2e'), /\.spec\.ts$/),
+    ]
+    const byBasename = new Map<string, string[]>()
+    for (const file of files) {
+      const name = basename(file)
+      byBasename.set(name, [...(byBasename.get(name) ?? []), relative(root, file)])
+    }
+    const duplicates = [...byBasename.entries()].filter(([, paths]) => paths.length > 1)
+
+    expect(duplicates).toEqual([])
+  })
+})
+
+describe('小组件目录与自动注册契约', () => {
+  it('每个组件目录都包含固定入口，注册表只扫描配置目录', () => {
+    const componentsRoot = join(root, 'src/widgets/components')
+    const folders = readdirSync(componentsRoot).filter((name) =>
+      statSync(join(componentsRoot, name)).isDirectory(),
+    )
+    expect(folders.length).toBeGreaterThan(0)
+
+    for (const folder of folders) {
+      expect(existsSync(join(componentsRoot, folder, 'widget.config.ts')), folder).toBe(
+        true,
+      )
+      expect(existsSync(join(componentsRoot, folder, 'body.tsx')), folder).toBe(true)
+    }
+
+    const registry = read('src/widgets/registry.ts')
+    expect(registry).toContain("'./components/*/widget.config.ts'")
+    expect(registry).not.toMatch(/import\s+[^;]+\s+from\s+['"]\.\/components\//)
+  })
+})
+
+describe('Git 提交测试门禁', () => {
+  it('dev 分支执行 npm test 后才允许提交', () => {
+    const repository = createHookRepository()
+    const result = runHook(repository)
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(npmCalls(repository)).toEqual(['test'])
+  })
+
+  it('npm test 失败时拒绝 dev 提交', () => {
+    const repository = createHookRepository()
+    const result = runHook(repository, { npmExit: 1 })
+
+    expect(result.status).not.toBe(0)
+    expect(npmCalls(repository)).toEqual(['test'])
+    expect(result.stderr).toContain('测试')
+  })
+
+  it('发布脚本授权的 main 合并同样执行 npm test', () => {
+    const repository = createHookRepository()
+    execFileSync('git', ['switch', '-c', 'main'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim()
+    writeFileSync(join(repository.cwd, '.git', 'MERGE_HEAD'), `${head}\n`)
+
+    const result = runHook(repository, { allowMainCommit: true })
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(npmCalls(repository)).toEqual(['test'])
+  })
+
+  it('提交、信息与推送 hooks 均已安装且具备执行权限', () => {
+    for (const hook of ['pre-commit', 'commit-msg', 'pre-push']) {
+      const path = join(root, '.githooks', hook)
+      expect(existsSync(path), hook).toBe(true)
+      expect(statSync(path).mode & 0o111, hook).not.toBe(0)
+    }
+    expect(read('.githooks/commit-msg')).toContain('scripts/commit-message.mjs')
+  })
+})

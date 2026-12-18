@@ -11,6 +11,7 @@
 5. AI 不得直接修改 `main`，不得执行 `git push`、`git merge main`、创建 Release/Tag、提交 Chrome 应用商店，或运行 `./puss.command`。
 6. 发布只能由仓库所有者检查改动后手动运行 `./puss.command`。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
 7. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。
+8. `pre-commit` 会在每次提交前执行全量 `npm test`。任何失败都必须修复根因；不得提交 `.only`、无条件 `.skip`、空断言或删除失败测试。
 
 ## 开发前检查
 
@@ -24,6 +25,8 @@
 
 - 保持 `app → features → widgets → components → lib → types` 的依赖方向；跨 feature 只通过 `@/features/<name>` 公共入口引用。
 - 纯逻辑下沉到领域模块并补单测；修复缺陷时优先补可复现的回归测试。
+- 每个功能至少从三层验证：业务规则覆盖正常、边界和失败路径；产品交互覆盖用户可见流程；工程契约覆盖版本、目录、注册表和提交门禁。
+- 涉及 Store、账户同步、备份、公开主页或安全边界时，同时覆盖状态转换与数据隔离，不能只验证组件渲染。
 - 不新增运行时依赖，除非需求明确要求并说明理由；新增开发依赖也需说明用途。
 - 不修改路由、localStorage key、备份格式、`schemaVersion: 1` 或公开主页协议，除非任务明确要求并同步迁移、schema、备份与安全测试。
 - 外部接口组件必须使用 `WidgetRefreshButton`；刷新时保留已有内容，只显示旋转状态。
@@ -35,11 +38,14 @@
 提交前至少执行与改动相关的测试，并完成以下完整门禁：
 
 ```bash
+npm test
 npm run verify
 npm run build:extension
 ```
 
-涉及数据格式时同时检查 schema、迁移、备份合并与公开主页过滤测试。文档改动至少运行 `git diff --check`，并确认新增命令、路径和链接真实存在。无法执行的验证必须在结果中明确说明原因，不能声称已通过。
+`npm test` 必须全量通过且不能依赖 `.only` 缩小范围。`verify` 会再次运行单测、构建、Lint 与 Worker 类型检查。涉及数据格式时同时检查 schema、迁移、备份合并与公开主页过滤测试；涉及可见交互时运行 `npm run test:e2e`。文档改动至少运行 `git diff --check`，并确认新增命令、路径和链接真实存在。无法执行的验证必须在结果中明确说明原因，不能声称已通过。
+
+`Frontend CI` 在 `dev` 推送与面向 `main` 的 PR 上执行独立质量门禁：`verify`、扩展构建、入口资源预算、Playwright 和本地冒烟检查。浏览器交互、静态资源或响应头改动还应执行 `npm run test:e2e` 与 `npm run smoke`；预算和命令说明见[质量门禁](docs/quality-gates.md)。CI 不读取发布凭据，也不触发正式部署。
 
 ## 发布规则
 

@@ -1,22 +1,36 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
 branch="$(git branch --show-current 2>/dev/null || true)"
+allowed=0
 
 if [ "$branch" = "dev" ]; then
-  exit 0
-fi
-
-if [ "$branch" = "main" ] &&
+  allowed=1
+elif [ "$branch" = "main" ] &&
   [ "${PUSS_COMMAND_ALLOW_MAIN_COMMIT:-0}" = "1" ] &&
   git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
-  exit 0
+  allowed=1
 fi
 
-cat >&2 <<'EOF'
+if [ "$allowed" -ne 1 ]; then
+  cat >&2 <<'EOF'
 提交被拒绝：日常开发只能在 dev 分支提交。
 main 只允许通过仓库根目录的发布脚本合并：
   ./puss.command
 不要使用 --no-verify 或手工绕过发布门禁。
 EOF
-exit 1
+  exit 1
+fi
+
+printf '提交前质量门禁：运行全量单元测试...\n'
+if ! npm test; then
+  cat >&2 <<'EOF'
+
+提交被拒绝：单元测试未通过。
+请修复失败用例后重新提交；不要使用 --no-verify 绕过门禁。
+EOF
+  exit 1
+fi
