@@ -63,6 +63,12 @@ describe('开发 CI Job 契约', () => {
     expect(workflow).not.toContain('CLOUDFLARE_API_TOKEN')
     expect(workflow).not.toContain('CHROME_WEB_STORE_')
   })
+
+  it('CI 浏览器回归使用单 worker，避免时钟交互争用导致误报', () => {
+    expect(read('playwright.config.ts')).toContain(
+      'workers: process.env.CI ? 1 : undefined',
+    )
+  })
 })
 
 describe('正式发布 Job 契约', () => {
