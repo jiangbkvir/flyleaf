@@ -2,10 +2,37 @@
 
 一个以个人为中心的信息枢纽：大搜索框、每日时间与农历、常用网址、壁纸与主题设置，组成每天打开浏览器的第一页。
 
-## 在线地址
+## 使用方式
+
+### 在线页面
 
 - **GitHub Pages（纯静态、无需登录）**：https://jiangbkvir.github.io/flyleaf/
-- **Cloudflare（含同步与公开主页）**：https://flyleaf.jiangbkvir.workers.dev/
+- **Cloudflare 自定义域名（含同步与公开主页）**：https://nav.diaomao.icu/
+- **Cloudflare Workers 默认域名**：https://flyleaf.jiangbkvir.workers.dev/
+
+GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同步和公开主页；Cloudflare 版支持登录同步、公开主页和云端媒体。
+
+### 浏览器扩展（Chrome / Edge Chromium）
+
+扩展会把扉页设为浏览器的新标签页，本地配置与网页版浏览器存储相互独立，登录后仍可通过账户同步。
+
+#### 从 Chrome 应用商店安装
+
+1. 打开 [扉页 Flyleaf Chrome 应用商店页面](https://chromewebstore.google.com/detail/kogojngabjhbfjiabciocdlbgimplaab)。
+2. 点击「添加至 Chrome」，确认权限后新开一个标签页即可进入扉页。
+3. 商店安装版会由浏览器自动更新；Edge Chromium 可从 Chrome 应用商店安装兼容扩展。
+
+#### 手动加载打包的扩展
+
+适合安装包测试、商店暂不可用或需要离线验证时使用：
+
+1. 从 [Publish Chrome extension](https://github.com/jiangbkvir/flyleaf/actions/workflows/chrome-extension-release.yml) 最新成功的运行中下载 `flyleaf-chrome-extension-<版本>` artifact，解压后得到 `dist-extension.zip`；也可以在本地执行 `npm ci && npm run build:extension`，直接使用生成的 `dist-extension/` 目录。
+2. 如果下载的是 ZIP，请继续解压 `dist-extension.zip`，得到包含 `manifest.json` 的目录，并把目录放到固定位置，安装后不要删除或移动。
+3. Chrome 打开 `chrome://extensions/`，Edge Chromium 打开 `edge://extensions/`。
+4. 开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
+5. 新开一个标签页确认扉页已接管新标签页。
+
+手动加载版不会自动更新；下载新构建后请在扩展管理页点击「重新加载」。不要同时启用商店版和手动加载版，以免两个扩展争用新标签页。
 
 扉页默认是**纯本地模式**。不注册、不登录也能完整使用搜索、书签、壁纸、主题、导入导出等全部本机功能。登录仅用于两件事：
 
@@ -112,7 +139,7 @@ npm run deploy
 1. 安装依赖并校验 Cloudflare 凭据。
 2. 构建前端并运行测试。
 3. 执行远端 D1 迁移。
-4. 同步可选的 Turnstile Secret。
+4. 同步可选的 Chrome 扩展 ID 与 Turnstile Secret。
 5. 发布 Worker。
 
 在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中配置：
@@ -121,6 +148,7 @@ npm run deploy
 | --- | --- | --- |
 | `CLOUDFLARE_API_TOKEN` | 是 | 需要 Workers Scripts、D1 与 R2 编辑权限；使用自定义域时再加 Workers Routes |
 | `CLOUDFLARE_ACCOUNT_ID` | 是 | Cloudflare Account ID |
+| `CHROME_WEB_STORE_EXTENSION_ID` | 否 | 商店扩展 ID；配置后 Worker 会允许该扩展完成登录授权 |
 | `VITE_TURNSTILE_SITE_KEY` | 否 | Turnstile 前端 Site Key，构建时写入 |
 | `TURNSTILE_SECRET` | 否 | Turnstile 服务端 Secret |
 
@@ -129,6 +157,8 @@ API Token 可在 Cloudflare Dashboard 的 `My Profile → API Tokens → Create 
 首次部署前仍需手动创建 D1 与 R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
 
 配置完成后，每次推送到 `main` 都会自动部署；也可以在 GitHub 的 `Actions → Deploy to Cloudflare → Run workflow` 手动触发。
+
+Chrome 应用商店的自动构建、上传与提审由独立的 `Publish Chrome extension` workflow 处理。完整配置见 [Chrome 扩展自动发布](docs/chrome-extension-release.md)。
 
 ## GitHub Pages 静态版
 
@@ -203,6 +233,7 @@ https://jiangbkvir.github.io/flyleaf/
 npm run dev              # 前端开发服务器
 npm run dev:worker       # Cloudflare Worker 本地开发
 npm run build            # 类型检查并构建生产包
+npm run build:extension  # 构建独立 MV3 扩展到 dist-extension/
 npm run preview          # 预览生产构建
 npm test                 # 运行 Vitest
 npm run lint             # ESLint
