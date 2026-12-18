@@ -18,6 +18,10 @@
   -webkit-user-select: text;
 }
 
+.dashboard-card-body[data-inline-settings-open="true"] {
+  flex: 0 0 clamp(10rem, 55%, 21rem);
+}
+
 .search-suggestion-panel {
   background: var(--panel-strong);
   box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
@@ -45,7 +49,6 @@
 .search-shell {
   border: 0;
   padding: 20px;
-  animation: search-in 720ms var(--ease-out-soft) both;
   transition: none;
 }
 
@@ -118,7 +121,6 @@
   );
   border-color: color-mix(in srgb, var(--fg) 16%, transparent);
   transform: translateY(-3px) scale(1.006);
-  box-shadow: 0 18px 38px -22px rgba(0, 0, 0, 0.5);
 }
 
 .glass-tile-interactive:active {
@@ -164,24 +166,8 @@
 }
 
 .search-submit {
-  transition:
-    transform 260ms var(--ease-spring),
-    filter 220ms ease,
-    box-shadow 260ms var(--ease-out-soft);
-}
-
-.search-submit:hover {
-  filter: brightness(1.06);
-  transform: scale(1.045);
-}
-
-.search-submit:active {
-  transform: scale(0.94);
-  transition-duration: 100ms;
-}
-
-.search-submit svg {
-  transition: transform 320ms var(--ease-spring);
+  filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--accent) 24%, transparent));
+  transition: filter 220ms ease;
 }
 
 .quote-text {
@@ -189,23 +175,9 @@
   will-change: transform;
 }
 
-.search-submit:hover svg {
-  transform: rotate(-7deg) scale(1.08);
-}
-
-.settings-trigger {
-  transition:
-    color 220ms ease,
-    transform 300ms var(--ease-spring),
-    background-color 220ms ease;
-}
-
-.settings-trigger:hover {
-  transform: rotate(10deg) scale(1.06);
-}
-
-.settings-trigger:active {
-  transform: rotate(2deg) scale(0.94);
+.search-submit:hover {
+  filter: brightness(1.07)
+    drop-shadow(0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent));
 }
 
 .wallpaper-media {
@@ -214,10 +186,6 @@
 
 .color-wallpaper-effect {
   animation: color-effect-in 900ms var(--ease-out-soft) both;
-}
-
-.animate-wallpaper-in {
-  animation: wallpaper-in 900ms var(--ease-out-soft) both;
 }
 
 .grain-drift {
@@ -278,13 +246,15 @@
   border-radius: 20px;
 }
 
-.react-grid-item > .react-resizable-handle {
-  width: 22px;
-  height: 22px;
+.react-grid-item > .react-resizable-handle,
+.react-grid-item:hover > .react-resizable-handle {
+  opacity: 0 !important;
+  background: none !important;
+  background-image: none !important;
 }
 
 .react-grid-item > .react-resizable-handle::after {
-  border-color: color-mix(in srgb, var(--fg) 55%, transparent);
+  display: none;
 }
 
 .react-grid-item.react-draggable-dragging {

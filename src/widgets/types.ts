@@ -1,9 +1,11 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, LazyExoticComponent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { ZodType } from 'zod'
 import type { ToolSize } from '@/lib/model/tools/layout'
 
 export type WidgetCategory = '资讯' | '效率' | '生活' | '工具' | '其他'
+
+export type WidgetFullscreenPresentation = 'card' | 'immersive'
 
 export const WIDGET_CATEGORY_ORDER: WidgetCategory[] = [
   '资讯',
@@ -26,11 +28,13 @@ export interface WidgetDefinition {
   size: ToolSize
   maxRows: number
   fillHeight?: boolean
+  /** 全屏展示方式；默认沿用带标题栏的卡片全屏。 */
+  fullscreenPresentation?: WidgetFullscreenPresentation
   /** 组件数据版本，配合 migrate 使用，默认 1。 */
   version?: number
   createData?: () => Record<string, unknown>
   dataSchema?: ZodType
   migrate?: (data: Record<string, unknown>, fromVersion: number) => Record<string, unknown>
-  Body: ComponentType
+  Body: ComponentType | LazyExoticComponent<ComponentType>
   Settings?: ComponentType
 }

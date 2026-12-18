@@ -21,6 +21,7 @@ const EXPECTED_IDS = [
   'health',
   'cron',
   'world-clock',
+  'clock-display',
   'qr-generator',
   'qr-decoder',
   'qq-avatar',
@@ -29,7 +30,7 @@ const EXPECTED_IDS = [
 ]
 
 describe('小组件注册表', () => {
-  it('保留原有 27 个组件及顺序', () => {
+  it('保留全部组件及顺序', () => {
     expect(WIDGETS.map((definition) => definition.id)).toEqual(EXPECTED_IDS)
   })
 
@@ -50,16 +51,19 @@ describe('小组件注册表', () => {
     }
   })
 
-  it('只有热榜类组件不自动添加', () => {
+  it('只有热榜与时间展示组件不自动添加', () => {
     const hotIds = SIXTY_FEEDS.filter((feed) => feed.kind === 'hot').map(
       (feed) => feed.id,
     )
     expect(AUTO_ADD_WIDGET_IDS).toEqual(
-      EXPECTED_IDS.filter((id) => !hotIds.includes(id)),
+      EXPECTED_IDS.filter(
+        (id) => !hotIds.includes(id) && id !== 'clock-display',
+      ),
     )
     for (const hotId of hotIds) {
       expect(getWidget(hotId)?.autoAdd).toBe(false)
     }
+    expect(getWidget('clock-display')?.autoAdd).toBe(false)
   })
 
   it('组件分类菜单覆盖全部组件且不重复', () => {

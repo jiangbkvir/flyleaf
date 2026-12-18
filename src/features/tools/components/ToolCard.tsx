@@ -1,8 +1,10 @@
+import { Suspense } from 'react'
 import { Pencil } from 'lucide-react'
 import { useApp } from '@/store/app-store'
 import type { ToolLayoutItem } from '@/types'
 import { DashboardCard } from '@/widgets/frame/DashboardCard'
 import { WidgetCardProvider } from '@/widgets/kit/card-context'
+import { WidgetBodyFallback } from '@/widgets/kit/body-fallback'
 import { getWidget } from '@/widgets/registry'
 import { CardTabs } from '@/components/CardTabs'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -39,14 +41,18 @@ function SingleToolCard({
         icon={<Icon className="size-4" strokeWidth={1.9} />}
         maxRows={def.maxRows}
         fillHeight={def.fillHeight ?? false}
+        fullscreenPresentation={def.fullscreenPresentation}
         onDelete={onDelete}
         onDuplicate={onDuplicate}
         onRename={onRename}
         onSettings={def.Settings ? () => onOpenSettings(instanceId) : undefined}
+        inlineSettings={def.Settings ? <def.Settings /> : undefined}
         onUngroup={onUngroup}
         resetKey={instanceId}
       >
-        <def.Body />
+        <Suspense fallback={<WidgetBodyFallback />}>
+          <def.Body />
+        </Suspense>
       </DashboardCard>
     </WidgetCardProvider>
   )
@@ -103,12 +109,14 @@ export function ToolLayoutCard({
         icon={<ActiveIcon className="size-4" strokeWidth={1.9} />}
         maxRows={activeDef.maxRows}
         fillHeight={activeDef.fillHeight ?? false}
+        fullscreenPresentation={activeDef.fullscreenPresentation}
         onDelete={onDelete}
         onDuplicate={onDuplicate}
         onRename={() => onRenameCard(activeId)}
         onSettings={
           activeDef.Settings ? () => onOpenSettings(activeId) : undefined
         }
+        inlineSettings={activeDef.Settings ? <activeDef.Settings /> : undefined}
         onUngroup={() => onUngroup(item.i, activeId)}
         resetKey={activeId}
         menuExtra={
@@ -132,7 +140,9 @@ export function ToolLayoutCard({
           />
         </div>
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5">
-          <ActiveBody />
+          <Suspense fallback={<WidgetBodyFallback />}>
+            <ActiveBody />
+          </Suspense>
         </div>
       </DashboardCard>
     </WidgetCardProvider>

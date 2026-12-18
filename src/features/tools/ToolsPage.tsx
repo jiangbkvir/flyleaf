@@ -5,10 +5,19 @@ import { useContainerWidth } from 'react-grid-layout'
 import { Toaster } from 'sonner'
 import { SITE } from '@/config/site'
 import { STATIC_MODE } from '@/lib/platform/runtime'
-import { Header } from '@/app/shell/Header'
-import { SettingsSheet, type SettingsTab } from '@/features/settings'
-import { WallpaperDialog } from '@/features/wallpaper'
-import { AccountDialog, PendingDialog } from '@/features/account'
+import { Header } from '@/features/header'
+import {
+  SettingsSheet,
+  preloadSettingsSheet,
+  type SettingsTab,
+} from '@/features/settings'
+import {
+  WallpaperDialog,
+  preloadWallpaperDialog,
+} from '@/features/wallpaper'
+import { AccountDialogs, preloadAccountDialog } from '@/features/account'
+import { LazyBoundary } from '@/components/async/LazyBoundary'
+import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { AddCardButton } from './components/AddWidgetMenu'
 import { CardDialogs } from './components/CardDialogs'
 import { MergePreview } from './components/MergePreview'
@@ -24,6 +33,8 @@ function ToolsPage() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
   const [wallpaperOpen, setWallpaperOpen] = useState(false)
+  const [settingsMounted, setSettingsMounted] = useState(false)
+  const [wallpaperMounted, setWallpaperMounted] = useState(false)
 
   const {
     store,
@@ -44,8 +55,14 @@ function ToolsPage() {
   const drag = useToolDragMerge({ activePage, commitStore })
 
   function openSettings(tab: SettingsTab) {
+    setSettingsMounted(true)
     setSettingsTab(tab)
     setSettingsOpen(true)
+  }
+
+  function openWallpaper() {
+    setWallpaperMounted(true)
+    setWallpaperOpen(true)
   }
 
   return (
@@ -54,28 +71,32 @@ function ToolsPage() {
         homeIcon
         extraAction={<AddCardButton onAdd={cards.handleAdd} />}
         onOpenSettings={() => openSettings('appearance')}
+        onPrefetchAccount={preloadAccountDialog}
+        onPrefetchSettings={preloadSettingsSheet}
       />
 
       {store.pages.length > 1 ? (
         <nav aria-label="工具页切换">
-          <button
-            type="button"
-            aria-label="上一页"
-            title="上一页（←）"
-            onClick={() => stepPage(-1)}
-            className="fixed left-1 top-1/2 z-40 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition hover:text-fg sm:left-4 sm:size-10"
-          >
-            <ChevronLeft className="size-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="下一页"
-            title="下一页（→）"
-            onClick={() => stepPage(1)}
-            className="fixed right-1 top-1/2 z-40 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition hover:text-fg sm:right-4 sm:size-10"
-          >
-            <ChevronRight className="size-5" />
-          </button>
+          <div className="fixed left-1 top-1/2 z-40 -translate-y-1/2 sm:left-4">
+            <MotionIconButton
+              aria-label="上一页"
+              title="上一页（←）"
+              onClick={() => stepPage(-1)}
+              effect="tilt"
+              className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition-colors hover:text-fg sm:size-10"
+              icon={<ChevronLeft className="size-5" />}
+            />
+          </div>
+          <div className="fixed right-1 top-1/2 z-40 -translate-y-1/2 sm:right-4">
+            <MotionIconButton
+              aria-label="下一页"
+              title="下一页（→）"
+              onClick={() => stepPage(1)}
+              effect="tilt"
+              className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition-colors hover:text-fg sm:size-10"
+              icon={<ChevronRight className="size-5" />}
+            />
+          </div>
         </nav>
       ) : null}
 
@@ -144,20 +165,40 @@ function ToolsPage() {
         onRenameCard={cards.renameCard}
       />
 
-      <SettingsSheet
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        tab={settingsTab}
-        onTabChange={setSettingsTab}
-        onOpenWallpaper={() => setWallpaperOpen(true)}
-      />
-      <WallpaperDialog open={wallpaperOpen} onOpenChange={setWallpaperOpen} />
-      {STATIC_MODE ? null : (
-        <>
-          <AccountDialog />
-          <PendingDialog />
-        </>
-      )}
+      {settingsMounted || settingsOpen ? (
+        <LazyBoundary
+          label="设置"
+          variant="dialog"
+          resetKey={settingsOpen}
+          onClose={() => {
+            setSettingsOpen(false)
+            setSettingsMounted(false)
+          }}
+        >
+          <SettingsSheet
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            tab={settingsTab}
+            onTabChange={setSettingsTab}
+            onOpenWallpaper={openWallpaper}
+            onPrefetchWallpaper={preloadWallpaperDialog}
+          />
+        </LazyBoundary>
+      ) : null}
+      {wallpaperMounted || wallpaperOpen ? (
+        <LazyBoundary
+          label="壁纸库"
+          variant="dialog"
+          resetKey={wallpaperOpen}
+          onClose={() => {
+            setWallpaperOpen(false)
+            setWallpaperMounted(false)
+          }}
+        >
+          <WallpaperDialog open={wallpaperOpen} onOpenChange={setWallpaperOpen} />
+        </LazyBoundary>
+      ) : null}
+      {STATIC_MODE ? null : <AccountDialogs />}
 
       {createPortal(
         <Toaster

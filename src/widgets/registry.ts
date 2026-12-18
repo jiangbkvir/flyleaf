@@ -1,36 +1,56 @@
 import type { ToolCardConfig } from '@/types'
 import type { ToolSize } from '@/lib/model/tools/layout'
 import { WIDGET_CATEGORY_ORDER, type WidgetCategory, type WidgetDefinition } from './types'
+import { validateWidgetDefinition } from './validate-widget'
 
-type WidgetModule = {
-  default?: WidgetDefinition
-  widgets?: WidgetDefinition[]
+export type WidgetConfigModule = {
+  default?: unknown
+  widgets?: unknown
 }
 
-const modules = import.meta.glob<WidgetModule>('./defs/*.tsx', { eager: true })
+const modules = import.meta.glob<WidgetConfigModule>(
+  './components/*/widget.config.ts',
+  { eager: true },
+)
 
-function collectWidgets(): WidgetDefinition[] {
+export function widgetFolderFromConfigPath(path: string): string {
+  const match = /^\.\/components\/([^/]+)\/widget\.config\.ts$/.exec(path)
+  if (!match) {
+    throw new Error(`[widget] 配置文件必须位于 components/<id>/widget.config.ts: ${path}`)
+  }
+  return match[1]
+}
+
+export function collectWidgetDefinitions(
+  modules: Record<string, WidgetConfigModule>,
+): WidgetDefinition[] {
   const definitions: WidgetDefinition[] = []
   Object.entries(modules).forEach(([path, module]) => {
-    if (module.default) definitions.push(module.default)
-    if (Array.isArray(module.widgets)) definitions.push(...module.widgets)
-    if (!module.default && !Array.isArray(module.widgets)) {
-      throw new Error(`[widget] ${path} 没有导出 default 或 widgets`)
+    const folder = widgetFolderFromConfigPath(path)
+    if (module.widgets !== undefined) {
+      throw new Error(
+        `[widget] ${path} 不允许导出 widgets 数组，请拆成 components/<id>/widget.config.ts`,
+      )
     }
+    if (!module.default) {
+      throw new Error(`[widget] ${path} 必须默认导出 defineWidget(...)`)
+    }
+    const definition = module.default
+    validateWidgetDefinition(definition, path)
+    if (definition.id !== folder) {
+      throw new Error(
+        `[widget] ${path} 的 id "${definition.id}" 必须与文件夹名 "${folder}" 一致`,
+      )
+    }
+    definitions.push(definition)
   })
 
   const seen = new Set<string>()
   definitions.forEach((definition) => {
-    if (!definition.id || !definition.title) {
-      throw new Error(`[widget] 组件缺少 id 或 title: ${definition.id || '(unknown)'}`)
-    }
     if (seen.has(definition.id)) {
       throw new Error(`[widget] 组件 id 重复: ${definition.id}`)
     }
     seen.add(definition.id)
-    if (definition.maxRows < definition.size.h) {
-      throw new Error(`[widget] ${definition.id} 的 maxRows 小于默认高度`)
-    }
   })
 
   return definitions.sort((a, b) => {
@@ -40,7 +60,7 @@ function collectWidgets(): WidgetDefinition[] {
   })
 }
 
-export const WIDGETS = collectWidgets()
+export const WIDGETS = collectWidgetDefinitions(modules)
 
 export const WIDGET_BY_ID = new Map(WIDGETS.map((definition) => [definition.id, definition]))
 

@@ -17,6 +17,7 @@ describe('工具卡片最大行高', () => {
     expect(maxRowsById.get('qq-avatar')).toBe(4)
     expect(maxRowsById.get('kfc')).toBe(6)
     expect(maxRowsById.get('world-clock')).toBe(10)
+    expect(maxRowsById.get('clock-display')).toBe(10)
     expect(maxRowsById.get('douban')).toBe(10)
   })
 
@@ -30,6 +31,7 @@ describe('工具卡片最大行高', () => {
       'epic-games',
       'countdown',
       'world-clock',
+      'clock-display',
       'memos',
       'todos',
     ]) {

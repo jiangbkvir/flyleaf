@@ -10,7 +10,8 @@ import {
   TOOLS_ROW_GAP,
   TOOLS_ROW_HEIGHT,
 } from '@/lib/model/tools/layout'
-import { ToolLayoutCard } from './ToolCard'
+import { DeferredToolCard } from './DeferredToolCard'
+import { RESIZE_HANDLES, renderResizeHandle } from './resize-handles'
 
 interface ToolGridProps {
   width: number
@@ -75,7 +76,10 @@ export function ToolGrid({
         maxRows: Infinity,
       }}
       dragConfig={{ handle: '.drag-handle', cancel: 'button, a', threshold: 3 }}
-      resizeConfig={{ handles: ['se'] }}
+      resizeConfig={{
+        handles: RESIZE_HANDLES,
+        handleComponent: renderResizeHandle,
+      }}
       constraints={[gridBounds, minSize(TOOLS_MIN_W, TOOLS_MIN_H)]}
     >
       {activePage.layout.map((item) => (
@@ -87,7 +91,7 @@ export function ToolGrid({
             draggingId === item.i && 'pointer-events-none z-20 opacity-95',
           )}
         >
-          <ToolLayoutCard
+          <DeferredToolCard
             item={item}
             onDelete={() => onDelete(item)}
             onDuplicate={() => onDuplicate(item)}
