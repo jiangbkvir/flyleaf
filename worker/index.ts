@@ -2,9 +2,9 @@ import { Hono } from 'hono'
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import {
-  checkRateLimit,
   clientIp,
   bearerToken,
+  changePassword,
   createBearerSession,
   createSession,
   currentUser,
@@ -18,6 +18,8 @@ import {
   verifyPassword,
   verifyTurnstile,
 } from './auth'
+import { checkRateLimit } from './rate-limit'
+import wallpapers from './wallpapers'
 import {
   filterPublicData,
   isProfilePayload,
@@ -28,6 +30,8 @@ import {
 import type { Env, MediaRow, ProfilePayload, ProfileRow, UserRow } from './types'
 import {
   MAX_ACCOUNT_BYTES,
+  matchesMediaSignature,
+  mediaExtensionForType,
   mediaLimitForType,
   mediaLimitLabel,
 } from '../shared/media'
@@ -93,6 +97,16 @@ async function getProfile(userId: string, db: D1Database) {
     .first<ProfileRow>()
 }
 
+async function profileConflict(c: AppContext, userId: string) {
+  const profile = await getProfile(userId, c.env.DB)
+  if (!profile) return fail(c, 409, 'profile_missing', '云端主页不存在，请刷新后重试')
+  return c.json({
+    error: '云端数据已在其他设备更新',
+    code: 'version_conflict',
+    profile: { meta: profileMeta(profile), data: JSON.parse(profile.data) },
+  }, 409)
+}
+
 async function slugAvailable(db: D1Database, slug: string, userId: string) {
   const row = await db
     .prepare('SELECT user_id FROM profiles WHERE slug = ?')
@@ -101,25 +115,15 @@ async function slugAvailable(db: D1Database, slug: string, userId: string) {
   return !row || row.user_id === userId
 }
 
-function extensionFor(type: string) {
-  switch (type) {
-    case 'image/png':
-      return '.png'
-    case 'image/webp':
-      return '.webp'
-    case 'image/gif':
-      return '.gif'
-    case 'image/avif':
-      return '.avif'
-    case 'video/webm':
-      return '.webm'
-    default:
-      return '.jpg'
-  }
-}
-
 app.use('/api/*', async (c, next) => {
   c.header('cache-control', 'no-store')
+  c.header('x-content-type-options', 'nosniff')
+  c.header(
+    'content-security-policy',
+    "sandbox; default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  )
+  c.header('permissions-policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()')
+  c.header('referrer-policy', 'no-referrer')
   const origin = c.req.header('origin')
   const extensionOrigin = isAllowedExtensionOrigin(origin, c.env.CHROME_EXTENSION_ID)
   if (extensionOrigin && origin) {
@@ -157,7 +161,7 @@ app.use('/api/*', async (c, next) => {
 
 app.post('/api/auth/register', async (c) => {
   const ip = clientIp(c)
-  if (!checkRateLimit(`register:${ip}`, 5, 10 * 60_000)) {
+  if (!(await checkRateLimit(c.env.DB, `register:${ip}`, 5, 10 * 60_000))) {
     return fail(c, 429, 'rate_limited', '尝试过于频繁，请稍后再试')
   }
   const body = await readJson<{
@@ -206,7 +210,7 @@ app.post('/api/auth/register', async (c) => {
 
 app.post('/api/auth/login', async (c) => {
   const ip = clientIp(c)
-  if (!checkRateLimit(`login:${ip}`, 10, 10 * 60_000)) {
+  if (!(await checkRateLimit(c.env.DB, `login:${ip}`, 10, 10 * 60_000))) {
     return fail(c, 429, 'rate_limited', '尝试过于频繁，请稍后再试')
   }
   const body = await readJson<{
@@ -244,7 +248,14 @@ app.post('/api/auth/extension/authorize', async (c) => {
   }
   const auth = await requireUser(c)
   if (!auth.user) return auth.response
-  if (!checkRateLimit(`extension-auth:${auth.user.id}`, 10, 10 * 60_000)) {
+  if (
+    !(await checkRateLimit(
+      c.env.DB,
+      `extension-auth:${auth.user.id}`,
+      10,
+      10 * 60_000,
+    ))
+  ) {
     return fail(c, 429, 'rate_limited', '授权尝试过于频繁，请稍后再试')
   }
   const body = await readJson<{
@@ -398,7 +409,7 @@ app.put('/api/me/profile', async (c) => {
     }
   }
   const serialized = JSON.stringify(payload)
-  if (serialized.length > MAX_PROFILE_BYTES) {
+  if (new TextEncoder().encode(serialized).byteLength > MAX_PROFILE_BYTES) {
     return fail(c, 413, 'profile_too_large', '主页数据超过 2MB')
   }
 
@@ -411,34 +422,27 @@ app.put('/api/me/profile', async (c) => {
     if (!(await slugAvailable(c.env.DB, slug, auth.user.id))) {
       slug = `${slug}-${randomHex(2)}`
     }
-    await c.env.DB.prepare(
-      'INSERT INTO profiles (user_id, slug, is_public, version, data, updated_at) VALUES (?, ?, 0, 1, ?, ?)',
+    const result = await c.env.DB.prepare(
+      `INSERT INTO profiles (user_id, slug, is_public, version, data, updated_at)
+       VALUES (?, ?, 0, 1, ?, ?) ON CONFLICT DO NOTHING`,
     )
       .bind(auth.user.id, slug, serialized, now)
       .run()
+    if (result.meta.changes !== 1) return profileConflict(c, auth.user.id)
     const created = await getProfile(auth.user.id, c.env.DB)
     return c.json({ profile: created ? profileMeta(created) : null }, 201)
   }
 
   if (Number(body.version) !== existing.version) {
-    return c.json(
-      {
-        error: '云端数据已在其他设备更新',
-        code: 'version_conflict',
-        profile: {
-          meta: profileMeta(existing),
-          data: JSON.parse(existing.data),
-        },
-      },
-      409,
-    )
+    return profileConflict(c, auth.user.id)
   }
 
-  await c.env.DB.prepare(
+  const result = await c.env.DB.prepare(
     'UPDATE profiles SET data = ?, version = ?, updated_at = ? WHERE user_id = ? AND version = ?',
   )
     .bind(serialized, existing.version + 1, now, auth.user.id, existing.version)
     .run()
+  if (result.meta.changes !== 1) return profileConflict(c, auth.user.id)
   const updated = await getProfile(auth.user.id, c.env.DB)
   return c.json({ profile: updated ? profileMeta(updated) : null })
 })
@@ -496,9 +500,9 @@ app.patch('/api/me/account', async (c) => {
     ) {
       return fail(c, 403, 'wrong_password', '当前密码不正确')
     }
-    await c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-      .bind(await hashPassword(body.newPassword), auth.user.id)
-      .run()
+    if (!(await changePassword(c, auth.user, body.newPassword))) {
+      return fail(c, 409, 'account_changed', '账户信息已更新，请重新登录后重试')
+    }
   }
 
   const refreshed = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?')
@@ -560,12 +564,18 @@ app.post('/api/me/media', async (c) => {
   const form = await c.req.formData().catch(() => null)
   if (!form) return fail(c, 400, 'invalid_media', '上传数据不正确')
   const file = form.get('file')
-  if (!(file instanceof File)) return fail(c, 400, 'invalid_media', '请选择要上传的文件')
+  if (!file || typeof file === 'string') {
+    return fail(c, 400, 'invalid_media', '请选择要上传的文件')
+  }
 
   const limit = mediaLimitForType(file.type)
   if (limit === 0) return fail(c, 415, 'invalid_type', '仅支持图片、MP4 或 WebM 视频')
   if (file.size <= 0 || file.size > limit) {
     return fail(c, 413, 'media_too_large', mediaLimitLabel(file.type))
+  }
+  const signature = new Uint8Array(await file.slice(0, 512).arrayBuffer())
+  if (!matchesMediaSignature(file.type, signature, file.size)) {
+    return fail(c, 415, 'invalid_type', '文件内容与媒体类型不匹配')
   }
 
   const requestedId = String(form.get('id') ?? '')
@@ -597,11 +607,11 @@ app.post('/api/me/media', async (c) => {
     return fail(c, 413, 'quota_exceeded', '媒体空间已用完（每个账号 500MB）')
   }
 
-  const key = `media/${auth.user.id}/${id}${extensionFor(file.type)}`
+  const key = `media/${auth.user.id}/${id}${mediaExtensionForType(file.type)}`
   await c.env.MEDIA.put(key, file.stream(), {
     httpMetadata: {
       contentType: file.type,
-      cacheControl: 'public, max-age=31536000, immutable',
+      cacheControl: 'no-store',
     },
   })
   await c.env.DB.prepare(
@@ -648,7 +658,9 @@ app.get('/api/media/:id', async (c) => {
   )
     .bind(c.req.param('id'))
     .first<MediaRow & { is_public: number | null }>()
-  if (!row) return fail(c, 404, 'not_found', '媒体不存在')
+  if (!row || mediaLimitForType(row.type) === 0) {
+    return fail(c, 404, 'not_found', '媒体不存在')
+  }
 
   let allowed = row.is_public === 1
   if (!allowed) {
@@ -665,15 +677,18 @@ app.get('/api/media/:id', async (c) => {
   if (!object) return fail(c, 404, 'not_found', '媒体不存在')
 
   const headers = new Headers()
-  object.writeHttpMetadata(headers)
+  headers.set('content-type', row.type)
+  headers.set('x-content-type-options', 'nosniff')
+  headers.set(
+    'content-security-policy',
+    "sandbox; default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  )
+  headers.set('permissions-policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()')
+  headers.set('referrer-policy', 'no-referrer')
+  headers.set('vary', 'Origin, Cookie, Authorization')
   headers.set('etag', object.httpEtag)
   headers.set('accept-ranges', 'bytes')
-  headers.set(
-    'cache-control',
-    row.is_public === 1
-      ? 'public, max-age=31536000, immutable'
-      : 'no-store',
-  )
+  headers.set('cache-control', 'no-store')
 
   if (object.range && 'offset' in object.range) {
     const offset = object.range.offset ?? 0
@@ -688,6 +703,8 @@ app.get('/api/media/:id', async (c) => {
 
   return new Response(object.body, { headers })
 })
+
+app.route('/wallpapers/dynamic/video', wallpapers)
 
 app.notFound((c) => c.env.ASSETS.fetch(c.req.raw))
 

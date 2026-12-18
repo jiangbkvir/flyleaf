@@ -4,11 +4,17 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES, ENGINE_CATEGORIES, buildSearchUrl } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
+import { SITE } from '@/config/site'
 import {
   DYNAMIC_WALLPAPERS,
   OFFICIAL_WALLPAPERS,
 } from '@/config/wallpapers'
-import { bingWallpapersSchema, siteDataSchema, settingsSchema } from '@/lib/storage/schema'
+import {
+  bingWallpapersSchema,
+  enginesSchema,
+  siteDataSchema,
+  settingsSchema,
+} from '@/lib/storage/schema'
 import { reindexSiteData } from '@/lib/model/bookmarks/site-data'
 import { formatClockDate } from '@/lib/format/date-format'
 import { lunarDateText } from '@/lib/model/widgets/lunar'
@@ -67,6 +73,38 @@ describe('公开主页 URL 安全过滤', () => {
     expect(isHttpUrl('javascript:alert(1)')).toBe(false)
     expect(isHttpUrl('data:text/html,<script>alert(1)</script>')).toBe(false)
     expect(isHttpUrl('//evil.example.com')).toBe(false)
+    expect(isHttpUrl('https://user:password@example.com')).toBe(false)
+    expect(isHttpUrl('https://bad host.example/path')).toBe(false)
+    expect(isHttpUrl('https://example.com/\nheader')).toBe(false)
+  })
+
+  it('备份 schema 拒绝非 HTTP(S) 网址和搜索模板', () => {
+    expect(siteDataSchema.safeParse({
+      schemaVersion: 1,
+      categories: [{
+        id: 'category',
+        name: '分类',
+        order: 0,
+        visible: true,
+        groups: [{
+          id: 'group',
+          name: '分组',
+          order: 0,
+          visible: true,
+          links: [{
+            id: 'link',
+            title: '不安全链接',
+            url: 'javascript:alert(1)',
+            order: 0,
+            visible: true,
+          }],
+        }],
+      }],
+    }).success).toBe(false)
+    expect(enginesSchema.safeParse([{
+      ...BUILTIN_ENGINES[0],
+      urlTemplate: 'data:text/html,{q}',
+    }]).success).toBe(false)
   })
 
   it('图标允许站内路径和图片 data URL，拒绝脚本协议', () => {
@@ -96,9 +134,30 @@ describe('时钟日期', () => {
 })
 
 describe('数据与内置配置', () => {
+  it('关于信息使用 package.json 版本号和有效项目链接', () => {
+    const packageJson = JSON.parse(
+      readFileSync(join(process.cwd(), 'package.json'), 'utf8'),
+    ) as { version: string }
+
+    expect(SITE.version).toBe(packageJson.version)
+    expect(new URL(SITE.links.github).protocol).toBe('https:')
+    expect(new URL(SITE.links.chromeWebStore).protocol).toBe('https:')
+  })
+
   it('默认设置通过 schema 校验', () => {
     expect(settingsSchema.safeParse(DEFAULT_SETTINGS).success).toBe(true)
     expect(DEFAULT_SETTINGS.search.showEngineName).toBe(false)
+    expect(DEFAULT_SETTINGS.clock.showClockFullscreenShortcut).toBe(true)
+  })
+
+  it('旧设置缺少主页全屏时钟开关时保持兼容', () => {
+    const legacyClock = { ...DEFAULT_SETTINGS.clock }
+    delete legacyClock.showClockFullscreenShortcut
+    const parsed = settingsSchema.parse({
+      ...DEFAULT_SETTINGS,
+      clock: legacyClock,
+    })
+    expect(parsed.clock.showClockFullscreenShortcut).toBeUndefined()
   })
 
   it('种子网址结构完整且数量充足', () => {

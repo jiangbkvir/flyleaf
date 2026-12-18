@@ -12,6 +12,7 @@ const WORK_LAYOUT: ToolLayoutItem[] = [
   { i: 'kfc', x: 4, y: 18, w: 8, h: 4 },
   { i: 'memos', x: 0, y: 0, w: 8, h: 5 },
   { i: 'world-clock', x: 8, y: 8, w: 4, h: 2 },
+  { i: 'clock-display', x: 0, y: 22, w: 4, h: 4 },
   { i: 'todos', x: 8, y: 0, w: 4, h: 5 },
   {
     i: 'group#1',
@@ -76,6 +77,7 @@ const INFO_HIDDEN = [
   'health',
   'cron',
   'world-clock',
+  'clock-display',
   'qr-generator',
   'qr-decoder',
   'qq-avatar',

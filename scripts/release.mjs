@@ -7,6 +7,23 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
 const zeroVersion = '0.0.0'
 const documentationPaths = new Set(['README.md', 'AI_CODING.md', 'AGENTS.md'])
+const gitLocationVariables = [
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR',
+  'GIT_DIR',
+  'GIT_INDEX_FILE',
+  'GIT_NAMESPACE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_PREFIX',
+  'GIT_QUARANTINE_PATH',
+  'GIT_WORK_TREE',
+]
+
+function isolatedGitEnvironment() {
+  const env = { ...process.env }
+  for (const key of gitLocationVariables) delete env[key]
+  return env
+}
 
 function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'))
@@ -17,7 +34,12 @@ function writeJson(file, value) {
 }
 
 function git(args, cwd, encoding = 'utf8') {
-  return execFileSync('git', args, { cwd, encoding, stdio: ['ignore', 'pipe', 'pipe'] })
+  return execFileSync('git', args, {
+    cwd,
+    env: isolatedGitEnvironment(),
+    encoding,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
 }
 
 export function parseVersion(value) {

@@ -1,0 +1,520 @@
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'unauthorized', code: 'unauthorized' }),
+      }),
+  )
+  await page.route('https://**/*', (route) => route.abort())
+})
+
+test('首页加载搜索框并支持快捷聚焦', async ({ page }) => {
+  await page.goto('/')
+
+  const search = page.locator('[data-search-input]')
+  await expect(search).toBeVisible()
+  await page.keyboard.press('/')
+  await expect(search).toBeFocused()
+  await search.fill('天气')
+  await expect(search).toHaveValue('天气')
+})
+
+test('设置抽屉可以打开并显示外观配置', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '打开设置' }).click()
+
+  await expect(page.getByRole('dialog', { name: '设置', exact: true })).toBeVisible()
+  await expect(page.getByText('界面明暗')).toBeVisible()
+})
+
+test('右上角图标悬停具有反馈且不影响点击', async ({ page }) => {
+  await page.goto('/')
+
+  const targets = [
+    page.getByRole('button', { name: '打开设置' }),
+    page.getByRole('link', { name: '资讯与工具' }),
+    page.locator('[data-clock-fullscreen-trigger="true"]'),
+    page.getByRole('button', { name: /切换到(浅色|深色)模式/ }),
+    page.getByRole('button', { name: '登录或注册' }),
+  ]
+
+  for (const target of targets) {
+    const iconWrapper = target.locator('[data-motion-icon]')
+    await expect(iconWrapper).toHaveCount(1)
+    const restTransform = await iconWrapper.evaluate(
+      (element) => getComputedStyle(element).transform,
+    )
+    await target.hover()
+    await expect
+      .poll(() =>
+        iconWrapper.evaluate((element) => getComputedStyle(element).transform),
+      )
+      .not.toBe(restTransform)
+  }
+
+  await page.getByRole('button', { name: '打开设置' }).click()
+  await expect(page.getByRole('dialog', { name: '设置', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '关闭' }).click()
+  await expect(page.getByRole('dialog', { name: '设置', exact: true })).toHaveCount(0)
+})
+
+test('系统开启减少动态效果时保持右上角操作可用', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+
+  const settings = page.getByRole('button', { name: '打开设置' })
+  const iconWrapper = settings.locator('[data-motion-icon]')
+  await settings.hover()
+  const transform = await iconWrapper.evaluate(
+    (element) => getComputedStyle(element).transform,
+  )
+  expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(transform)
+
+  await settings.click()
+  await expect(page.getByRole('dialog', { name: '设置', exact: true })).toBeVisible()
+})
+
+test('主题按钮可以切换明暗模式', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+
+  const scheme = page.locator('html')
+  const before = await scheme.getAttribute('data-scheme')
+  await page.getByRole('button', { name: /切换到(浅色|深色)模式/ }).click()
+  await expect.poll(() => scheme.getAttribute('data-scheme')).not.toBe(before)
+})
+
+test('设置可以控制主页右上角的快捷全屏时钟入口', async ({ page }) => {
+  await page.goto('/')
+
+  const trigger = page.locator('[data-clock-fullscreen-trigger="true"]')
+  await expect(trigger).toBeVisible()
+
+  await page.getByRole('button', { name: '打开设置' }).click()
+  await page.getByRole('tab', { name: '通用' }).click()
+  const shortcutSwitch = page.getByRole('switch', {
+    name: '显示主页快捷全屏时钟',
+  })
+  await expect(shortcutSwitch).toBeChecked()
+  await shortcutSwitch.click()
+  await expect(shortcutSwitch).not.toBeChecked()
+  await page.getByRole('button', { name: '关闭' }).click()
+  await expect(trigger).toHaveCount(0)
+
+  await page.reload()
+  await expect(trigger).toHaveCount(0)
+
+  await page.getByRole('button', { name: '打开设置' }).click()
+  await page.getByRole('tab', { name: '通用' }).click()
+  await page.getByRole('switch', { name: '显示主页快捷全屏时钟' }).click()
+  await page.getByRole('button', { name: '关闭' }).click()
+  await expect(trigger).toBeVisible()
+})
+
+test('主页快捷入口复用当前时钟配置并进入沉浸式全屏', async ({ page }) => {
+  await page.goto('/tools')
+  await expect(page.locator('[data-clock-fullscreen-trigger="true"]')).toHaveCount(0)
+
+  const card = page.locator('[data-tool-card-id="clock-display"]')
+  await card.scrollIntoViewIfNeeded()
+  await card.getByRole('button', { name: /全屏明暗/ }).click()
+  await card.getByRole('button', { name: '显示秒' }).click()
+  await card.getByRole('button', { name: '选择时钟主题' }).click()
+  await page.getByRole('menuitem', { name: 'LED 显示屏', exact: true }).click()
+  await page.getByRole('link', { name: '返回首页' }).click()
+
+  const trigger = page.locator('[data-clock-fullscreen-trigger="true"]')
+  await expect(trigger).toBeVisible()
+  await trigger.click()
+
+  const dialog = page.getByRole('dialog', { name: '全屏时钟' })
+  const stage = dialog.locator('.clock-display-stage')
+  await expect(dialog).toBeVisible()
+  await expect(stage).toHaveAttribute('data-theme', 'led')
+  await expect(stage).toHaveAttribute('data-tone', 'light')
+  await expect(stage).toHaveAttribute('data-show-seconds', 'true')
+  await expect(stage.locator('.clock-date-label')).toBeVisible()
+  await expect(stage.locator('.clock-card-actions')).toHaveCount(0)
+  await expect(stage.getByRole('button')).toHaveCount(0)
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+    .toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeVisible()
+  await expect(trigger).toBeFocused()
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.overflow))
+    .toBe('')
+})
+
+test('浏览器拒绝原生全屏时使用页面内全屏并保持焦点隔离', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Element.prototype, 'requestFullscreen', {
+      configurable: true,
+      value: () => Promise.reject(new Error('fullscreen blocked')),
+    })
+  })
+  await page.goto('/')
+
+  const trigger = page.locator('[data-clock-fullscreen-trigger="true"]')
+  await trigger.focus()
+  await trigger.click()
+
+  const dialog = page.getByRole('dialog', { name: '全屏时钟' })
+  await expect(dialog).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement === null))
+    .toBe(true)
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.overflow))
+    .toBe('hidden')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Boolean(
+          document.activeElement?.closest('[data-clock-fullscreen="true"]'),
+        ),
+      ),
+    )
+    .toBe(true)
+  await expect
+    .poll(() => page.evaluate(() => document.getElementById('root')?.inert))
+    .toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect
+    .poll(() => page.evaluate(() => document.body.style.overflow))
+    .toBe('')
+  await expect
+    .poll(() => page.evaluate(() => document.getElementById('root')?.inert))
+    .toBe(false)
+})
+
+test('时间展示卡片提供快捷设置、全屏和弹窗设置入口', async ({ page }) => {
+  await page.goto('/tools')
+
+  const card = page.locator('[data-tool-card-id="clock-display"]')
+  await card.scrollIntoViewIfNeeded()
+  const stage = card.locator('.clock-display-stage')
+  const fullscreenButton = card.getByRole('button', { name: '全屏显示时间' })
+  const toneButton = card.getByRole('button', { name: /全屏明暗/ })
+  const dateButton = card.getByRole('button', { name: '显示日期' })
+  const hourButton = card.getByRole('button', { name: '使用 12 小时制' })
+  const secondsButton = card.getByRole('button', { name: '显示秒' })
+  const themeButton = card.getByRole('button', { name: '选择时钟主题' })
+  await expect(fullscreenButton).toBeVisible()
+  await expect(toneButton).toHaveText('深色模式')
+  await expect(dateButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(hourButton).toHaveAttribute('aria-pressed', 'false')
+  await expect(secondsButton).toHaveAttribute('aria-pressed', 'false')
+  await expect(themeButton).toBeVisible()
+
+  await toneButton.click()
+  await expect(toneButton).toHaveText('浅色模式')
+  await dateButton.click()
+  await expect(card.locator('.clock-date-label')).toHaveCount(0)
+  await dateButton.click()
+  await expect(dateButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(card.locator('.clock-date-label')).toBeVisible()
+  await hourButton.click()
+  await expect(hourButton).toHaveAttribute('aria-pressed', 'true')
+  await secondsButton.click()
+  await expect(stage).toHaveAttribute('data-show-seconds', 'true')
+  await themeButton.click()
+  await page.getByRole('menuitem', { name: 'LED 显示屏' }).click()
+  await expect(stage).toHaveAttribute('data-theme', 'led')
+  const ledCentered = await page.evaluate(() => {
+    const panel = document.querySelector<HTMLElement>('.clock-led-panel')
+    if (!panel) return false
+    const panelBox = panel.getBoundingClientRect()
+    const center = panelBox.left + panelBox.width / 2
+    return ['.clock-led-time', '.clock-led-date'].every((selector) => {
+      const element = panel.querySelector<HTMLElement>(selector)
+      if (!element) return false
+      const box = element.getBoundingClientRect()
+      return Math.abs(box.left + box.width / 2 - center) < 2
+    })
+  })
+  expect(ledCentered).toBe(true)
+
+  await fullscreenButton.click()
+  const fullscreenStage = page.locator('.clock-display-stage[data-fullscreen="true"]')
+  await expect(fullscreenStage).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+    .toBe(true)
+  await expect
+    .poll(() => fullscreenStage.evaluate((element) => getComputedStyle(element).backgroundImage))
+    .toBe('none')
+  await expect(fullscreenStage.locator('.clock-card-actions')).toHaveCount(0)
+  await expect(fullscreenStage.getByRole('toolbar')).toHaveCount(0)
+  await expect(fullscreenStage.getByRole('button')).toHaveCount(0)
+  await expect(fullscreenStage.locator('.clock-date-label')).toBeVisible()
+  await page.evaluate(async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+  })
+  await expect(fullscreenStage).toHaveCount(0)
+
+  await card.getByRole('button', { name: '卡片设置' }).click()
+  await page.getByRole('menuitem', { name: '组件设置' }).click()
+  await expect(
+    page.getByRole('dialog', { name: '时间展示设置' }),
+  ).toBeVisible()
+  await expect(page.getByRole('switch', { name: '显示秒' })).toBeVisible()
+})
+
+test('时钟预览不受全局明暗影响并与全屏样式一致', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/tools')
+
+  const card = page.locator('[data-tool-card-id="clock-display"]')
+  await card.scrollIntoViewIfNeeded()
+  const stage = card.locator('.clock-display-stage')
+  const themeButton = card.getByRole('button', { name: '选择时钟主题' })
+  const fullscreenButton = card.getByRole('button', { name: '全屏显示时间' })
+  const scheme = page.locator('html')
+  const themes = [
+    { label: '默认', id: 'default' },
+    { label: '数字手表', id: 'digital-watch' },
+    { label: '漫画字体', id: 'comic' },
+    { label: 'LED 显示屏', id: 'led' },
+    { label: '翻页时钟', id: 'flip' },
+    { label: '指针时钟', id: 'analog' },
+    { label: '待机时钟', id: 'standby' },
+  ]
+
+  const readStageStyle = (locator: typeof stage) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        backgroundColor: style.backgroundColor,
+        backgroundImage: style.backgroundImage,
+        color: style.color,
+      }
+    })
+
+  const before = new Map<string, Awaited<ReturnType<typeof readStageStyle>>>()
+  for (const theme of themes) {
+    await themeButton.click()
+    await page.getByRole('menuitem', { name: theme.label, exact: true }).click()
+    await expect(stage).toHaveAttribute('data-theme', theme.id)
+    before.set(theme.id, await readStageStyle(stage))
+  }
+
+  const schemeBefore = await scheme.getAttribute('data-scheme')
+  await page.getByRole('button', { name: /切换到(浅色|深色)模式/ }).click()
+  await expect.poll(() => scheme.getAttribute('data-scheme')).not.toBe(schemeBefore)
+  await page.waitForTimeout(650)
+
+  for (const theme of themes) {
+    await themeButton.click()
+    await page.getByRole('menuitem', { name: theme.label, exact: true }).click()
+    const current = await readStageStyle(stage)
+    expect(current).toEqual(before.get(theme.id))
+    await expect(stage.locator('.clock-date-label')).toBeVisible()
+
+    await fullscreenButton.click()
+    const fullscreenStage = page.locator(
+      '.clock-display-stage[data-fullscreen="true"]',
+    )
+    await expect(fullscreenStage).toBeVisible()
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+      .toBe(true)
+    expect(await readStageStyle(fullscreenStage)).toEqual(current)
+    await expect(fullscreenStage.locator('.clock-date-label')).toBeVisible()
+    await page.evaluate(async () => {
+      if (document.fullscreenElement) await document.exitFullscreen()
+    })
+    await expect(fullscreenStage).toHaveCount(0)
+  }
+
+  await themeButton.click()
+  await page.getByRole('menuitem', { name: '指针时钟', exact: true }).click()
+  const analogFace = stage.locator('.clock-analog-face')
+  const analogDigital = stage.locator('.clock-analog-digital')
+  const analogFaceBox = await analogFace.boundingBox()
+  const analogDigitalBox = await analogDigital.boundingBox()
+  expect(analogFaceBox).not.toBeNull()
+  expect(analogDigitalBox).not.toBeNull()
+  expect(analogDigitalBox!.y).toBeGreaterThanOrEqual(
+    analogFaceBox!.y + analogFaceBox!.height,
+  )
+  expect(
+    Math.abs(
+      analogDigitalBox!.x + analogDigitalBox!.width / 2 -
+        (analogFaceBox!.x + analogFaceBox!.width / 2),
+    ),
+  ).toBeLessThan(2)
+
+  await card.getByRole('button', { name: '显示日期' }).click()
+  await expect(stage.locator('.clock-date-label')).toHaveCount(0)
+  await fullscreenButton.click()
+  const fullscreenStage = page.locator('.clock-display-stage[data-fullscreen="true"]')
+  await expect(fullscreenStage).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement !== null))
+    .toBe(true)
+  await expect(fullscreenStage.locator('.clock-date-label')).toHaveCount(0)
+  await expect.poll(() => fullscreenStage.evaluate((element) => {
+    const face = element.querySelector('.clock-analog-face')?.getBoundingClientRect()
+    const digital = element.querySelector('.clock-analog-digital')?.getBoundingClientRect()
+    if (!face || !digital) return false
+    return digital.top >= face.bottom &&
+      Math.abs(digital.left + digital.width / 2 - (face.left + face.width / 2)) < 2
+  })).toBe(true)
+  await page.evaluate(async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+  })
+  await expect(fullscreenStage).toHaveCount(0)
+})
+
+test('工具卡片支持标题拖动和八个方向缩放', async ({ page }) => {
+  await page.goto('/tools')
+
+  const card = page.locator('[data-tool-card-id="quote"]')
+  await card.evaluate((element) =>
+    element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  )
+  await expect(card).toBeVisible()
+  const title = card.locator('header.drag-handle h3')
+  await expect(title).toBeVisible()
+  const handles = card.locator('.react-resizable-handle')
+  await expect(handles).toHaveCount(8)
+
+  await card.hover()
+  const handleAppearance = await handles.evaluateAll((elements) =>
+    elements.map((element) => ({
+      opacity: getComputedStyle(element).opacity,
+      markerDisplay: getComputedStyle(element, '::after').display,
+      backgroundImage: getComputedStyle(element).backgroundImage,
+    })),
+  )
+  expect(handleAppearance).toEqual(
+    Array.from({ length: 8 }, () => ({
+      opacity: '0',
+      markerDisplay: 'none',
+      backgroundImage: 'none',
+    })),
+  )
+
+  const handleAt = async (x: number, y: number) =>
+    page.evaluate(
+      ({ x, y }) =>
+        String(document.elementFromPoint(x, y)?.className ?? ''),
+      { x, y },
+    )
+
+  const initialBox = await card.boundingBox()
+  expect(initialBox).not.toBeNull()
+  const edgePoints = [
+    {
+      axis: 'n',
+      x: initialBox!.x + initialBox!.width * 0.32,
+      y: initialBox!.y + 2,
+    },
+    {
+      axis: 'e',
+      x: initialBox!.x + initialBox!.width - 2,
+      y: initialBox!.y + initialBox!.height * 0.32,
+    },
+    {
+      axis: 's',
+      x: initialBox!.x + initialBox!.width * 0.68,
+      y: initialBox!.y + initialBox!.height - 2,
+    },
+    {
+      axis: 'w',
+      x: initialBox!.x + 2,
+      y: initialBox!.y + initialBox!.height * 0.68,
+    },
+    {
+      axis: 'nw',
+      x: initialBox!.x + 4,
+      y: initialBox!.y + 4,
+    },
+    {
+      axis: 'ne',
+      x: initialBox!.x + initialBox!.width - 4,
+      y: initialBox!.y + 4,
+    },
+    {
+      axis: 'se',
+      x: initialBox!.x + initialBox!.width - 4,
+      y: initialBox!.y + initialBox!.height - 4,
+    },
+    {
+      axis: 'sw',
+      x: initialBox!.x + 4,
+      y: initialBox!.y + initialBox!.height - 4,
+    },
+  ]
+  for (const point of edgePoints) {
+    expect(await handleAt(point.x, point.y)).toContain(
+      `react-resizable-handle-${point.axis}`,
+    )
+  }
+
+  const beforeDrag = await card.boundingBox()
+  const titleBox = await title.boundingBox()
+  expect(beforeDrag).not.toBeNull()
+  expect(titleBox).not.toBeNull()
+  await page.mouse.move(
+    titleBox!.x + titleBox!.width / 2,
+    titleBox!.y + titleBox!.height / 2,
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    titleBox!.x + titleBox!.width / 2 + 90,
+    titleBox!.y + titleBox!.height / 2 + 40,
+    { steps: 10 },
+  )
+  await page.mouse.up()
+  await page.waitForTimeout(250)
+  const afterDrag = await card.boundingBox()
+  expect(afterDrag).not.toBeNull()
+  expect(afterDrag!.x).toBeGreaterThan(beforeDrag!.x + 50)
+
+  const rightEdgeX = afterDrag!.x + afterDrag!.width - 2
+  const rightEdgeY = afterDrag!.y + afterDrag!.height * 0.32
+  expect(await handleAt(rightEdgeX, rightEdgeY)).toContain(
+    'react-resizable-handle-e',
+  )
+  await page.mouse.move(rightEdgeX, rightEdgeY)
+  await page.mouse.down()
+  await page.mouse.move(rightEdgeX + 120, rightEdgeY, { steps: 10 })
+  await page.mouse.up()
+  await page.waitForTimeout(250)
+  const afterEdgeResize = await card.boundingBox()
+  expect(afterEdgeResize).not.toBeNull()
+  expect(afterEdgeResize!.width).toBeGreaterThan(afterDrag!.width + 50)
+
+  const resizeHandle = card.locator('.react-resizable-handle-se')
+  const resizeBox = await resizeHandle.boundingBox()
+  expect(resizeBox).not.toBeNull()
+  await page.mouse.move(
+    resizeBox!.x + resizeBox!.width / 2,
+    resizeBox!.y + resizeBox!.height / 2,
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    resizeBox!.x + resizeBox!.width / 2 + 120,
+    resizeBox!.y + resizeBox!.height / 2 + 80,
+    { steps: 10 },
+  )
+  await page.mouse.up()
+  await page.waitForTimeout(250)
+  const afterResize = await card.boundingBox()
+  expect(afterResize).not.toBeNull()
+  expect(afterResize!.width).toBeGreaterThan(afterEdgeResize!.width + 50)
+  expect(afterResize!.height).toBeGreaterThan(afterEdgeResize!.height + 50)
+})

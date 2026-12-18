@@ -76,7 +76,7 @@ usage() {
 
 说明：
   - 升级版本时，脚本会同步修改 package.json 与 package-lock.json，并创建
-    chore(release): vX.Y.Z 提交。
+    chore(release): 发布 vX.Y.Z 提交。
   - 合并使用 --no-ff 保留 dev 提交历史；推送成功后 dev 会快进到新的 main。
 EOF
 }
@@ -408,7 +408,7 @@ fi
 if [ "$RESTORE_UNCOMMITTED_BUMP" -eq 1 ]; then
   log "提交版本升级..."
   git add package.json package-lock.json
-  if ! git commit -m "chore(release): v$RELEASE_VERSION"; then
+  if ! git commit -m "chore(release): 发布 v$RELEASE_VERSION"; then
     die "创建版本提交失败，已停止发布。"
   fi
   RESTORE_UNCOMMITTED_BUMP=0
@@ -433,7 +433,8 @@ if [ "$(git rev-parse HEAD)" != "$ORIGINAL_MAIN" ]; then
   die "本地 main 在切换后发生偏移。"
 fi
 
-if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 git merge --no-ff --no-edit "$DEV"; then
+if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 git merge --no-ff \
+  -m "chore(release): 合并 dev 分支（v${RELEASE_VERSION}）" "$DEV"; then
   die "合并 dev 到 main 失败，请解决可能的分支冲突。"
 fi
 

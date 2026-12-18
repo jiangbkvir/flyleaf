@@ -23,7 +23,7 @@ export function useDataManagement() {
     engines,
     createBackup,
     importBackup,
-    replaceAllData,
+    applyBookmarksOnly,
     resetAll,
   } = useApp()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -106,11 +106,7 @@ export function useDataManagement() {
   function onChromeImport() {
     if (!chromePending) return
     const result = mergeChromeImport(sites.categories, chromePending.categories)
-    replaceAllData({
-      settings,
-      sites: { schemaVersion: 1, categories: result.categories },
-      engines,
-    })
+    applyBookmarksOnly(result.categories)
     setChromePending(null)
     const summary = [
       result.addedCategories > 0 ? `新增 ${result.addedCategories} 个分类` : '',

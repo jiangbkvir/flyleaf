@@ -18,14 +18,13 @@ import {
 } from '@/lib/api/cloud'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { readMarker } from './marker'
-import { payloadOf, signatureOf } from './signature'
+import { payloadOf } from './signature'
 import { pendingForRemote } from './sync'
 import type { AccountStatus, PendingResolution } from './types'
 
 interface AccountActionsOptions {
   pending: PendingResolution | null
   userRef: MutableRefObject<CloudUser | null>
-  applyingRef: MutableRefObject<boolean>
   lastSyncedSignatureRef: MutableRefObject<string>
   setUser: Dispatch<SetStateAction<CloudUser | null>>
   setStatus: Dispatch<SetStateAction<AccountStatus>>
@@ -33,7 +32,7 @@ interface AccountActionsOptions {
   setPending: Dispatch<SetStateAction<PendingResolution | null>>
   updateMeta: (next: ProfileMeta | null) => void
   updateReady: (next: boolean) => void
-  replaceAllData: (data: ProfilePayload) => void
+  applySnapshot: (data: ProfilePayload, meta: ProfileMeta | null) => void
   applyRemote: (remote: CloudProfile) => void
   performSync: (force?: boolean) => Promise<void>
   setSyncState: Dispatch<SetStateAction<'idle' | 'syncing' | 'synced' | 'error'>>
@@ -44,7 +43,6 @@ export function useAccountActions(options: AccountActionsOptions) {
   const {
     pending,
     userRef,
-    applyingRef,
     lastSyncedSignatureRef,
     setUser,
     setStatus,
@@ -52,7 +50,7 @@ export function useAccountActions(options: AccountActionsOptions) {
     setPending,
     updateMeta,
     updateReady,
-    replaceAllData,
+    applySnapshot,
     applyRemote,
     performSync,
     setSyncState,
@@ -120,8 +118,9 @@ export function useAccountActions(options: AccountActionsOptions) {
   const logout = useCallback(async () => {
     try {
       await apiLogout()
-    } catch {
-      // Clear the local session view even if the network is unavailable.
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '退出登录失败，请重试')
+      return
     }
     setUser(null)
     userRef.current = null
@@ -159,13 +158,7 @@ export function useAccountActions(options: AccountActionsOptions) {
             SEED_SITES,
             BUILTIN_ENGINES.map((engine) => ({ ...engine })),
           )
-          applyingRef.current = true
-          lastSyncedSignatureRef.current = signatureOf(defaults)
-          replaceAllData(defaults)
-          updateMeta(null)
-          window.setTimeout(() => {
-            applyingRef.current = false
-          }, 1400)
+          applySnapshot(defaults, null)
         }
         setPending(null)
         updateReady(true)
@@ -182,12 +175,11 @@ export function useAccountActions(options: AccountActionsOptions) {
       await performSync(true)
     },
     [
-      applyingRef,
+      applySnapshot,
       applyRemote,
       lastSyncedSignatureRef,
       pending,
       performSync,
-      replaceAllData,
       setPending,
       updateMeta,
       updateReady,

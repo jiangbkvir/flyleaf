@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { cn } from '@/lib/utils'
 
 export const Dialog = DialogPrimitive.Root
@@ -30,9 +31,15 @@ export function DialogContent({
       >
         {children}
         {showClose ? (
-          <DialogPrimitive.Close className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full text-fg-muted transition hover:bg-tile hover:text-fg">
-            <X className="size-4" />
-            <span className="sr-only">关闭</span>
+          <DialogPrimitive.Close asChild>
+            <MotionIconButton
+              effect="spin"
+              interaction="pop"
+              className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-tile hover:text-fg"
+              icon={<X className="size-4" />}
+            >
+              <span className="sr-only">关闭</span>
+            </MotionIconButton>
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>

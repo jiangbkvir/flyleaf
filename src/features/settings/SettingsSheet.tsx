@@ -16,12 +16,14 @@ export function SettingsSheet({
   tab,
   onTabChange,
   onOpenWallpaper,
+  onPrefetchWallpaper,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   tab: SettingsTab
   onTabChange: (tab: SettingsTab) => void
   onOpenWallpaper: () => void
+  onPrefetchWallpaper?: () => void
 }) {
   const isMobile = useIsMobile()
 
@@ -65,26 +67,29 @@ export function SettingsSheet({
           >
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="appearance">
-                <Palette className="size-3.5" />
+                <Palette className="size-3.5 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-data-[state=active]:rotate-6 group-data-[state=active]:scale-110" />
                 外观
               </TabsTrigger>
               <TabsTrigger value="search">
-                <Search className="size-3.5" />
+                <Search className="size-3.5 transition-transform duration-300 ease-out group-hover:scale-110 group-data-[state=active]:rotate-6 group-data-[state=active]:scale-110" />
                 搜索
               </TabsTrigger>
               <TabsTrigger value="sites">
-                <Globe2 className="size-3.5" />
+                <Globe2 className="size-3.5 transition-transform duration-300 ease-out group-hover:rotate-6 group-hover:scale-110 group-data-[state=active]:-rotate-6 group-data-[state=active]:scale-110" />
                 网址
               </TabsTrigger>
               <TabsTrigger value="general">
-                <SlidersHorizontal className="size-3.5" />
+                <SlidersHorizontal className="size-3.5 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-data-[state=active]:rotate-6 group-data-[state=active]:scale-110" />
                 通用
               </TabsTrigger>
             </TabsList>
 
             <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-6 pr-1">
               <TabsContent value="appearance">
-                <AppearanceSettings onOpenWallpaper={onOpenWallpaper} />
+                <AppearanceSettings
+                  onOpenWallpaper={onOpenWallpaper}
+                  onPrefetchWallpaper={onPrefetchWallpaper}
+                />
               </TabsContent>
               <TabsContent value="search">
                 <SearchEngineSettings />

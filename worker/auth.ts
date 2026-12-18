@@ -162,11 +162,15 @@ export function bearerToken(authorization: string | undefined) {
   return authorization?.match(BEARER_TOKEN_PATTERN)?.[1] ?? null
 }
 
+function sessionToken(c: Context<{ Bindings: Env }>) {
+  const authorization = c.req.header('authorization')
+  return authorization ? bearerToken(authorization) : getCookie(c, SESSION_COOKIE)
+}
+
 export async function currentUser(
   c: Context<{ Bindings: Env }>,
 ): Promise<UserRow | null> {
-  const authorization = c.req.header('authorization')
-  const token = authorization ? bearerToken(authorization) : getCookie(c, SESSION_COOKIE)
+  const token = sessionToken(c)
   if (!token) return null
   const row = await c.env.DB.prepare(
     `SELECT u.id, u.email, u.display_name, u.password_hash, u.created_at
@@ -179,6 +183,29 @@ export async function currentUser(
   return row ?? null
 }
 
+export async function changePassword(
+  c: Context<{ Bindings: Env }>,
+  user: UserRow,
+  password: string,
+) {
+  const token = sessionToken(c)
+  if (!token) throw new Error('Password change requires an active session')
+  const passwordHash = await hashPassword(password)
+  const [updated] = await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?')
+      .bind(passwordHash, user.id, user.password_hash),
+    c.env.DB.prepare(
+      `DELETE FROM sessions WHERE user_id = ? AND id <> ?
+       AND EXISTS (SELECT 1 FROM users WHERE id = ? AND password_hash = ?)`,
+    ).bind(user.id, await sha256(token), user.id, passwordHash),
+    c.env.DB.prepare(
+      `DELETE FROM extension_auth_codes WHERE user_id = ?
+       AND EXISTS (SELECT 1 FROM users WHERE id = ? AND password_hash = ?)`,
+    ).bind(user.id, user.id, passwordHash),
+  ])
+  return updated.meta.changes === 1
+}
+
 export function publicUser(user: UserRow) {
   return {
     id: user.id,
@@ -186,25 +213,6 @@ export function publicUser(user: UserRow) {
     displayName: user.display_name,
     createdAt: user.created_at,
   }
-}
-
-const attempts = new Map<string, { count: number; resetAt: number }>()
-
-export function checkRateLimit(key: string, limit: number, windowMs: number) {
-  const now = Date.now()
-  const record = attempts.get(key)
-  if (!record || record.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + windowMs })
-    return true
-  }
-  record.count += 1
-  if (record.count > limit) return false
-  if (attempts.size > 2000) {
-    for (const [entryKey, entry] of attempts) {
-      if (entry.resetAt <= now) attempts.delete(entryKey)
-    }
-  }
-  return true
 }
 
 export function clientIp(c: Context<{ Bindings: Env }>) {

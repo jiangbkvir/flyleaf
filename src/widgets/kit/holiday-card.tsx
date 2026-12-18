@@ -7,6 +7,7 @@ import {
   mergeHolidayYears,
   upcomingHolidays,
 } from '@/lib/model/widgets/holiday'
+import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useHolidayCalendar } from './use-holidays'
 
@@ -146,15 +147,12 @@ export function HolidayCalendarBody() {
             <span>接下来</span>
             <div className="flex items-center gap-1">
               <span>共 {occurrences.length} 个假期</span>
-              <button
-                type="button"
-                onClick={retry}
-                disabled={loading}
-                aria-label="刷新节假日"
-                className="flex size-5 items-center justify-center rounded-full transition hover:bg-tile hover:text-fg disabled:opacity-50"
-              >
-                <RefreshCw className={cn('size-3', loading && 'animate-spin')} />
-              </button>
+              <WidgetRefreshButton
+                onRefresh={retry}
+                loading={loading}
+                label="刷新节假日"
+                className="size-5"
+              />
             </div>
           </div>
           {following.length > 0 ? (

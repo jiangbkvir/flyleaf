@@ -30,7 +30,7 @@ Cloudflare 部署工作流会在部署 Worker 前运行 `wrangler d1 migrations 
 ## 发布行为
 
 - 发布统一由 `dev → ./puss.command → main` 触发。preflight 使用 `scripts/release.mjs should-deploy` 比较 `package.json` 与推送前提交的版本；只有版本严格提升才构建并发布，版本未变化时跳过。维护者需确保新版本高于 Chrome Web Store 中已发布的版本。
-- `./puss.command` 会以 `--no-ff` 合并 `dev`、推送 `main`，并在 `dev` 创建 `chore(release): vX.Y.Z` 版本提交；日常工作仍是 `dev` 的普通提交。脚本不允许跳过可部署改动的版本升级，也不允许绕过 hooks。
+- `./puss.command` 会以 `--no-ff` 合并 `dev`、推送 `main`，并在 `dev` 创建 `chore(release): 发布 vX.Y.Z` 版本提交，合并提交同样使用中文；日常工作仍是 `dev` 的普通提交。脚本不允许跳过可部署改动的版本升级，也不允许绕过 hooks。
 - 发布前会通过 GitHub Actions REST API 查询该工作流在 `main` 上最新的运行 ID。旧运行重跑时会跳过 GitHub Release、商店上传与提审；如果新运行在上传后、提审前启动，旧运行会再次查询并跳过提审。查询失败时工作流会失败关闭，不继续发布。
 - 版本号使用 `package.json` 的固定值，不再根据运行编号、日期或重试次数动态生成。工作流会创建 `vX.Y.Z` 标签与 GitHub Release，并上传 `flyleaf-extension-vX.Y.Z.zip` 供 Chrome / Edge Chromium 手动加载验证。若同名标签或 Release 指向其他提交，工作流会失败，拒绝覆盖。
 - 工作流使用并发组串行执行；更早的运行不能覆盖较新运行。Chrome Web Store 审核拒绝或 API/凭据错误会使该发布工作流失败，但不会更改网站发布工作流。

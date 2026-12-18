@@ -6,8 +6,9 @@
 
 ```bash
 npm run dev              # 前端开发服务器
-npm run hooks:install    # 启用 .githooks 分支与发布门禁
+npm run hooks:install    # 启用提交信息、分支与推送门禁
 npm test                 # Vitest
+npm run test:e2e         # Playwright 产品回归
 npm run build            # 类型检查与生产构建
 npm run build:extension  # 构建并校验独立 MV3 扩展
 npm run lint             # ESLint（含模块边界规则）
@@ -19,6 +20,8 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 ## 分支与发布红线
 
 - 日常开发与本地提交只在 `dev` 分支进行；不得直接修改 `main`、执行 `git push`、创建 Tag/Release 或发布 Chrome 应用商店。
+- 提交标题必须使用中文 Conventional Commits：`<type>(<scope>)!: 中文描述`。`type` 仅限常规类型，描述必须以汉字开头；`commit-msg` hook 会自动拒绝不合规提交。
+- `pre-commit` 会在每次本地提交前运行全量 `npm test`；任何业务、产品交互或工程契约测试失败都会拒绝提交，禁止用 `--no-verify` 绕过。
 - AI 不得运行 `./puss.command`；发布只能由仓库所有者检查 `dev` 改动后手动执行。
 - `package.json` 的 `version` 是唯一版本源。版本升级由 `puss.command` 调用版本脚本同步到 `package.json` 与 `package-lock.json`，不得夹带在业务提交中或手工降低。
 - 不得使用 `--no-verify`、删除 hooks、篡改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量绕过门禁。
@@ -29,8 +32,26 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 - 保持 `app → features → widgets → components → lib → types` 的依赖方向，底层不得反向引用上层。
 - 跨 feature 引用只能通过 `@/features/<name>` 的 `index.ts`，不得深引用内部文件。
 - `components` 不得依赖 store；`store` 不得依赖 features/widgets/components；`lib` 不得依赖 store/features/widgets/components。
-- 小组件放在 `src/widgets/defs/`，由 `registry.ts` 自动收集；不要手工登记。
 - ESLint 的 boundary 规则是硬约束，不要通过局部禁用绕过。
+
+## 小组件目录结构
+
+每个小组件必须独占一个固定文件夹，文件夹名严格等于组件 `id`：
+
+```text
+src/widgets/components/<id>/
+  widget.config.ts   必需，默认导出 defineWidget({...})
+  body.tsx           必需，默认导出卡片正文组件
+  settings.tsx       可选，默认导出组件设置
+  ...                仅属于该组件的私有实现
+```
+
+- `registry.ts` 只扫描 `components/*/widget.config.ts`；不要手工登记组件，也不要恢复 `defs/` 入口。
+- 一个配置文件只能默认导出一个组件；不再支持导出 `widgets` 数组。
+- 正文通过 `lazy(() => import('./body'))` 按需加载；设置文件可直接导入。
+- `defineWidget` 与注册表都会执行运行时校验：id 必须为 kebab-case，尺寸、`maxRows`、版本必须是有限正整数。
+- 多个组件共用的逻辑放在 `src/widgets/kit/`，不要复制到各组件目录。
+- 新增组件只需创建上述文件夹并补测试，不修改注册表、路由或菜单。
 
 ## 数据契约
 
@@ -42,6 +63,8 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 
 - 保持现有视觉与交互，除非任务明确要求变更。
 - 纯逻辑抽到 `lib/model/` 或 feature 内独立模块，并为边界条件补测试。
+- 测试至少覆盖业务规则、产品交互和工程契约三层；修复缺陷必须补可复现的回归用例。
+- 不得提交 `.only`、无条件 `.skip`、空断言或只验证实现细节的伪测试。
 - 调用外部接口的小组件必须使用 `WidgetRefreshButton` 提供可见刷新入口；刷新时保留已有内容，仅展示旋转状态。
 - 页面容器建议不超过 200 行，组件不超过 250 行，hook 不超过 150 行，纯逻辑模块不超过 250 行。
 - 不新增运行时依赖；开发期工具依赖需说明理由。
@@ -49,6 +72,7 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 ## 完成标准
 
 - 相关单测通过，旧测试不回归。
+- `npm test` 全量通过；涉及可见交互时补充并通过 `npm run test:e2e`。
 - `npm run verify` 通过。
 - 涉及扩展、清单或发布脚本时，`npm run build:extension` 通过。
 - 无新增 ESLint error；既有 warning 不应扩大。

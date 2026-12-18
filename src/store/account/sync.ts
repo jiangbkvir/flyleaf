@@ -20,6 +20,7 @@ import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/typ
 import { conflictProfileFromError } from './conflict'
 import { readMarker, writeMarker, type Marker } from './marker'
 import { signatureOf } from './signature'
+import { useSyncQuietWindow } from './quiet-window'
 import type { AccountStatus, PendingResolution, SyncState } from './types'
 
 const REMOTE_NEWER_TOLERANCE_MS = 1500
@@ -117,8 +118,15 @@ export function useAccountSync(options: AccountSyncOptions) {
   } = options
 
   const syncingRef = useRef(false)
-  const queuedRef = useRef(false)
+  const queuedRef = useRef<{ force: boolean } | null>(null)
+  const quietForceRef = useRef(false)
   const errorNotifiedRef = useRef(false)
+  const applyRevisionRef = useRef(0)
+  const {
+    begin: beginQuietWindow,
+    settledRevision,
+    waitForSettled,
+  } = useSyncQuietWindow(applyingRef)
 
   const performSync = useCallback(async (force = false) => {
     if (staticMode) return
@@ -126,13 +134,29 @@ export function useAccountSync(options: AccountSyncOptions) {
     if (!currentUser) return
     if (!readyRef.current && !force) return
     if (syncingRef.current) {
-      queuedRef.current = true
+      queuedRef.current = { force: force || Boolean(queuedRef.current?.force) }
+      return
+    }
+    if (applyingRef.current) {
+      if (!force || quietForceRef.current) return
+      quietForceRef.current = true
+      void waitForSettled().then(() => {
+        quietForceRef.current = false
+        void performSync(true)
+      })
+      return
+    }
+    if (
+      !force &&
+      signatureOf(stateRef.current) === lastSyncedSignatureRef.current
+    ) {
       return
     }
     syncingRef.current = true
     setSyncState('syncing')
     const snapshot = stateRef.current
     const signature = signatureOf(snapshot)
+    const applyRevision = applyRevisionRef.current
     try {
       for (const mediaId of customMediaIds(snapshot.settings)) {
         const record = await getMedia(mediaId)
@@ -142,18 +166,19 @@ export function useAccountSync(options: AccountSyncOptions) {
       }
       const clean = stripTransientUrls(snapshot)
       const response = await putMyProfile(clean, metaRef.current?.version ?? 0)
-      if (response.profile) {
-        updateMeta(response.profile)
-        writeMarker(currentUser.id, {
-          syncedAt: response.profile.updatedAt,
-          signature,
-        })
-      }
+      if (userRef.current?.id !== currentUser.id || applyRevisionRef.current !== applyRevision) return
+      if (!response.profile) throw new Error('云端未确认本次同步，请重试')
+      updateMeta(response.profile)
+      writeMarker(currentUser.id, {
+        syncedAt: response.profile.updatedAt,
+        signature,
+      })
       lastSyncedSignatureRef.current = signature
       setSyncState('synced')
       setSyncError(null)
       errorNotifiedRef.current = false
     } catch (error) {
+      if (userRef.current?.id !== currentUser.id || applyRevisionRef.current !== applyRevision) return
       const conflict = conflictProfileFromError(error)
       if (conflict) {
         updateMeta(conflict.meta)
@@ -177,9 +202,10 @@ export function useAccountSync(options: AccountSyncOptions) {
     } finally {
       syncingRef.current = false
       if (queuedRef.current) {
-        queuedRef.current = false
+        const queued = queuedRef.current
+        queuedRef.current = null
         window.setTimeout(() => {
-          void performSync()
+          void performSync(queued.force)
         }, 60)
       }
     }
@@ -196,26 +222,29 @@ export function useAccountSync(options: AccountSyncOptions) {
     updateMeta,
     updateReady,
     userRef,
+    waitForSettled,
   ])
 
-  const applyRemote = useCallback(
-    (remote: CloudProfile) => {
-      applyingRef.current = true
-      lastSyncedSignatureRef.current = signatureOf(remote.data)
-      replaceAllData(remote.data)
-      updateMeta(remote.meta)
-      if (userRef.current) {
+  const applySnapshot = useCallback(
+    (data: ProfilePayload, meta: ProfileMeta | null) => {
+      applyRevisionRef.current += 1
+      beginQuietWindow()
+      lastSyncedSignatureRef.current = signatureOf(data)
+      replaceAllData(data)
+      updateMeta(meta)
+      if (userRef.current && meta) {
         writeMarker(userRef.current.id, {
-          syncedAt: remote.meta.updatedAt,
-          signature: signatureOf(remote.data),
+          syncedAt: meta.updatedAt,
+          signature: signatureOf(data),
         })
       }
-      window.setTimeout(() => {
-        applyingRef.current = false
-      }, 1400)
     },
-    [applyingRef, lastSyncedSignatureRef, replaceAllData, updateMeta, userRef],
+    [beginQuietWindow, lastSyncedSignatureRef, replaceAllData, updateMeta, userRef],
   )
+
+  const applyRemote = useCallback((remote: CloudProfile) => {
+    applySnapshot(remote.data, remote.meta)
+  }, [applySnapshot])
 
   useEffect(() => {
     if (staticMode) {
@@ -279,12 +308,13 @@ export function useAccountSync(options: AccountSyncOptions) {
 
   useEffect(() => {
     const currentSignature = signatureOf(currentState)
+    if (applyingRef.current) return
     if (
       !shouldSyncNow({
         status,
         ready,
         pending,
-        applying: applyingRef.current,
+        applying: false,
         currentSignature,
         lastSyncedSignature: lastSyncedSignatureRef.current,
       })
@@ -303,7 +333,8 @@ export function useAccountSync(options: AccountSyncOptions) {
     applyingRef,
     lastSyncedSignatureRef,
     performSync,
+    settledRevision,
   ])
 
-  return { performSync, applyRemote }
+  return { performSync, applyRemote, applySnapshot }
 }

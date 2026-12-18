@@ -1,0 +1,51 @@
+import { useEffect, useRef } from 'react'
+import { resolveClockDisplayData } from '@/lib/model/widgets/clock-display'
+import { useApp } from '@/store/app-store'
+import { ClockDisplayStage } from './components/clock-display/stage'
+
+export function ClockDisplayFullscreen() {
+  const { tools } = useApp()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const data = resolveClockDisplayData(tools)
+
+  useEffect(() => {
+    panelRef.current?.focus({ preventScroll: true })
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') {
+        event.preventDefault()
+        panelRef.current?.focus({ preventScroll: true })
+      }
+    }
+    const handleFocusIn = (event: FocusEvent) => {
+      if (event.target instanceof Node && !panelRef.current?.contains(event.target)) {
+        panelRef.current?.focus({ preventScroll: true })
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('focusin', handleFocusIn)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('focusin', handleFocusIn)
+    }
+  }, [])
+
+  return (
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label="全屏时钟"
+      aria-describedby="clock-fullscreen-description"
+      data-clock-fullscreen="true"
+      className="fixed inset-0 z-[80] h-svh w-screen overflow-hidden outline-none"
+    >
+      <p id="clock-fullscreen-description" className="sr-only">
+        当前仅显示时钟，按 Esc 键退出全屏。
+      </p>
+      <ClockDisplayStage data={data} isFullscreen />
+    </div>
+  )
+}

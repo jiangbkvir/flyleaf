@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { pageLabel } from '../model/labels'
 import { PageDialogs } from './PageDialogs'
 
@@ -63,17 +64,17 @@ export function ToolPageSwitcher({
       <div className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-tile/80 px-3 text-xs font-medium text-fg shadow-lg backdrop-blur-md transition hover:bg-tile"
+            <MotionIconButton
+              effect="nudge"
+              className="flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-tile/80 px-3 text-xs font-medium text-fg shadow-lg backdrop-blur-md transition-colors hover:bg-tile"
+              icon={<Layers2 className="size-3.5 shrink-0 text-accent" />}
             >
-              <Layers2 className="size-3.5 shrink-0 text-accent" />
               <span className="max-w-32 truncate">{pageLabel(activePage, activeIndex)}</span>
               <span className="shrink-0 text-[10px] tabular-nums text-fg-subtle">
                 {activeIndex + 1}/{pages.length}
               </span>
               <ChevronDown className="size-3.5 shrink-0 text-fg-subtle" />
-            </button>
+            </MotionIconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="center" className="w-60">
             <div className="px-2 py-1.5 text-[11px] font-medium tracking-wide text-fg-subtle">

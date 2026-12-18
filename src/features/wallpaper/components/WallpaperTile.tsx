@@ -1,6 +1,7 @@
 import { Heart, Image as ImageIcon, Play, Trash2 } from 'lucide-react'
 import type { BackgroundEffect } from '@/types'
 import { effectStyle } from '@/config/themes'
+import { useInViewOnce } from '@/lib/ui/use-in-view-once'
 import { cn } from '@/lib/utils'
 
 export function WallpaperTile({
@@ -30,8 +31,10 @@ export function WallpaperTile({
   onFavorite: () => void
   onRemove?: () => void
 }) {
+  const { ref, inView } = useInViewOnce<HTMLDivElement>('120px 0px')
   return (
     <div
+      ref={ref}
       className={cn(
         'group relative overflow-hidden rounded-xl border transition',
         active
@@ -41,12 +44,13 @@ export function WallpaperTile({
     >
       <button type="button" onClick={onApply} className="block w-full text-left">
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#161a1f]">
-          {image ? (
+          {image && inView ? (
             <img
               src={image}
               alt={title}
               className="size-full object-cover transition duration-500 group-hover:scale-[1.04]"
               loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
             />
           ) : color ? (

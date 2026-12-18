@@ -1,6 +1,7 @@
 import type {
   BackupFile,
   BoardData,
+  ProfilePayload,
   SearchEngine,
   Settings,
   SiteData,
@@ -8,6 +9,7 @@ import type {
 } from '@/types'
 import { emptyBoard } from '@/lib/model/board/board'
 import { reindexCategories } from '@/lib/model/bookmarks/site-data'
+import { emptyToolsData } from '@/lib/model/tools/data'
 
 export interface BackupState {
   settings: Settings
@@ -59,6 +61,16 @@ export function mergeToolsData(current: ToolsData, incoming: ToolsData): ToolsDa
         ? incoming.activePageId
         : pages[0]?.id ?? '',
     cards: { ...incoming.cards, ...current.cards },
+  }
+}
+
+export function applyFullProfile(data: ProfilePayload): BackupState {
+  return {
+    settings: data.settings,
+    sites: data.sites,
+    engines: data.engines,
+    board: data.board ?? emptyBoard(),
+    tools: data.tools ?? emptyToolsData(),
   }
 }
 

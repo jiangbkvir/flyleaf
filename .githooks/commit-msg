@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+message_file="${1:-}"
+if [ -z "$message_file" ]; then
+  printf '提交信息校验失败：缺少 commit-msg 文件路径。\n' >&2
+  exit 2
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+exec node "$ROOT/scripts/commit-message.mjs" "$message_file"

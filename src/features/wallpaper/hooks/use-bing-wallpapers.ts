@@ -14,7 +14,7 @@ export function useBingWallpapers(active: boolean) {
     if (!active) return
     let cancelled = false
     setStatus('loading')
-    loadBingWallpapers()
+    loadBingWallpapers({ forceRefresh: version > 0 })
       .then((result) => {
         if (cancelled) return
         setItems(result.items)

@@ -20,16 +20,6 @@
   }
 }
 
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -12px, 0) scale(1.02);
-  }
-}
-
 @keyframes enter-soft {
   from {
     opacity: 0;
@@ -90,17 +80,6 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pop-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(4px) scale(0.975);
   }
 }
 
@@ -176,17 +155,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes wallpaper-in {
-  from {
-    opacity: 0;
-    transform: scale(1.025);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -266,10 +234,6 @@
   animation: dialog-out 180ms ease-in both;
 }
 
-.animate-pop-out {
-  animation: pop-out 160ms ease-in both;
-}
-
 .animate-overlay-out {
   animation: overlay-out 180ms ease-in both;
 }
@@ -286,16 +250,24 @@
   animation: sheet-bottom-in 430ms var(--ease-out-soft) both;
 }
 
+.animate-sheet-right-out {
+  animation: sheet-right-out 210ms ease-in both;
+}
+
+.animate-sheet-left-out {
+  animation: sheet-left-out 210ms ease-in both;
+}
+
+.animate-sheet-bottom-out {
+  animation: sheet-bottom-out 220ms ease-in both;
+}
+
 .animate-tab-panel-in {
   animation: tab-panel-in 360ms var(--ease-out-soft) both;
 }
 
 .animate-board-in {
   animation: board-in 340ms var(--ease-out-soft) both;
-}
-
-.animate-float-slow {
-  animation: float-slow 14s ease-in-out infinite;
 }
 
 .animate-scroll-hint {
@@ -323,5 +295,38 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheet-right-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(34px) scale(0.985);
+  }
+}
+
+@keyframes sheet-left-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-34px) scale(0.985);
+  }
+}
+
+@keyframes sheet-bottom-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(42px);
   }
 }

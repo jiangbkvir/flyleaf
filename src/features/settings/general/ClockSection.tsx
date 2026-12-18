@@ -39,6 +39,18 @@ export function ClockSection() {
             className="w-32"
           />
         </SettingsRow>
+        <SettingsRow
+          label="主页快捷全屏时钟"
+          description="在主页右上角显示时钟按钮，点击直接进入全屏显示。"
+        >
+          <Switch
+            aria-label="显示主页快捷全屏时钟"
+            checked={clock.showClockFullscreenShortcut !== false}
+            onCheckedChange={(checked) =>
+              updateClock({ showClockFullscreenShortcut: checked })
+            }
+          />
+        </SettingsRow>
         <SettingsRow label="显示日期">
           <Switch
             checked={clock.showDate}

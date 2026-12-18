@@ -1,67 +1,104 @@
-import { useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import { AppProvider } from '@/store/app-store'
 import { AccountProvider } from '@/store/account-store'
-import { BackgroundLayer } from '@/features/wallpaper'
-import { PublicPage } from '@/features/public'
-import { ToolsPage } from '@/features/tools'
-import { ExtensionAuthPage } from '@/features/account'
+import { MotionProvider } from '@/components/motion/MotionProvider'
+import { AccountBackgroundLayer } from '@/features/wallpaper'
+import { LazyBoundary } from '@/components/async/LazyBoundary'
 import { publicAsset, STATIC_MODE } from '@/lib/platform/runtime'
-import { NAVIGATE_EVENT } from '@/lib/platform/navigation'
+import { currentAppPath, NAVIGATE_EVENT } from '@/lib/platform/navigation'
 import HomePage from './HomePage'
 
-function isToolsPath(pathname: string) {
+function loadPublicPage() {
+  return import('@/features/public')
+}
+
+function loadToolsPage() {
+  return import('@/features/tools')
+}
+
+function loadExtensionAuthPage() {
+  return import('@/features/account')
+}
+
+const PublicPage = lazy(() =>
+  loadPublicPage().then((module) => ({ default: module.PublicPage })),
+)
+
+const ToolsPage = lazy(() =>
+  loadToolsPage().then((module) => ({ default: module.ToolsPage })),
+)
+
+const ExtensionAuthPage = lazy(() =>
+  loadExtensionAuthPage().then((module) => ({ default: module.ExtensionAuthPage })),
+)
+
+function isToolsPath(route: string) {
   const tools = publicAsset('/tools').replace(/\/+$/, '')
-  const path = pathname.replace(/\/+$/, '')
+  const path = route.replace(/\/+$/, '')
   return path === tools || path === `${tools}/`
 }
 
-function isExtensionAuthPath(pathname: string) {
-  return pathname.replace(/\/+$/, '') === '/extension-auth'
+function isExtensionAuthPath(route: string) {
+  return route.replace(/\/+$/, '') === publicAsset('/extension-auth').replace(/\/+$/, '')
 }
 
 export function Root() {
-  const [pathname, setPathname] = useState(() => window.location.pathname)
+  const [route, setRoute] = useState(currentAppPath)
 
   useEffect(() => {
     const sync = () => {
-      setPathname(window.location.pathname)
+      setRoute(currentAppPath())
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
     window.addEventListener(NAVIGATE_EVENT, sync)
     return () => {
       window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
       window.removeEventListener(NAVIGATE_EVENT, sync)
     }
   }, [])
 
   const publicMatch = STATIC_MODE
     ? null
-    : pathname.match(/^\/u\/([a-z0-9-]+)\/?(tools)?\/?$/i)
+    : route.match(/^\/u\/([a-z0-9-]+)\/?(tools)?\/?$/i)
 
   if (publicMatch) {
     return (
-      <PublicPage
-        slug={publicMatch[1].toLowerCase()}
-        view={publicMatch[2] ? 'tools' : 'home'}
-      />
+      <MotionProvider>
+        <LazyBoundary label="公开主页" resetKey={route}>
+          <PublicPage
+            slug={publicMatch[1].toLowerCase()}
+            view={publicMatch[2] ? 'tools' : 'home'}
+          />
+        </LazyBoundary>
+      </MotionProvider>
     )
   }
 
+  const page = isExtensionAuthPath(route) ? (
+    <LazyBoundary label="扩展授权页" resetKey={route}>
+      <ExtensionAuthPage />
+    </LazyBoundary>
+  ) : isToolsPath(route) ? (
+    <LazyBoundary label="工具页" resetKey={route}>
+      <ToolsPage />
+    </LazyBoundary>
+  ) : (
+    <HomePage onPrefetchTools={() => void loadToolsPage()} />
+  )
+
   return (
-    <AppProvider>
-      <AccountProvider>
-        <div className="relative isolate min-h-svh">
-          <BackgroundLayer />
-          {isExtensionAuthPath(pathname) ? (
-            <ExtensionAuthPage />
-          ) : isToolsPath(pathname) ? (
-            <ToolsPage />
-          ) : (
-            <HomePage />
-          )}
-        </div>
-      </AccountProvider>
-    </AppProvider>
+    <MotionProvider>
+      <AppProvider>
+        <AccountProvider>
+          <div className="relative isolate min-h-svh">
+            <AccountBackgroundLayer />
+            {page}
+          </div>
+        </AccountProvider>
+      </AppProvider>
+    </MotionProvider>
   )
 }

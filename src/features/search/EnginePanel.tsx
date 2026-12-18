@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Check, Search, Settings2 } from 'lucide-react'
+import { EngineIcon } from '@/components/EngineIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ENGINE_CATEGORIES } from '@/config/search-engines'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
-import { EngineIcon } from './EngineIcon'
 
 export function EnginePanel({
   activeId,

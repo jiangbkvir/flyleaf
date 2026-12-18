@@ -28,7 +28,7 @@ export default tseslint.config(
   },
   {
     // 组件定义文件同时导出元数据、hook 与正文组件，不属于纯组件模块。
-    files: ['src/widgets/defs/**/*.tsx', 'src/widgets/kit/**/*.tsx'],
+    files: ['src/widgets/components/**/*.tsx', 'src/widgets/kit/**/*.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },
@@ -115,6 +115,34 @@ export default tseslint.config(
               disallow: {
                 to: { element: { type: 'app' } },
               },
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      'src/features/**/*.{ts,tsx}',
+      'src/widgets/**/*.{ts,tsx}',
+      'src/components/**/*.{ts,tsx}',
+      'src/store/**/*.{ts,tsx}',
+      'src/lib/**/*.{ts,tsx}',
+      'src/config/**/*.{ts,tsx}',
+      'src/types/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/features/*/*'],
+              message: '跨 feature 引用请通过 @/features/<name> 的 index.ts 统一出口。',
+            },
+            {
+              group: ['@/app', '@/app/*'],
+              message: '下层模块不得反向引用 @/app。',
             },
           ],
         },

@@ -127,14 +127,15 @@ export function CardDialogs({
       </Dialog>
 
       {(() => {
+        const typeId = widgetSettingsId ? cardTypeOf(widgetSettingsId) : null
         const config = widgetSettingsId ? store.cards[widgetSettingsId] : undefined
-        const definition = config ? getWidget(config.type) : undefined
+        const definition = typeId ? getWidget(typeId) : undefined
         const WidgetSettings = definition?.Settings
-        if (!widgetSettingsId || !definition || !WidgetSettings) return null
+        if (!widgetSettingsId || !typeId || !definition || !WidgetSettings) return null
         return (
           <WidgetCardProvider
             instanceId={widgetSettingsId}
-            type={config?.type ?? definition.id}
+            type={config?.type ?? typeId}
           >
             <Dialog open onOpenChange={onWidgetSettingsOpenChange}>
               <DialogContent className="max-w-md p-5">

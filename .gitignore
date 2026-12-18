@@ -21,6 +21,8 @@ dist-ssr
 .cloudflare/
 output/
 .playwright-cli/
+playwright-report/
+test-results/
 
 # Editor directories and files
 .vscode/*

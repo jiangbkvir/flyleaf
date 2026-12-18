@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { LinkIcon } from '@/components/LinkIcon'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,76 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { hostnameOf, initialsOf, hashString, cn } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import type { LinkItem } from '@/types'
-
-const AVATAR_COLORS = [
-  ['#5db31f', '#2f6b12'],
-  ['#f59e0b', '#b45309'],
-  ['#3b82f6', '#1d4ed8'],
-  ['#ec4899', '#be185d'],
-  ['#8b5cf6', '#6d28d9'],
-  ['#14b8a6', '#0f766e'],
-  ['#ef4444', '#b91c1c'],
-  ['#0ea5e9', '#0369a1'],
-]
-
-export function LinkIcon({ link, size = 'md' }: { link: LinkItem; size?: 'sm' | 'md' }) {
-  const host = hostnameOf(link.url)
-  const sources = link.icon
-    ? [link.icon]
-    : host
-      ? [
-          `https://icon.horse/icon/${host}`,
-          `https://icons.duckduckgo.com/ip3/${host}.ico`,
-        ]
-      : []
-  const [sourceIndex, setSourceIndex] = useState(0)
-  const source = sources[sourceIndex]
-  const palette = AVATAR_COLORS[hashString(link.title) % AVATAR_COLORS.length]
-
-  useEffect(() => {
-    setSourceIndex(0)
-  }, [host, link.icon])
-
-  if (!source) {
-    return (
-      <span
-        className={cn(
-          'flex shrink-0 items-center justify-center rounded-[10px] font-semibold text-white shadow-sm',
-          size === 'sm' ? 'size-7 text-[10px]' : 'size-8 text-[11px]',
-        )}
-        style={{ backgroundImage: `linear-gradient(135deg, ${palette[0]}, ${palette[1]})` }}
-      >
-        {initialsOf(link.title)}
-      </span>
-    )
-  }
-
-  return (
-    <span
-      className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/75 shadow-sm',
-        size === 'sm' ? 'size-7' : 'size-8',
-      )}
-    >
-      <img
-        src={source}
-        alt=""
-        className={size === 'sm' ? 'size-4' : 'size-5'}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          if (sourceIndex < sources.length - 1) {
-            setSourceIndex((current) => current + 1)
-          } else {
-            setSourceIndex(sources.length)
-          }
-        }}
-      />
-    </span>
-  )
-}
 
 export function LinkCard({
   link,
