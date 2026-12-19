@@ -15,6 +15,8 @@ describe('工具卡片最大行高', () => {
     expect(maxRowsById.get('health')).toBe(4)
     expect(maxRowsById.get('password')).toBe(4)
     expect(maxRowsById.get('qq-avatar')).toBe(4)
+    expect(maxRowsById.get('ip-lookup')).toBe(6)
+    expect(maxRowsById.get('phone-lookup')).toBe(5)
     expect(maxRowsById.get('kfc')).toBe(6)
     expect(maxRowsById.get('world-clock')).toBe(10)
     expect(maxRowsById.get('clock-display')).toBe(10)
@@ -49,6 +51,8 @@ describe('工具卡片最大行高', () => {
       'qr-generator',
       'qr-decoder',
       'qq-avatar',
+      'ip-lookup',
+      'phone-lookup',
     ]) {
       expect(fillHeightById.get(id), id).toBeFalsy()
     }

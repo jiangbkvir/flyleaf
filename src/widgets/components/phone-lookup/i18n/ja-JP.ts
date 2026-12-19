@@ -1,0 +1,41 @@
+export default {
+  meta: {
+    title: '携帯番号の所在地',
+    description: '中国本土の携帯番号の省、都市、通信事業者、市外局番をオフライン検索',
+  },
+  fields: { phone: '携帯番号', placeholder: '11 桁の番号を入力' },
+  actions: { query: '検索', clear: 'クリア' },
+  labels: {
+    offline: 'オフライン検索',
+    phone: '番号',
+    carrier: '通信事業者',
+    province: '省',
+    city: '都市',
+    postal: '郵便番号',
+    areaCode: '市外局番',
+    unknown: '不明',
+  },
+  carriers: {
+    carrier0: '不明 / 異常',
+    carrier1: '中国移動',
+    carrier2: '中国聯通',
+    carrier3: '中国電信',
+    carrier4: '電信仮想事業者',
+    carrier5: '聯通仮想事業者',
+    carrier6: '移動仮想事業者',
+  },
+  states: {
+    invalid: '有効な中国本土の 11 桁携帯番号を入力してください',
+    loading: 'オフライン番号データを読み込んでいます…',
+    loadFailed: '番号データを読み込めませんでした。後でもう一度お試しください。',
+    empty: '番号を入力して検索してください',
+    notFound: 'この番号の先頭 7 桁はデータにありません',
+    privacy: '番号の先頭は端末内で解析され、電話番号は送信されません',
+  },
+  errors: {
+    tooShort: '電話番号データファイルが短すぎます',
+    indexPosition: '電話番号データのインデックス位置が無効です',
+    indexLength: '電話番号データのインデックス長が無効です',
+    http: '番号データの取得に失敗しました（HTTP {status}）',
+  },
+} as const

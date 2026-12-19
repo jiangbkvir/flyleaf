@@ -10,6 +10,8 @@ const WORK_LAYOUT: ToolLayoutItem[] = [
   { i: 'cron', x: 0, y: 14, w: 12, h: 4 },
   { i: 'qq-avatar', x: 0, y: 18, w: 4, h: 4 },
   { i: 'kfc', x: 4, y: 18, w: 8, h: 4 },
+  { i: 'ip-lookup', x: 4, y: 22, w: 4, h: 5 },
+  { i: 'phone-lookup', x: 8, y: 22, w: 4, h: 4 },
   { i: 'memos', x: 0, y: 0, w: 8, h: 5 },
   { i: 'world-clock', x: 8, y: 8, w: 4, h: 2 },
   { i: 'clock-display', x: 0, y: 22, w: 4, h: 4 },
@@ -84,6 +86,8 @@ const INFO_HIDDEN = [
   'kfc',
   'memos',
   'todos',
+  'ip-lookup',
+  'phone-lookup',
 ]
 
 export function createDefaultToolPages(): ToolPageData[] {

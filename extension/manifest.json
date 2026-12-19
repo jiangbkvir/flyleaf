@@ -24,7 +24,8 @@
     "https://api.diaomao.icu/*",
     "https://bing.biturl.top/*",
     "https://www.bing.com/*",
-    "https://api.bigdatacloud.net/*"
+    "https://api.bigdatacloud.net/*",
+    "https://ipwho.is/*"
   ],
   "optional_host_permissions": [
     "https://*/*",

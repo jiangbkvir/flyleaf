@@ -1,0 +1,41 @@
+export default {
+  meta: {
+    title: '手机号归属地',
+    description: '离线查询中国大陆手机号的省份、城市、运营商与区号',
+  },
+  fields: { phone: '手机号', placeholder: '输入 11 位手机号' },
+  actions: { query: '查询', clear: '清空' },
+  labels: {
+    offline: '离线查询',
+    phone: '号码',
+    carrier: '运营商',
+    province: '省份',
+    city: '城市',
+    postal: '邮编',
+    areaCode: '区号',
+    unknown: '未知',
+  },
+  carriers: {
+    carrier0: '未知/异常',
+    carrier1: '中国移动',
+    carrier2: '中国联通',
+    carrier3: '中国电信',
+    carrier4: '电信虚拟运营商',
+    carrier5: '联通虚拟运营商',
+    carrier6: '移动虚拟运营商',
+  },
+  states: {
+    invalid: '请输入有效的中国大陆 11 位手机号',
+    loading: '正在载入离线号段库…',
+    loadFailed: '号段库加载失败，请稍后重试',
+    empty: '输入手机号后点击查询',
+    notFound: '未收录该号段的归属地信息',
+    privacy: '号段在本机离线解析，手机号不会上传',
+  },
+  errors: {
+    tooShort: '手机号数据文件过短',
+    indexPosition: '手机号数据索引位置无效',
+    indexLength: '手机号数据索引长度无效',
+    http: '号段库请求失败（HTTP {status}）',
+  },
+} as const

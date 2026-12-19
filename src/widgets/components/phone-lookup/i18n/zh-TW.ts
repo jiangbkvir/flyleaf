@@ -1,0 +1,41 @@
+export default {
+  meta: {
+    title: '手機號碼歸屬地',
+    description: '離線查詢中國大陸手機號碼的省份、城市、電信業者與區碼',
+  },
+  fields: { phone: '手機號碼', placeholder: '輸入 11 位手機號碼' },
+  actions: { query: '查詢', clear: '清除' },
+  labels: {
+    offline: '離線查詢',
+    phone: '號碼',
+    carrier: '電信業者',
+    province: '省份',
+    city: '城市',
+    postal: '郵遞區號',
+    areaCode: '區碼',
+    unknown: '未知',
+  },
+  carriers: {
+    carrier0: '未知/異常',
+    carrier1: '中國移動',
+    carrier2: '中國聯通',
+    carrier3: '中國電信',
+    carrier4: '電信虛擬電信業者',
+    carrier5: '聯通虛擬電信業者',
+    carrier6: '移動虛擬電信業者',
+  },
+  states: {
+    invalid: '請輸入有效的中國大陸 11 位手機號碼',
+    loading: '正在載入離線號段庫…',
+    loadFailed: '號段庫載入失敗，請稍後重試',
+    empty: '輸入號碼後點擊查詢',
+    notFound: '未收錄此號段的歸屬地資訊',
+    privacy: '號段在本機離線解析，手機號碼不會上傳',
+  },
+  errors: {
+    tooShort: '手機號碼資料檔過短',
+    indexPosition: '手機號碼資料索引位置無效',
+    indexLength: '手機號碼資料索引長度無效',
+    http: '號段庫請求失敗（HTTP {status}）',
+  },
+} as const
