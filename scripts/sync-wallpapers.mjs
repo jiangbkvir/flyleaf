@@ -1,13 +1,20 @@
-import { access, readdir, rm } from 'node:fs/promises'
+import { access, readdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { dynamicWallpaperObjectKey } from './wallpaper-media.mjs'
+import {
+  dynamicWallpaperUploadPath,
+  mediaBucketNameFromConfig,
+} from './wallpaper-media.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const sourceDirectory = path.join(root, 'public/wallpapers/dynamic/video')
 const distDirectory = path.join(root, 'dist/wallpapers/dynamic/video')
 const args = new Set(process.argv.slice(2))
+const wranglerConfig = JSON.parse(
+  await readFile(path.join(root, 'wrangler.jsonc'), 'utf8'),
+)
+const bucketName = mediaBucketNameFromConfig(wranglerConfig)
 
 if (!args.has('--remote')) {
   throw new Error('上传壁纸需要显式传入 --remote；本脚本不会默认访问 Cloudflare。')
@@ -23,7 +30,7 @@ if (files.length === 0) throw new Error('没有找到动态壁纸 MP4 文件')
 
 function upload(filename) {
   const source = path.join(sourceDirectory, filename)
-  const key = dynamicWallpaperObjectKey(filename)
+  const target = dynamicWallpaperUploadPath(bucketName, filename)
   const child = spawn(
     'npx',
     [
@@ -31,7 +38,7 @@ function upload(filename) {
       'r2',
       'object',
       'put',
-      key,
+      target,
       '--file',
       source,
       '--content-type',
