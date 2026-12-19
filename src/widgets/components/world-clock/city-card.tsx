@@ -1,19 +1,21 @@
 import { cn } from '@/lib/utils'
 import {
-  formatDayOffset,
-  formatOffsetFromLocal,
   formatTimeParts,
-  getCalendarDayOffset,
   getZonedTimeParts,
   type FormatTimeOptions,
   type WorldClockCity,
 } from '@/lib/model/widgets/world-clock'
+
+type PeriodTranslate = (key: 'status.am' | 'status.pm') => string
 
 export function CityClockCard({
   city,
   now,
   option,
   locale = 'zh-CN',
+  translatePeriod,
+  dayLabel,
+  offsetLabel,
   active = false,
   onClick,
   className,
@@ -23,15 +25,18 @@ export function CityClockCard({
   now: Date
   option: FormatTimeOptions
   locale?: string
+  translatePeriod?: PeriodTranslate
+  dayLabel: string
+  offsetLabel: string
   active?: boolean
   onClick: () => void
   className?: string
   wide?: boolean
 }) {
   const parts = getZonedTimeParts(now, city.timeZone)
-  const time = parts ? formatTimeParts(parts, option, locale) : { time: '--:--', period: '' }
-  const day = formatDayOffset(getCalendarDayOffset(now, city.timeZone), locale)
-  const offset = formatOffsetFromLocal(now, city.timeZone, undefined, locale)
+  const time = parts
+    ? formatTimeParts(parts, option, locale, translatePeriod)
+    : { time: '--:--', period: '' }
 
   return (
     <button
@@ -55,7 +60,7 @@ export function CityClockCard({
             active ? 'bg-accent/15 text-accent' : 'text-fg-subtle',
           )}
         >
-          {offset}
+          {offsetLabel}
         </span>
       </span>
       <span
@@ -73,7 +78,9 @@ export function CityClockCard({
           {time.time}
         </span>
       </span>
-      <span className={cn('truncate text-[9px] text-fg-subtle', wide && 'shrink-0')}>{day}</span>
+      <span className={cn('truncate text-[9px] text-fg-subtle', wide && 'shrink-0')}>
+        {dayLabel}
+      </span>
     </button>
   )
 }

@@ -12,6 +12,34 @@ const messages = {
     analog: '指針時鐘',
     standby: '待機時鐘',
   },
+  period: {
+    am: '上午',
+    pm: '下午',
+  },
+  weekdays: {
+    long: {
+      sunday: '星期日',
+      monday: '星期一',
+      tuesday: '星期二',
+      wednesday: '星期三',
+      thursday: '星期四',
+      friday: '星期五',
+      saturday: '星期六',
+    },
+    short: {
+      sunday: '週日',
+      monday: '週一',
+      tuesday: '週二',
+      wednesday: '週三',
+      thursday: '週四',
+      friday: '週五',
+      saturday: '週六',
+    },
+  },
+  date: {
+    full: '{date} {weekday}',
+    compact: '{date} {weekday}',
+  },
   settings: {
     themeSection: '時鐘主題',
     themeDescription: '選擇卡片的數字、翻頁、指針或待機樣式。',

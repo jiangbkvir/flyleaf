@@ -11,6 +11,15 @@ export default {
     outOfRange: '{field}包含超出範圍的值', rangeOrder: '{field}範圍起始值不能大於結束值', noValues: '{field}沒有有效取值',
   },
   weekday: { workday: '工作日', weekend: '週末', single: '每週{day}', range: '每週{from}至週{to}' },
+  weekdayNames: {
+    0: '日',
+    1: '一',
+    2: '二',
+    3: '三',
+    4: '四',
+    5: '五',
+    6: '六',
+  },
   description: {
     everyMinute: '每分鐘執行', everyMinutes: '每 {count} 分鐘執行', hourly: '每小時整點執行', hourlyMinute: '每小時第 {minute} 分執行',
     everyHours: '每 {count} 小時整點執行', everyHoursMinute: '每 {hours} 小時的第 {minute} 分執行', daily: '每天 {time} 執行',

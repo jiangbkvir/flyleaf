@@ -12,6 +12,34 @@ const messages = {
     analog: 'Analog Clock',
     standby: 'Standby Clock',
   },
+  period: {
+    am: 'AM',
+    pm: 'PM',
+  },
+  weekdays: {
+    long: {
+      sunday: 'Sunday',
+      monday: 'Monday',
+      tuesday: 'Tuesday',
+      wednesday: 'Wednesday',
+      thursday: 'Thursday',
+      friday: 'Friday',
+      saturday: 'Saturday',
+    },
+    short: {
+      sunday: 'Sun',
+      monday: 'Mon',
+      tuesday: 'Tue',
+      wednesday: 'Wed',
+      thursday: 'Thu',
+      friday: 'Fri',
+      saturday: 'Sat',
+    },
+  },
+  date: {
+    full: '{weekday}, {date}',
+    compact: '{weekday}, {date}',
+  },
   settings: {
     themeSection: 'Clock theme',
     themeDescription: 'Choose a digital, flip, analog, or standby style for the card.',

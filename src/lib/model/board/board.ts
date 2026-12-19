@@ -1,4 +1,5 @@
 import type { BoardData, MemoItem, TodoItem } from '@/types'
+import { translateCurrent } from '@/lib/i18n/current'
 import { createId } from '@/lib/utils'
 
 export const UNTITLED_MEMO = '无标题备忘录'
@@ -44,7 +45,10 @@ function contentLines(content: string) {
     .filter((line) => Boolean(line) && !/^[-\s:]+$/.test(line))
 }
 
-export function memoTitle(content: string, untitled = UNTITLED_MEMO) {
+export function memoTitle(
+  content: string,
+  untitled = translateCurrent('widgets.board.untitledMemo'),
+) {
   for (const line of content.split('\n')) {
     const trimmed = line.trim()
     if (!trimmed || /^```/.test(trimmed)) continue
@@ -65,6 +69,11 @@ export function memoExcerpt(
   content: string,
   labels: MemoExcerptLabels = {},
 ) {
+  const untitled =
+    labels.untitled ?? translateCurrent('widgets.board.untitledMemo')
+  const blank = labels.blank ?? translateCurrent('widgets.board.blankMemo')
+  const titleOnly =
+    labels.titleOnly ?? translateCurrent('widgets.board.titleOnly')
   const lines = contentLines(content)
   const firstLine = content
     .split('\n')
@@ -73,9 +82,7 @@ export function memoExcerpt(
   if (firstLine && /^#{1,6}\s+/.test(firstLine)) lines.shift()
   const text = lines.join(' ')
   if (!text) {
-    return memoTitle(content, labels.untitled) === (labels.untitled ?? UNTITLED_MEMO)
-      ? (labels.blank ?? '空白备忘录')
-      : (labels.titleOnly ?? '仅标题')
+    return memoTitle(content, untitled) === untitled ? blank : titleOnly
   }
   return truncate(text, MEMO_EXCERPT_LIMIT)
 }

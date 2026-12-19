@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { MessageTranslator } from '@/lib/i18n'
 import {
   fetchHolidayYears,
   holidayYears,
@@ -13,7 +14,7 @@ interface HolidayState {
   error: boolean
 }
 
-export function useHolidayCalendar() {
+export function useHolidayCalendar(translate: MessageTranslator) {
   const [state, setState] = useState<HolidayState>(() => {
     const years = readHolidayCache()
     return { years, loading: years.length === 0, error: false }
@@ -30,7 +31,7 @@ export function useHolidayCalendar() {
 
     let cancelled = false
     setState((current) => ({ ...current, loading: true, error: false }))
-    fetchHolidayYears(holidayYears())
+    fetchHolidayYears(holidayYears(), fetch, undefined, translate)
       .then((result) => {
         if (cancelled) return
         writeHolidayCache(result.years)
@@ -48,7 +49,7 @@ export function useHolidayCalendar() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [translate])
 
   useEffect(() => load(), [load])
 

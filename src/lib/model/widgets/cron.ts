@@ -1,3 +1,5 @@
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
+
 export interface CronFields {
   minute: number[]
   hour: number[]
@@ -69,63 +71,8 @@ const EXPRESSION_ALIASES: Record<string, string> = {
   '@hourly': '0 * * * *',
 }
 
-const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']
-
-const DEFAULT_CRON_TRANSLATOR: CronTranslator = (key, params = {}) => {
-  const value = (name: string) => String(params[name] ?? '')
-  const fields: Record<string, string> = {
-    minute: '分钟',
-    hour: '小时',
-    day: '日期',
-    month: '月份',
-    weekday: '星期',
-  }
-  if (key.startsWith('fields.')) return fields[key.slice('fields.'.length)] ?? key
-  const errors: Record<string, string> = {
-    emptyExpression: '请输入 Cron 表达式',
-    segmentCount: `需要 5 段（分 时 日 月 周），当前为 ${value('count')} 段`,
-    fieldEmpty: `${value('field')}不能为空`,
-    fieldFormat: `${value('field')}格式不正确`,
-    stepFormat: `${value('field')}步长格式不正确`,
-    stepPositive: `${value('field')}步长应为正整数`,
-    stepGreater: `${value('field')}步长应大于 0`,
-    rangeFormat: `${value('field')}范围格式不正确`,
-    outOfRange: `${value('field')}包含超出范围的值`,
-    rangeOrder: `${value('field')}范围起始值不能大于结束值`,
-    noValues: `${value('field')}没有有效取值`,
-  }
-  if (key.startsWith('errors.')) return errors[key.slice('errors.'.length)] ?? key
-  const descriptions: Record<string, string> = {
-    everyMinute: '每分钟执行',
-    everyMinutes: `每 ${value('count')} 分钟执行`,
-    hourly: '每小时整点执行',
-    hourlyMinute: `每小时第 ${value('minute')} 分执行`,
-    everyHours: `每 ${value('count')} 小时整点执行`,
-    everyHoursMinute: `每 ${value('hours')} 小时的第 ${value('minute')} 分执行`,
-    daily: `每天 ${value('time')} 执行`,
-    weekday: `${value('weekday')} ${value('time')} 执行`,
-    monthly: `每月 ${value('day')} 日 ${value('time')} 执行`,
-    yearly: `每年 ${value('month')} 月 ${value('day')} 日 ${value('time')} 执行`,
-    month: `${value('month')} 月`,
-    day: `${value('day')} 日`,
-    weekdayFallback: `星期 ${value('weekday')}`,
-    everyDay: '每天',
-    everyHourMinute: `每小时第 ${value('minute')} 分`,
-    minuteStep: `每 ${value('count')} 分钟`,
-    minuteOnly: `第 ${value('minute')} 分`,
-    hoursWithClock: `每 ${value('count')} 小时 ${value('clock')}`,
-    generic: `${value('date')} ${value('clock')} 执行`,
-  }
-  if (key.startsWith('description.')) return descriptions[key.slice('description.'.length)] ?? key
-  const weekday: Record<string, string> = {
-    workday: '工作日',
-    weekend: '周末',
-    single: `每周${value('day')}`,
-    range: `每周${value('from')}至周${value('to')}`,
-  }
-  if (key.startsWith('weekday.')) return weekday[key.slice('weekday.'.length)] ?? key
-  return key
-}
+const DEFAULT_CRON_TRANSLATOR: CronTranslator = (key, params) =>
+  translateCurrentWidgetMessage('cron', key, params)
 
 function normalizeExpression(expression: string) {
   const trimmed = expression.trim().replace(/\s+/g, ' ')
@@ -146,7 +93,7 @@ function parseField(
   translate: CronTranslator,
 ): { values?: number[]; error?: string } {
   const text = raw.trim()
-  const field = translate(`fields.${spec.key}`)
+  const field = translate(`fields.${spec.key}.label`)
   if (!text) return { error: translate('errors.fieldEmpty', { field }) }
 
   const values = new Set<number>()
@@ -234,13 +181,14 @@ function weekdayText(part: string, translate: CronTranslator): string | null {
   if (part === '1-5') return translate('weekday.workday')
   if (part === '0,6' || part === '6,0') return translate('weekday.weekend')
   if (/^\d$/.test(part)) {
-    return translate('weekday.single', { day: WEEKDAY_LABELS[Number(part) % 7] })
+    const day = Number(part) % 7
+    return translate('weekday.single', { day: translate(`weekdayNames.${day}`) })
   }
   if (/^\d-\d$/.test(part)) {
     const [from, to] = part.split('-').map(Number)
     return translate('weekday.range', {
-      from: WEEKDAY_LABELS[from % 7],
-      to: WEEKDAY_LABELS[to % 7],
+      from: translate(`weekdayNames.${from % 7}`),
+      to: translate(`weekdayNames.${to % 7}`),
     })
   }
   return null

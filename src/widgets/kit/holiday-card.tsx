@@ -1,21 +1,33 @@
 import { useMemo } from 'react'
 import { CalendarDays, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useI18n } from '@/lib/i18n'
+import type { MessageTranslator } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import {
   formatHolidayRange,
+  holidayNameKey,
   mergeHolidayYears,
   upcomingHolidays,
 } from '@/lib/model/widgets/holiday'
+import type { SupportedLocale } from '@/types'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useHolidayCalendar } from './use-holidays'
 
-export function HolidayCalendarBody() {
-  const { t, locale } = useI18n()
+function holidayLabel(name: string, translate: MessageTranslator) {
+  const key = holidayNameKey(name)
+  return key ? translate(`widgets.holiday.names.${key}`) : name
+}
+
+export function HolidayCalendarBody({
+  translate: t,
+  locale,
+}: {
+  translate: MessageTranslator
+  locale: SupportedLocale
+}) {
   const { height } = useCardViewport()
-  const { years, loading, error, retry } = useHolidayCalendar()
+  const { years, loading, error, retry } = useHolidayCalendar(t)
   const periods = useMemo(() => mergeHolidayYears(years), [years])
   const occurrences = useMemo(
     () => upcomingHolidays(periods, new Date(), 99),
@@ -97,7 +109,7 @@ export function HolidayCalendarBody() {
                 tiny ? 'text-[13px]' : 'text-[15px]',
               )}
             >
-              {current.name}
+              {holidayLabel(current.name, t)}
             </p>
             <p className="mt-0.5 truncate text-[10px] text-fg-subtle">
               {formatHolidayRange(current, locale)}
@@ -169,7 +181,9 @@ export function HolidayCalendarBody() {
                   className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-tile/60"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11.5px] text-fg">{holiday.name}</p>
+                    <p className="truncate text-[11.5px] text-fg">
+                      {holidayLabel(holiday.name, t)}
+                    </p>
                     <p className="truncate text-[9.5px] text-fg-subtle">
                       {t('widgets.holiday.rangeDays', {
                         range: formatHolidayRange(holiday, locale),

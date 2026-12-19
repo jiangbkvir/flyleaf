@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react'
 import { Crepe } from '@milkdown/crepe'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/frame.css'
-import { useI18n, type I18nRuntime } from '@/lib/i18n'
+import {
+  useI18n,
+  type I18nRuntime,
+  type MessageTranslator,
+} from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface MarkdownEditorProps {
@@ -11,6 +15,7 @@ interface MarkdownEditorProps {
   onSubmit?: () => void
   onBlur?: () => void
   className?: string
+  translate?: MessageTranslator
 }
 
 function createFeatureConfigs(t: I18nRuntime['t']) {
@@ -69,8 +74,11 @@ export default function MarkdownEditor({
   onSubmit,
   onBlur,
   className,
+  translate,
 }: MarkdownEditorProps) {
-  const { locale, t } = useI18n()
+  const i18n = useI18n()
+  const { locale } = i18n
+  const t = translate ?? i18n.t
   const rootRef = useRef<HTMLDivElement>(null)
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)

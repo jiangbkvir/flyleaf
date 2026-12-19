@@ -149,6 +149,28 @@ export interface ClockDisplayTime {
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
 const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const WEEKDAY_KEYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const
+
+export type ClockDisplayTranslateKey =
+  | 'period.am'
+  | 'period.pm'
+  | 'date.full'
+  | 'date.compact'
+  | `weekdays.long.${(typeof WEEKDAY_KEYS)[number]}`
+  | `weekdays.short.${(typeof WEEKDAY_KEYS)[number]}`
+
+export type ClockDisplayTranslate = (
+  key: ClockDisplayTranslateKey,
+  params?: Record<string, string | number | undefined>,
+) => string
 
 function pad(value: number) {
   return String(value).padStart(2, '0')
@@ -157,7 +179,11 @@ function pad(value: number) {
 export function formatClockDisplayPeriod(
   date: Date,
   locale: SupportedLocale = 'zh-CN',
+  translate?: ClockDisplayTranslate,
 ): string {
+  const key = date.getHours() < 12 ? 'period.am' : 'period.pm'
+  const translated = translate?.(key)
+  if (translated && translated !== key) return translated
   try {
     const parts = new Intl.DateTimeFormat(locale, {
       hour: 'numeric',
@@ -186,6 +212,7 @@ export function formatClockDisplayTime(
   date: Date,
   hour12: boolean,
   locale: SupportedLocale = 'zh-CN',
+  translate?: ClockDisplayTranslate,
 ): ClockDisplayTime {
   const hour24 = date.getHours()
   const hour = hour12 ? hour24 % 12 || 12 : hour24
@@ -197,7 +224,7 @@ export function formatClockDisplayTime(
     hourText,
     minuteText,
     secondText,
-    period: hour12 ? formatClockDisplayPeriod(date, locale) : '',
+    period: hour12 ? formatClockDisplayPeriod(date, locale, translate) : '',
     text: `${hourText}:${minuteText}`,
   }
 }
@@ -220,7 +247,28 @@ export function formatClockDisplayDate(
   date: Date,
   compact = false,
   locale: SupportedLocale = 'zh-CN',
+  translate?: ClockDisplayTranslate,
 ) {
+  if (translate) {
+    const weekdayKey = `weekdays.${compact ? 'short' : 'long'}.${
+      WEEKDAY_KEYS[date.getDay()]
+    }` as ClockDisplayTranslateKey
+    const translatedWeekday = translate(weekdayKey)
+    const dateText = new Intl.DateTimeFormat(locale, {
+      ...(compact
+        ? { month: 'long', day: 'numeric' }
+        : { year: 'numeric', month: 'long', day: 'numeric' }),
+    }).format(date)
+    const weekday =
+      translatedWeekday !== weekdayKey
+        ? translatedWeekday
+        : new Intl.DateTimeFormat(locale, {
+            weekday: compact ? 'short' : 'long',
+          }).format(date)
+    const templateKey = compact ? 'date.compact' : 'date.full'
+    const template = translate(templateKey, { date: dateText, weekday })
+    if (template !== templateKey) return template
+  }
   if (locale === 'zh-CN') return formatZhClockDate(date, compact)
 
   const dateText = new Intl.DateTimeFormat(locale, {

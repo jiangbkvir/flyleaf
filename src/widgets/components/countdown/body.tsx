@@ -26,7 +26,7 @@ import {
   LUNAR_DAY_NAMES,
   LUNAR_MONTH_NAMES,
 } from '@/lib/model/widgets/lunar'
-import { useWidgetI18n } from '@/lib/i18n'
+import { useWidgetI18n, type MessageTranslator } from '@/lib/i18n'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { HolidayCalendarBody } from '@/widgets/kit/holiday-card'
 import { useWidgetCard } from '@/widgets/kit/card-context'
@@ -232,7 +232,12 @@ function CountdownForm({
 }
 
 export default function CountdownBody() {
-  const { t } = useWidgetI18n<typeof zhCNMessages>('countdown')
+  const { t, locale } = useWidgetI18n<typeof zhCNMessages>('countdown')
+  const holidayTranslate = useMemo<MessageTranslator>(
+    () => (key, params) =>
+      t(key as Parameters<typeof t>[0], params),
+    [t],
+  )
   const { height } = useCardViewport()
   const today = useMemo(() => todayISO(), [])
   const { data: config, update } = useWidgetCard({ items: EMPTY_COUNTDOWN_ITEMS })
@@ -285,7 +290,7 @@ export default function CountdownBody() {
       </div>
 
       {tab === 'holiday' ? (
-        <HolidayCalendarBody />
+        <HolidayCalendarBody translate={holidayTranslate} locale={locale} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           <div
@@ -336,7 +341,7 @@ export default function CountdownBody() {
               )}
             >
               {sorted.map((item) => {
-                const info = countdownInfo(item)
+                const info = countdownInfo(item, new Date(), t)
                 const isLunar = item.calendar === 'lunar'
                 const displayDate = resolveCountdownDate(item)
                 const lunarLabel = isLunar

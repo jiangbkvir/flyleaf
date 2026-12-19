@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useI18n } from '@/lib/i18n'
+import type { MessageTranslator } from '@/lib/i18n'
 import { SIXTY_FEEDS, type FeedRow, type SixtyFeed } from '@/lib/api/sixty'
 import { skeletonCount } from '@/widgets/kit/fit'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useSixtyFeed } from '@/widgets/kit/use-sixty-feed'
+import { useWidgetText } from '@/widgets/kit/use-widget-text'
 
 export function Skeleton({ count = 5 }: { count?: number }) {
   return (
@@ -32,6 +33,7 @@ export function FeedBody({
   onRetry,
   emptyText,
   maxItems,
+  translate,
 }: {
   rows: FeedRow[]
   loading: boolean
@@ -41,8 +43,9 @@ export function FeedBody({
   onRetry: () => void
   emptyText?: string
   maxItems?: number
+  translate: MessageTranslator
 }) {
-  const { t } = useI18n()
+  const t = translate
   const { height } = useCardViewport()
   const limit = maxItems ?? Number.POSITIVE_INFINITY
   const dense = height > 0 && height < 170
@@ -124,7 +127,8 @@ export function FeedBody({
 }
 
 export function FeedWidgetBody({ feed }: { feed: SixtyFeed }) {
-  const { loading, refreshing, error, data, retry } = useSixtyFeed(feed)
+  const t = useWidgetText(feed.id)
+  const { loading, refreshing, error, data, retry } = useSixtyFeed(feed, t)
   return (
     <FeedBody
       rows={data.rows}
@@ -134,6 +138,7 @@ export function FeedWidgetBody({ feed }: { feed: SixtyFeed }) {
       onRefresh={retry}
       onRetry={retry}
       maxItems={feed.kind === 'hot' ? 10 : 12}
+      translate={t}
     />
   )
 }

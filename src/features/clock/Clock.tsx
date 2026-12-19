@@ -1,9 +1,12 @@
 import { useClock } from '@/lib/ui/use-clock'
 import { useApp } from '@/store/app-store'
 import { formatClockDate } from '@/lib/format/date-format'
-import { lunarDateText } from '@/lib/model/widgets/lunar'
+import {
+  formatLunarDate,
+  getLunarDateParts,
+} from '@/lib/model/widgets/lunar'
 import { cn } from '@/lib/utils'
-import { useI18n } from '@/lib/i18n'
+import { useI18n, type MessageTranslator } from '@/lib/i18n'
 
 function pad(value: number) {
   return String(value).padStart(2, '0')
@@ -18,6 +21,8 @@ export function Clock({
 }) {
   const { settings, updateLayout } = useApp()
   const { t, locale } = useI18n()
+  const translate: MessageTranslator = (key, params) =>
+    t(key as Parameters<typeof t>[0], params)
   const { clock } = settings
   const now = useClock(clock.showTime && clock.showSeconds)
 
@@ -34,7 +39,13 @@ export function Clock({
   const weekdayText = clock.showWeekday
     ? t((['clock.sunday', 'clock.monday', 'clock.tuesday', 'clock.wednesday', 'clock.thursday', 'clock.friday', 'clock.saturday'][now.getDay()]) as Parameters<typeof t>[0])
     : ''
-  const lunarText = clock.showLunar === false ? '' : lunarDateText(now)
+  const lunarParts = clock.showLunar === false ? null : getLunarDateParts(now)
+  const lunarText = lunarParts
+    ? formatLunarDate(lunarParts, locale, translate, {
+        named: 'clock.lunarDateNamed',
+        numeric: 'clock.lunarDateNumeric',
+      })
+    : ''
   const card = (clock.template ?? 'card') === 'card'
 
   return (

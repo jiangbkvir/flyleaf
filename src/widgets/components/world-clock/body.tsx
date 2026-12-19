@@ -18,6 +18,34 @@ import { CityClockCard } from './city-card'
 import zhCNMessages from './i18n/zh-CN'
 
 type WorldClockView = 'focus' | 'list'
+type WorldClockTranslate = ReturnType<
+  typeof useWidgetI18n<typeof zhCNMessages>
+>['t']
+
+function cityDayLabel(
+  now: Date,
+  timeZone: string,
+  t: WorldClockTranslate,
+): string {
+  return formatDayOffset(
+    getCalendarDayOffset(now, timeZone),
+    (key, params) =>
+      t(`status.${key}` as Parameters<typeof t>[0], params),
+  )
+}
+
+function cityOffsetLabel(
+  now: Date,
+  timeZone: string,
+  t: WorldClockTranslate,
+): string {
+  return formatOffsetFromLocal(
+    now,
+    timeZone,
+    undefined,
+    t('status.local'),
+  )
+}
 
 const WORLD_CLOCK_DEFAULTS: { view: WorldClockView; selectedId: string } = {
   view: 'focus',
@@ -62,10 +90,10 @@ export default function WorldClockBody() {
   ]
   const selectedParts = getZonedTimeParts(now, selected.timeZone)
   const selectedTime = selectedParts
-    ? formatTimeParts(selectedParts, option, locale)
+    ? formatTimeParts(selectedParts, option, locale, t)
     : { time: '--:--', period: '' }
-  const selectedOffset = formatOffsetFromLocal(now, selected.timeZone, undefined, locale)
-  const selectedDay = formatDayOffset(getCalendarDayOffset(now, selected.timeZone), locale)
+  const selectedOffset = cityOffsetLabel(now, selected.timeZone, t)
+  const selectedDay = cityDayLabel(now, selected.timeZone, t)
   const selectedDate = selectedParts
     ? formatDate(
         new Date(selectedParts.year, selectedParts.month - 1, selectedParts.day),
@@ -176,6 +204,9 @@ export default function WorldClockBody() {
                 now={now}
                 option={option}
                 locale={locale}
+                translatePeriod={t}
+                dayLabel={cityDayLabel(now, city.timeZone, t)}
+                offsetLabel={cityOffsetLabel(now, city.timeZone, t)}
                 onClick={() => update({ selectedId: city.id })}
                 wide={
                   otherCities.length % 2 === 1 &&
@@ -294,6 +325,8 @@ export default function WorldClockBody() {
                   now={now}
                   option={option}
                   locale={locale}
+                  dayLabel={cityDayLabel(now, city.timeZone, t)}
+                  offsetLabel={cityOffsetLabel(now, city.timeZone, t)}
                   active={city.id === selected.id}
                   onClick={() => update({ selectedId: city.id, view: 'focus' })}
                 />
@@ -301,9 +334,9 @@ export default function WorldClockBody() {
             : translatedCities.map((city, index) => {
                 const parts = getZonedTimeParts(now, city.timeZone)
                 const time = parts
-                  ? formatTimeParts(parts, option, locale)
+                  ? formatTimeParts(parts, option, locale, t)
                   : { time: '--:--', period: '' }
-                const day = formatDayOffset(getCalendarDayOffset(now, city.timeZone), locale)
+                const day = cityDayLabel(now, city.timeZone, t)
                 const active = city.id === selected.id
                 return (
                   <button
@@ -346,7 +379,7 @@ export default function WorldClockBody() {
                       </span>
                       {!small ? (
                         <span className="w-8 text-right text-[9px] tabular-nums text-fg-subtle">
-                          {formatOffsetFromLocal(now, city.timeZone, undefined, locale)}
+                          {cityOffsetLabel(now, city.timeZone, t)}
                         </span>
                       ) : null}
                     </span>

@@ -1,3 +1,4 @@
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
 import { sixtyEndpoint } from './sixty'
 
 export const EPIC_GAMES_PATH = '/v2/epic'
@@ -123,12 +124,15 @@ export function formatEpicDate(timestamp?: number, locale = 'zh-CN'): string {
 export function epicDeadlineLabel(
   game: EpicGame,
   locale = 'zh-CN',
-  translate: (key: 'limited' | 'upcoming' | 'until' | 'from', params?: { date: string }) => string = (key, params) => {
-    if (key === 'limited') return '限时免费'
-    if (key === 'upcoming') return '即将免费'
-    if (key === 'until') return `免费至 ${params?.date ?? ''}`
-    return `${params?.date ?? ''} 起免费`
-  },
+  translate: (
+    key: 'limited' | 'upcoming' | 'until' | 'from',
+    params?: { date: string },
+  ) => string = (key, params) =>
+    translateCurrentWidgetMessage(
+      'epic-games',
+      `deadline.${key}`,
+      params,
+    ),
 ): string {
   const date = formatEpicDate(game.freeEndAt, locale)
   if (!date) return translate(game.isFreeNow ? 'limited' : 'upcoming')

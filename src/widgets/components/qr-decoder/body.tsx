@@ -17,8 +17,12 @@ import {
   isHttpUrl,
   qrImageFileError,
 } from '@/lib/model/widgets/qrcode'
+import {
+  LocalizedError,
+  localizedErrorMessage,
+  useWidgetI18n,
+} from '@/lib/i18n'
 import { useCardViewport } from '@/widgets/kit/viewport'
-import { useWidgetI18n } from '@/lib/i18n'
 import zhCNMessages from './i18n/zh-CN'
 
 type Translate = ReturnType<typeof useWidgetI18n<typeof zhCNMessages>>['t']
@@ -27,7 +31,7 @@ function loadImage(src: string, t: Translate): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error(t('states.imageLoad')))
+    image.onerror = () => reject(new LocalizedError(t('states.imageLoad')))
     image.src = src
   })
 }
@@ -37,20 +41,22 @@ async function decodeQrFile(file: File, t: Translate): Promise<string> {
   try {
     const image = await loadImage(url, t)
     const fitted = fitQrDecodeSize(image.naturalWidth, image.naturalHeight)
-    if (!fitted.width || !fitted.height) throw new Error(t('states.dimensions'))
+    if (!fitted.width || !fitted.height) {
+      throw new LocalizedError(t('states.dimensions'))
+    }
 
     const canvas = document.createElement('canvas')
     canvas.width = fitted.width
     canvas.height = fitted.height
     const context = canvas.getContext('2d', { willReadFrequently: true })
-    if (!context) throw new Error(t('states.unsupported'))
+    if (!context) throw new LocalizedError(t('states.unsupported'))
 
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, fitted.width, fitted.height)
     context.drawImage(image, 0, 0, fitted.width, fitted.height)
     const pixels = context.getImageData(0, 0, fitted.width, fitted.height)
     const value = decodeQrPixels(pixels.data, fitted.width, fitted.height)
-    if (!value) throw new Error(t('states.notFound'))
+    if (!value) throw new LocalizedError(t('states.notFound'))
     return value
   } finally {
     URL.revokeObjectURL(url)
@@ -102,7 +108,7 @@ export default function QrDecoderBody() {
       setResult(value)
       toast.success(t('states.success'))
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : t('states.error')
+      const message = localizedErrorMessage(reason, t('states.error'))
       setError(message)
       toast.error(message)
     } finally {

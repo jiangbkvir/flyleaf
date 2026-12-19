@@ -18,11 +18,12 @@ import { CSS } from '@dnd-kit/utilities'
 import { Check, ChevronDown, GripVertical, List, ListFilter, Plus, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { activeTodos, allTodos, completedTodos } from '@/lib/model/board/board'
-import { useI18n } from '@/lib/i18n'
+import type { MessageTranslator } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { STORAGE_KEYS } from '@/lib/storage/storage'
 import { cn } from '@/lib/utils'
 import type { TodoItem } from '@/types'
+import { useWidgetText } from '@/widgets/kit/use-widget-text'
 
 type TodosView = 'split' | 'all'
 const TODOS_VIEW_KEY = STORAGE_KEYS.todosView
@@ -42,14 +43,15 @@ function TodoRow({
   onDelete,
   onRename,
   draggable,
+  t,
 }: {
   todo: TodoItem
   onToggle: () => void
   onDelete: () => void
   onRename: (text: string) => void
   draggable: boolean
+  t: MessageTranslator
 }) {
-  const { t } = useI18n()
   const {
     attributes,
     listeners,
@@ -162,8 +164,8 @@ function TodoRow({
   )
 }
 
-export function TodosTab() {
-  const { t } = useI18n()
+export function TodosTab({ widgetId }: { widgetId?: string }) {
+  const t = useWidgetText(widgetId)
   const { board, addTodo, toggleTodo, deleteTodo, moveTodo, updateTodoText, clearCompletedTodos } =
     useApp()
   const active = useMemo(() => activeTodos(board.todos), [board.todos])
@@ -289,6 +291,7 @@ export function TodosTab() {
                 onToggle={() => toggleTodo(todo.id)}
                 onDelete={() => deleteTodo(todo.id)}
                 onRename={(value) => updateTodoText(todo.id, value)}
+                t={t}
               />
             ))}
             {completed.length > 0 ? (
@@ -328,6 +331,7 @@ export function TodosTab() {
                     onToggle={() => toggleTodo(todo.id)}
                     onDelete={() => deleteTodo(todo.id)}
                     onRename={(value) => updateTodoText(todo.id, value)}
+                    t={t}
                   />
                 ))}
               </div>
@@ -371,6 +375,7 @@ export function TodosTab() {
                     onToggle={() => toggleTodo(todo.id)}
                     onDelete={() => deleteTodo(todo.id)}
                     onRename={(value) => updateTodoText(todo.id, value)}
+                    t={t}
                   />
                 ))}
               </div>

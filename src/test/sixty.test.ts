@@ -6,6 +6,13 @@ import {
   SIXTY_FEEDS,
   sixtyEndpoint,
 } from '@/lib/api/sixty'
+import { translateMessage, type MessageTranslator, type MessageTree } from '@/lib/i18n'
+import type { SupportedLocale } from '@/types'
+import { formatDailyDate } from '@/widgets/kit/feeds/daily-date'
+import enUS from '@/widgets/components/60s/i18n/en-US'
+import jaJP from '@/widgets/components/60s/i18n/ja-JP'
+import zhCN from '@/widgets/components/60s/i18n/zh-CN'
+import zhTW from '@/widgets/components/60s/i18n/zh-TW'
 
 describe('60s API 地址', () => {
   it('空地址回退到默认实例', () => {
@@ -92,7 +99,7 @@ describe('normalizeFeed', () => {
     const result = normalizeFeed('history', {
       items: [{ title: '事件', year: '1990', link: 'https://c.com' }],
     })
-    expect(result.rows[0]).toMatchObject({ title: '事件', link: 'https://c.com', meta: '1990 年' })
+    expect(result.rows[0]).toMatchObject({ title: '事件', link: 'https://c.com', meta: '1990' })
   })
 
   it('归一化 AI 资讯', () => {
@@ -105,5 +112,58 @@ describe('normalizeFeed', () => {
   it('非数组数据返回空列表', () => {
     expect(normalizeFeed('weibo', null).rows).toEqual([])
     expect(normalizeFeed('it', {}).rows).toEqual([])
+  })
+})
+
+const sixtyMessages: Record<SupportedLocale, MessageTree> = {
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+  'en-US': enUS,
+  'ja-JP': jaJP,
+}
+
+function sixtyTranslator(locale: SupportedLocale): MessageTranslator {
+  return (key, params) =>
+    translateMessage(sixtyMessages[locale], key, locale, params)
+}
+
+describe('60s 日报日期', () => {
+  const daily = {
+    date: '2026-12-01',
+    day_of_week: '星期二',
+    lunar_date: '丙午年十月廿三',
+  }
+
+  it('中文按公历、星期与命名农历展示', () => {
+    expect(formatDailyDate(daily, 'zh-CN', sixtyTranslator('zh-CN'))).toBe(
+      '2026年12月1日 · 星期二 · 丙午年 十月廿三',
+    )
+  })
+
+  it('英文与日文不直接展示接口中的中文星期和农历', () => {
+    const english = formatDailyDate(daily, 'en-US', sixtyTranslator('en-US'))
+    const japanese = formatDailyDate(daily, 'ja-JP', sixtyTranslator('ja-JP'))
+
+    expect(english).toBe('December 1, 2026 · Tuesday · Lunar date 2026-10-23')
+    expect(japanese).toBe('2026年12月1日 · 火曜日 · 旧暦 2026年10月23日')
+    for (const text of [english, japanese]) {
+      expect(text).not.toContain('星期二')
+      expect(text).not.toContain('丙午')
+      expect(text).not.toContain('十月廿三')
+    }
+  })
+
+  it('非法日期仅在中文回退接口原文', () => {
+    const invalid = {
+      date: 'not-a-date',
+      day_of_week: '星期二',
+      lunar_date: '丙午年十月廿三',
+    }
+    expect(formatDailyDate(invalid, 'zh-CN', sixtyTranslator('zh-CN'))).toBe(
+      'not-a-date · 星期二 · 丙午年十月廿三',
+    )
+    expect(formatDailyDate(invalid, 'en-US', sixtyTranslator('en-US'))).toBe(
+      'not-a-date',
+    )
   })
 })

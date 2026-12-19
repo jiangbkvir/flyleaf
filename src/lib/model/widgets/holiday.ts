@@ -1,3 +1,5 @@
+import { translateCurrent } from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 import type { SupportedLocale } from '@/types'
 
 const DAY_MS = 86_400_000
@@ -31,6 +33,28 @@ export interface HolidayOccurrence extends HolidayPeriod {
   daysUntilStart: number
   daysRemaining: number
 }
+
+const HOLIDAY_NAME_KEYS: Record<string, string> = {
+  元旦: 'newYearsDay',
+  春节: 'springFestival',
+  清明节: 'qingming',
+  劳动节: 'laborDay',
+  端午节: 'dragonBoat',
+  中秋节: 'midAutumn',
+  国庆节: 'nationalDay',
+}
+
+export function holidayNameKey(name: string): string | null {
+  return HOLIDAY_NAME_KEYS[name.trim()] ?? null
+}
+
+type HolidayTranslate = (
+  key:
+    | 'widgets.holiday.apiError'
+    | 'widgets.holiday.fetchYearError'
+    | 'widgets.holiday.fetchFailed',
+  params?: Record<string, string | number | undefined>,
+) => string
 
 interface DateParts {
   year: number
@@ -196,7 +220,29 @@ export function formatHolidayRange(
   const start = parseISODate(period.startDate)
   const end = parseISODate(period.endDate)
   if (!start || !end) return period.startDate
-  if (locale !== 'zh-CN' && locale !== 'zh-TW') {
+  if (locale === 'zh-TW') {
+    const fullFormat = new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })
+    const shortFormat = new Intl.DateTimeFormat(locale, {
+      month: 'numeric',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })
+    const startText = fullFormat.format(dateFromParts(start))
+    if (start.year === end.year && start.month === end.month && start.day === end.day) {
+      return startText
+    }
+    const endText =
+      start.year === end.year
+        ? shortFormat.format(dateFromParts(end))
+        : fullFormat.format(dateFromParts(end))
+    return `${startText}–${endText}`
+  }
+  if (locale !== 'zh-CN') {
     const dayFormat = new Intl.DateTimeFormat(locale, {
       year: 'numeric',
       month: 'short',
@@ -296,6 +342,7 @@ async function requestJson(
   url: string,
   fetchImpl: typeof fetch,
   timeoutMs: number,
+  translate?: HolidayTranslate,
 ): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -305,7 +352,14 @@ async function requestJson(
       cache: 'no-store',
       headers: { Accept: 'application/json' },
     })
-    if (!response.ok) throw new Error(`节假日接口返回 ${response.status}`)
+    if (!response.ok) {
+      throw new LocalizedError(
+        translate?.('widgets.holiday.apiError', { status: response.status }) ??
+          translateCurrent('widgets.holiday.apiError', {
+            status: response.status,
+          }),
+      )
+    }
     return await response.json()
   } finally {
     clearTimeout(timer)
@@ -316,11 +370,12 @@ export async function fetchHolidayYear(
   year: number,
   fetchImpl: typeof fetch = fetch,
   timeoutMs = FETCH_TIMEOUT_MS,
+  translate?: HolidayTranslate,
 ): Promise<HolidayYearData> {
   let lastError: unknown
   for (const source of HOLIDAY_SOURCES) {
     try {
-      const payload = await requestJson(source(year), fetchImpl, timeoutMs)
+      const payload = await requestJson(source(year), fetchImpl, timeoutMs, translate)
       const normalized = normalizeHolidayYear(unwrapHolidayPayload(payload))
       if (normalized) return normalized
     } catch (error) {
@@ -329,25 +384,37 @@ export async function fetchHolidayYear(
   }
   throw lastError instanceof Error
     ? lastError
-    : new Error(`无法获取 ${year} 年节假日数据`)
+    : new LocalizedError(
+        translate?.('widgets.holiday.fetchYearError', { year }) ??
+          translateCurrent('widgets.holiday.fetchYearError', { year }),
+      )
 }
 
 export async function fetchHolidayYears(
   years: number[],
   fetchImpl: typeof fetch = fetch,
   timeoutMs = FETCH_TIMEOUT_MS,
+  translate?: HolidayTranslate,
 ): Promise<{ years: HolidayYearData[]; failedYears: number[] }> {
   const results = await Promise.all(
     years.map(async (year) => {
       try {
-        return { year, data: await fetchHolidayYear(year, fetchImpl, timeoutMs) }
+        return {
+          year,
+          data: await fetchHolidayYear(year, fetchImpl, timeoutMs, translate),
+        }
       } catch {
         return { year, data: null }
       }
     }),
   )
   const loaded = results.flatMap((result) => (result.data ? [result.data] : []))
-  if (loaded.length === 0) throw new Error('节假日数据获取失败')
+  if (loaded.length === 0) {
+    throw new LocalizedError(
+      translate?.('widgets.holiday.fetchFailed') ??
+        translateCurrent('widgets.holiday.fetchFailed'),
+    )
+  }
   return {
     years: loaded,
     failedYears: results.filter((result) => !result.data).map((result) => result.year),

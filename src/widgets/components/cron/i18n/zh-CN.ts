@@ -17,6 +17,15 @@ export default {
     noValues: '{field}没有有效取值',
   },
   weekday: { workday: '工作日', weekend: '周末', single: '每周{day}', range: '每周{from}至周{to}' },
+  weekdayNames: {
+    0: '日',
+    1: '一',
+    2: '二',
+    3: '三',
+    4: '四',
+    5: '五',
+    6: '六',
+  },
   description: {
     everyMinute: '每分钟执行', everyMinutes: '每 {count} 分钟执行', hourly: '每小时整点执行',
     hourlyMinute: '每小时第 {minute} 分执行', everyHours: '每 {count} 小时整点执行',

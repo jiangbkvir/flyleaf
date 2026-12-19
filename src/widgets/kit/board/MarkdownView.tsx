@@ -1,9 +1,16 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { useI18n } from '@/lib/i18n'
+import { useI18n, type MessageTranslator } from '@/lib/i18n'
 
-export function MarkdownView({ content }: { content: string }) {
-  const { t } = useI18n()
+export function MarkdownView({
+  content,
+  translate,
+}: {
+  content: string
+  translate?: MessageTranslator
+}) {
+  const i18n = useI18n()
+  const t = translate ?? i18n.t
 
   if (!content.trim()) {
     return (

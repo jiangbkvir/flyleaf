@@ -85,13 +85,13 @@ export default function QrGeneratorBody() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [content, level])
+  }, [content, level, t])
 
   function copyContent() {
     if (!content) return
     void navigator.clipboard?.writeText(content).then(() => {
       setCopied(true)
-      toast.success('二维码内容已复制')
+      toast.success(t('states.copied'))
       window.setTimeout(() => setCopied(false), 1200)
     })
   }

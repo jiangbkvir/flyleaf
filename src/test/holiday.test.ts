@@ -5,6 +5,7 @@ import {
   fetchHolidayYear,
   fetchHolidayYears,
   formatHolidayRange,
+  holidayNameKey,
   holidayYears,
   mergeHolidayYears,
   normalizeHolidayYear,
@@ -14,6 +15,12 @@ import {
   type HolidayDay,
   type HolidayYearData,
 } from '@/lib/model/widgets/holiday'
+import { translateMessage, type MessageTree } from '@/lib/i18n'
+import type { SupportedLocale } from '@/types'
+import countdownEnUS from '@/widgets/components/countdown/i18n/en-US'
+import countdownJaJP from '@/widgets/components/countdown/i18n/ja-JP'
+import countdownZhCN from '@/widgets/components/countdown/i18n/zh-CN'
+import countdownZhTW from '@/widgets/components/countdown/i18n/zh-TW'
 
 const y2026: HolidayYearData = {
   year: 2026,
@@ -57,6 +64,56 @@ function errorResponse(): Response {
 }
 
 describe('节假日数据归一化', () => {
+  const knownHolidayNames = [
+    '元旦',
+    '春节',
+    '清明节',
+    '劳动节',
+    '端午节',
+    '中秋节',
+    '国庆节',
+  ]
+
+  it('已知节日名称映射为稳定翻译键，未知名称保留', () => {
+    expect(knownHolidayNames.map(holidayNameKey)).toEqual([
+      'newYearsDay',
+      'springFestival',
+      'qingming',
+      'laborDay',
+      'dragonBoat',
+      'midAutumn',
+      'nationalDay',
+    ])
+    expect(holidayNameKey('教师节')).toBeNull()
+  })
+
+  it('倒数日组件的四语包覆盖全部已知节日名称', () => {
+    const packs: Record<SupportedLocale, MessageTree> = {
+      'zh-CN': countdownZhCN,
+      'zh-TW': countdownZhTW,
+      'en-US': countdownEnUS,
+      'ja-JP': countdownJaJP,
+    }
+    for (const [locale, pack] of Object.entries(packs) as [
+      SupportedLocale,
+      MessageTree,
+    ][]) {
+      for (const name of knownHolidayNames) {
+        const key = holidayNameKey(name)
+        expect(key, name).toBeTruthy()
+        if (!key) continue
+        const message = translateMessage(
+          pack,
+          `widgets.holiday.names.${key}`,
+          locale,
+        )
+        expect(message, `${locale} ${name}`).not.toBe(
+          `widgets.holiday.names.${key}`,
+        )
+      }
+    }
+  })
+
   it('过滤非法日期、空名称和非布尔休息标记', () => {
     const normalized = normalizeHolidayYear({
       year: 2026,

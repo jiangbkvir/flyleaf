@@ -23,6 +23,7 @@ import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import type { MemoItem } from '@/types'
+import { useWidgetText } from '@/widgets/kit/use-widget-text'
 import { MarkdownView } from './MarkdownView'
 
 const MarkdownEditor = lazy(() => import('./MarkdownEditor'))
@@ -112,9 +113,9 @@ function MemoRow({
   )
 }
 
-export function MemosTab() {
+export function MemosTab({ widgetId }: { widgetId?: string }) {
   const i18n = useI18n()
-  const { t } = i18n
+  const t = useWidgetText(widgetId)
   const { board, addMemo, updateMemo, deleteMemo, moveMemo } = useApp()
   const memos = useMemo(() => sortMemos(board.memos), [board.memos])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -336,6 +337,7 @@ export function MemosTab() {
                   <MarkdownEditor
                     key={selected.id}
                     value={draft}
+                    translate={t}
                     className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl"
                     onChange={(markdown) => {
                       draftRef.current = markdown
@@ -355,7 +357,7 @@ export function MemosTab() {
                     {memoTitle(selected.content, titleLabels.untitled)}
                   </h3>
                 )}
-                <MarkdownView content={selected.content} />
+                <MarkdownView content={selected.content} translate={t} />
               </>
             )}
           </div>

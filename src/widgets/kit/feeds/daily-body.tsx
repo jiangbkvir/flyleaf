@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useI18n } from '@/lib/i18n'
+import type { MessageTranslator } from '@/lib/i18n'
 import { SIXTY_FEEDS, type SixtyDaily } from '@/lib/api/sixty'
 import { dailyColumnCount, skeletonCount } from '@/widgets/kit/fit'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useSixtyFeed } from '@/widgets/kit/use-sixty-feed'
+import { useWidgetText } from '@/widgets/kit/use-widget-text'
+import { useI18n } from '@/lib/i18n'
+import type { SupportedLocale } from '@/types'
+import { formatDailyDate } from './daily-date'
 import { Skeleton } from './feed-body'
 
 export function DailyBody({
@@ -16,6 +20,8 @@ export function DailyBody({
   error,
   onRefresh,
   onRetry,
+  translate,
+  locale,
 }: {
   daily: SixtyDaily | null
   loading: boolean
@@ -23,8 +29,10 @@ export function DailyBody({
   error: boolean
   onRefresh: () => void
   onRetry: () => void
+  translate: MessageTranslator
+  locale: SupportedLocale
 }) {
-  const { t } = useI18n()
+  const t = translate
   const { width, height } = useCardViewport()
   const columns = dailyColumnCount(width)
   const compact = height > 0 && height < 330
@@ -54,7 +62,7 @@ export function DailyBody({
     content = (
       <div className="flex h-full min-h-0 flex-col">
         <p className="shrink-0 text-[11px] tracking-wide text-fg-subtle">
-          {daily.date} · {daily.day_of_week} · {daily.lunar_date}
+          {formatDailyDate(daily, locale, t)}
         </p>
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
           <ol
@@ -116,8 +124,13 @@ export function DailyBody({
   )
 }
 
-export function DailyWidgetBody() {
-  const { loading, refreshing, error, data, retry } = useSixtyFeed(SIXTY_FEEDS[0])
+export function DailyWidgetBody({ widgetId = '60s' }: { widgetId?: string }) {
+  const t = useWidgetText(widgetId)
+  const { locale } = useI18n()
+  const { loading, refreshing, error, data, retry } = useSixtyFeed(
+    SIXTY_FEEDS[0],
+    t,
+  )
   return (
     <DailyBody
       daily={data.daily ?? null}
@@ -126,6 +139,8 @@ export function DailyWidgetBody() {
       error={error}
       onRefresh={retry}
       onRetry={retry}
+      translate={t}
+      locale={locale}
     />
   )
 }

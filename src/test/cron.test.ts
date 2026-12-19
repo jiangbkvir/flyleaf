@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { describeCron, nextCronRuns, parseCron } from '@/lib/model/widgets/cron'
+import enUS from '@/widgets/components/cron/i18n/en-US'
+import { translateMessage } from '@/lib/i18n/translate'
+
+const translateEnglish = (key: string, params?: Record<string, string | number | undefined>) =>
+  translateMessage(enUS, key, 'en-US', params)
 
 function dates(expression: string, from: Date, count = 3) {
   return nextCronRuns(expression, count, from).map((date) => {
@@ -59,6 +64,11 @@ describe('describeCron', () => {
 
   it('无效表达式返回空描述', () => {
     expect(describeCron('bad cron')).toBe('')
+  })
+
+  it('按英文语言包生成星期描述', () => {
+    expect(describeCron('30 8 * * 1', translateEnglish)).toBe('Every Monday at 08:30')
+    expect(describeCron('0 9 * * 1-5', translateEnglish)).toBe('Weekdays at 09:00')
   })
 })
 

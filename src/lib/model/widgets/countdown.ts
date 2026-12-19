@@ -1,4 +1,5 @@
 import { nextLunarOccurrence } from './lunar'
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
 import { createId } from '@/lib/utils'
 
 export type CountdownCalendar = 'solar' | 'lunar'
@@ -183,18 +184,45 @@ export interface CountdownInfo {
   kind: 'future' | 'today' | 'past'
 }
 
+type CountdownTranslate = (
+  key: 'countdown.daysAfter' | 'countdown.daysBefore' | 'countdown.today',
+) => string
+
 export function countdownInfo(
   target: string | CountdownItem,
   now = new Date(),
+  translate?: CountdownTranslate,
 ): CountdownInfo {
+  const text = (key: 'countdown.daysAfter' | 'countdown.daysBefore' | 'countdown.today') =>
+    translate?.(key) ?? translateCurrentWidgetMessage('countdown', key)
   const date = typeof target === 'string' ? target : resolveCountdownDate(target, now)
   const end = new Date(`${date}T00:00:00`)
   if (Number.isNaN(end.getTime())) {
-    return { days: 0, text: '就是今天', kind: 'today' }
+    return {
+      days: 0,
+      text: text('countdown.today'),
+      kind: 'today',
+    }
   }
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const days = Math.round((end.getTime() - start.getTime()) / 86_400_000)
-  if (days > 0) return { days, text: '天后', kind: 'future' }
-  if (days === 0) return { days: 0, text: '就是今天', kind: 'today' }
-  return { days: Math.abs(days), text: '天前', kind: 'past' }
+  if (days > 0) {
+    return {
+      days,
+      text: text('countdown.daysAfter'),
+      kind: 'future',
+    }
+  }
+  if (days === 0) {
+    return {
+      days: 0,
+      text: text('countdown.today'),
+      kind: 'today',
+    }
+  }
+  return {
+    days: Math.abs(days),
+    text: text('countdown.daysBefore'),
+    kind: 'past',
+  }
 }

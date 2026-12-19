@@ -12,6 +12,34 @@ const messages = {
     analog: 'アナログ時計',
     standby: 'スタンバイ時計',
   },
+  period: {
+    am: '午前',
+    pm: '午後',
+  },
+  weekdays: {
+    long: {
+      sunday: '日曜日',
+      monday: '月曜日',
+      tuesday: '火曜日',
+      wednesday: '水曜日',
+      thursday: '木曜日',
+      friday: '金曜日',
+      saturday: '土曜日',
+    },
+    short: {
+      sunday: '日',
+      monday: '月',
+      tuesday: '火',
+      wednesday: '水',
+      thursday: '木',
+      friday: '金',
+      saturday: '土',
+    },
+  },
+  date: {
+    full: '{date} {weekday}',
+    compact: '{date} {weekday}',
+  },
   settings: {
     themeSection: '時計テーマ',
     themeDescription: 'カードのデジタル、フリップ、アナログ、スタンバイのスタイルを選択します。',

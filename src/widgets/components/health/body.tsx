@@ -189,7 +189,7 @@ export default function HealthBody() {
     return { bmi, bodyFat, bmr }
   }, [heightCm, weightKg, age, sex])
 
-  const category = bmiCategory(metrics.bmi)
+  const category = bmiCategory(metrics.bmi, t)
 
   return (
     <div
@@ -203,7 +203,7 @@ export default function HealthBody() {
           label="BMI"
           value={metrics.bmi > 0 ? formatNumber(metrics.bmi, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}
           unit=""
-          caption={t(`category.${category.tone}`)}
+          caption={category.label}
           tone={TONE_CLASS[category.tone]}
           compact={compact}
           solo={twoRows}
