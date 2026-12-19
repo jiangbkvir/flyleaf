@@ -56,12 +56,15 @@ npm run store:sync -- --apply
 - 版本检查通过后，统一 Release 先执行代码检查，再由“创建或校验 Tag”Job 确保 `vX.Y.Z` 指向当前 `main` 提交；该 Job 成功后才会开始任何打包和部署。Tag 已存在且指向同一提交时复用；指向其他提交时失败关闭，禁止覆盖。
 - 版本号使用 `package.json` 的固定值，不根据运行编号、日期或重试次数动态生成。扩展打包 Job 会校验 manifest 版本、排除动态壁纸视频，并生成 `flyleaf-extension-vX.Y.Z.zip`；GitHub Release Job 上传同一 ZIP，供 Chrome / Edge Chromium 手动加载验证。
 - 统一 Release 使用同一并发组串行执行，避免多个版本同时打包、部署或上传商店。Chrome Web Store 审核拒绝或 API/凭据错误会使“发布 Chrome 应用商店”Job 失败，但不会回滚同一 run 中已经完成的 Cloudflare、GitHub Pages 或 GitHub Release 发布。
+- 每次上传新包前都会调用 `fetchStatus` 检查商店提交状态。如果旧提交仍为 `PENDING_REVIEW`，工作流先调用 `cancelSubmission` 撤销旧审核，并轮询状态直到它不再是待审核，再上传本次最新 ZIP 并调用 `publish` 提审。撤销接口非 2xx、状态查询失败或撤销后仍停留在待审核时，Job 会失败关闭，不会把“旧审核仍在进行”误报为最新包已提交；已上架版本在撤销和重新审核期间保持可用。
 - 未配置商店凭据时，GitHub Release 仍会创建并包含扩展 ZIP；商店上传与提审会明确标记为跳过。配置完整凭据后，GitHub Release 与 Chrome 应用商店上传会共享同一份扩展 ZIP，并作为两个独立 Job 执行。
 - API 提交审核不代表立即上架。审核时间、审核是否通过及通过后的可见时间由 Google 决定；扩展不会绕过商店审核。
 
 工作流调用的 Publishing API v2 请求格式如下：
 
 - 使用 `POST https://oauth2.googleapis.com/token` 和 `application/x-www-form-urlencoded` 的 refresh token grant 换取短期 access token；refresh token 需包含 `https://www.googleapis.com/auth/chromewebstore` 范围。
+- 上传前使用 `GET https://chromewebstore.googleapis.com/v2/publishers/{publisherId}/items/{extensionId}:fetchStatus` 检查 `submittedItemRevisionStatus.state`。
+- 当状态为 `PENDING_REVIEW` 时，使用 `POST https://chromewebstore.googleapis.com/v2/publishers/{publisherId}/items/{extensionId}:cancelSubmission` 撤销旧提交，并继续轮询 `fetchStatus` 直到状态退出 `PENDING_REVIEW`。
 - 使用 `POST https://chromewebstore.googleapis.com/upload/v2/publishers/{publisherId}/items/{extensionId}:upload`，以 `application/zip` 请求体上传扩展 ZIP。
 - 如果上传返回 `IN_PROGRESS`，工作流会轮询 `.../items/{extensionId}:fetchStatus`，确认 `SUCCEEDED` 后才继续。
 - 使用 `POST https://chromewebstore.googleapis.com/v2/publishers/{publisherId}/items/{extensionId}:publish`，请求 JSON 为 `{"publishType":"DEFAULT_PUBLISH"}` 提交审核。

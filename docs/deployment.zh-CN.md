@@ -152,9 +152,9 @@ npm run deploy
 扩展打包与发布属于同一次统一 Release。`打包浏览器扩展` Job 会校验 `dist-extension/manifest.json` 与 `package.json` 版本一致，拒绝打包动态壁纸视频，并生成根目录包含 `manifest.json` 的 `flyleaf-extension-vX.Y.Z.zip`。
 
 - `发布 GitHub Release` 始终发布扩展 ZIP，供 Chrome/Edge 手动安装。
-- `发布 Chrome 应用商店` 只有在五个 Chrome Web Store Secret 全部存在时，才上传并提交同一个 ZIP。
+- `发布 Chrome 应用商店` 只有在五个 Chrome Web Store Secret 全部存在时，才上传并提交同一个 ZIP；上传前若发现旧提交仍在审核，会先撤销旧审核并等待状态退出 `PENDING_REVIEW`，再提交本次最新包。
 - 商店凭据不完整时，仅商店 Job 跳过；Cloudflare、GitHub Pages 与 GitHub Release 继续发布。
-- 商店 API 失败或审核拒绝会使 Release run 失败，但不会回滚已经完成的平台部署。审核与最终上架时间由 Google 决定。
+- 商店 API 失败、旧审核撤销失败或审核拒绝会使 Release run 失败，但不会回滚已经完成的平台部署。撤销失败时不会继续上传，避免旧审核与最新包状态不一致。审核与最终上架时间由 Google 决定。
 - 配置 `CHROME_WEB_STORE_EXTENSION_ID` 后，Cloudflare Job 会把它同步为 Worker 的 `CHROME_EXTENSION_ID`；未配置时扩展授权不可用，但普通网站登录仍可正常使用。
 
 Chrome Web Store 的详细配置与 API 契约见 [Chrome 扩展自动发布](./chrome-extension-release.md)，发布门禁见[开发质量门禁](./quality-gates.md)，服务端分支保护见 [GitHub 主分支保护](./github-main-protection.md)。这些深度文档目前均为简体中文。

@@ -619,6 +619,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
       - name: Download extension package
         uses: actions/download-artifact@v8
         with:
@@ -649,7 +652,7 @@ jobs:
             echo '仓库尚未配置完整的 Chrome Web Store Secrets；GitHub Release 安装包仍会正常发布。配置发布文档列出的五个 Secrets 后，后续版本会自动上传并提审。'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload and submit to Chrome Web Store
+      - name: Cancel pending review, upload and submit latest extension
         if: steps.store_config.outputs.configured == 'true'
         shell: bash
         env:
@@ -679,6 +682,10 @@ jobs:
             --data-urlencode "refresh_token=$CHROME_WEB_STORE_REFRESH_TOKEN"
           access_token="$(jq -er '.access_token' "$access_token_response")"
           echo "::add-mask::$access_token"
+
+          export CHROME_WEB_STORE_ACCESS_TOKEN="$access_token"
+          node scripts/chrome-store/cancel-pending.mjs
+          unset CHROME_WEB_STORE_ACCESS_TOKEN
 
           upload_status="$(curl --silent --show-error \
             --output "$RUNNER_TEMP/cws-upload-response.json" \
@@ -745,5 +752,6 @@ jobs:
             echo '### 已提交 Chrome Web Store 审核'
             echo ''
             echo "- 版本：\`${{ needs.preflight.outputs.version }}\`"
+            echo '- 上传前已检查旧审核状态；如果旧提交仍在审核，已先撤销再提交本次最新扩展包。'
             echo '- 最终发布取决于 Google 审核结果。'
           } >> "$GITHUB_STEP_SUMMARY"

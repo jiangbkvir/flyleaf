@@ -119,7 +119,7 @@ export function buildReleaseNotes({ version, changelog, archiveName, storeUrl })
     `- 推荐从 [Chrome 应用商店](${listingUrl}) 安装。`,
     `- 也可以下载 Release 附件 \`${archive}\`，解压后在 \`chrome://extensions\`（Edge 为 \`edge://extensions\`）开启开发者模式，选择「加载已解压的扩展程序」。`,
     '',
-    `> 正式发布前已完成质量检查、Tag 校验和扩展构建校验。Chrome Web Store 自动上传与提审仅在商店凭据配置后执行，最终发布取决于 Google 审核结果。`,
+    `> 正式发布前已完成质量检查、Tag 校验和扩展构建校验。Chrome Web Store 自动上传与提审仅在商店凭据配置后执行；如旧提交仍在审核，会先撤销旧审核再提交本版本，最终发布取决于 Google 审核结果。`,
   ]
 
   return `${lines.join('\n')}\n`

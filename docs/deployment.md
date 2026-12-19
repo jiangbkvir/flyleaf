@@ -152,9 +152,9 @@ For local development, use `.env.local` for `VITE_TURNSTILE_SITE_KEY` and `.dev.
 Extension packaging and publishing are part of the same unified Release. The `打包浏览器扩展` Job verifies that `dist-extension/manifest.json` matches `package.json`, rejects bundled dynamic-wallpaper videos, and produces `flyleaf-extension-vX.Y.Z.zip` with `manifest.json` at the archive root.
 
 - `发布 GitHub Release` always publishes the extension ZIP for manual Chrome/Edge installation.
-- `发布 Chrome 应用商店` uploads and submits the same ZIP only when all five Chrome Web Store Secrets are present.
+- `发布 Chrome 应用商店` uploads and submits the same ZIP only when all five Chrome Web Store Secrets are present. Before uploading, it cancels a submission that is still `PENDING_REVIEW` and waits until the old review is no longer pending, so the latest package supersedes it.
 - If store credentials are incomplete, only the store job skips; Cloudflare, GitHub Pages, and GitHub Release continue.
-- A store API failure or review rejection can fail the release run but does not roll back already completed platform deployments. Google controls review and final availability.
+- A store API failure, cancellation failure, or review rejection can fail the release run but does not roll back already completed platform deployments. A failed cancellation stops the upload instead of leaving the old review and the latest package in an inconsistent state. Google controls review and final availability.
 - When `CHROME_WEB_STORE_EXTENSION_ID` is configured, the Cloudflare Job synchronizes it to the Worker as `CHROME_EXTENSION_ID`; without it, extension authorization is not configured, but normal website login remains available.
 
 The detailed Chrome Web Store setup and API contract are in [Chrome extension release](./chrome-extension-release.md). The release gates are described in [quality gates](./quality-gates.md), and server-side branch protection is documented in [GitHub main protection](./github-main-protection.md). These deep-dive documents are currently written in Simplified Chinese.

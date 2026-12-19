@@ -229,4 +229,22 @@ describe('正式发布 Job 契约', () => {
     expect(publishStore).toContain('CHROME_WEB_STORE_REFRESH_TOKEN')
     expect(publishStore).toContain(':publish')
   })
+
+  it('上传最新包前先撤销旧的待审核提交', () => {
+    const publishStore = jobBlock(workflow, 'publish_chrome_store')
+    const checkoutIndex = publishStore.indexOf('uses: actions/checkout@v5')
+    const cancelIndex = publishStore.indexOf(
+      'node scripts/chrome-store/cancel-pending.mjs',
+    )
+    const uploadIndex = publishStore.indexOf(':upload')
+
+    expect(checkoutIndex).toBeGreaterThan(-1)
+    expect(checkoutIndex).toBeLessThan(cancelIndex)
+    expect(cancelIndex).toBeGreaterThan(-1)
+    expect(uploadIndex).toBeGreaterThan(cancelIndex)
+    expect(publishStore).toContain(
+      'CHROME_WEB_STORE_ACCESS_TOKEN="$access_token"',
+    )
+    expect(publishStore).toContain('unset CHROME_WEB_STORE_ACCESS_TOKEN')
+  })
 })
