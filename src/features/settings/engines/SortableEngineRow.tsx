@@ -7,9 +7,9 @@ import type { SearchEngine } from '@/types'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
 import {
-  ENGINE_CATEGORY_IDS,
-  type EngineCategoryMessageKey,
-} from './categories'
+  engineCategoryLabel,
+  engineDisplayName,
+} from '@/lib/model/search/engine-display'
 
 export function SortableEngineRow({
   engine,
@@ -49,13 +49,18 @@ export function SortableEngineRow({
       >
         <GripVertical className="size-3.5" />
       </button>
-      <EngineIcon host={engine.host} name={engine.name} color={engine.color} className="size-5" />
+      <EngineIcon
+        host={engine.host}
+        name={engineDisplayName(t, engine)}
+        color={engine.color}
+        className="size-5"
+      />
       <button type="button" onClick={onActivate} className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[13px] font-medium text-fg">{engine.name}</span>
+        <span className="block truncate text-[13px] font-medium text-fg">
+          {engineDisplayName(t, engine)}
+        </span>
         <span className="block truncate text-[10px] text-fg-subtle">
-          {t(
-            `engineCategories.${ENGINE_CATEGORY_IDS[engine.category]}` as EngineCategoryMessageKey,
-          )}
+          {engineCategoryLabel(t, engine.category)}
         </span>
       </button>
       {active ? <Star className="size-3.5 fill-current text-accent" /> : null}

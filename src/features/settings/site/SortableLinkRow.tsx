@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import type { LinkItem } from '@/types'
 import { cn, hostnameOf } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import { siteLinkTitle } from '@/lib/model/bookmarks/site-display'
 
 export function SortableLinkRow({
   link,
@@ -22,6 +23,7 @@ export function SortableLinkRow({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: link.id,
   })
+  const title = siteLinkTitle(t, link)
 
   return (
     <div
@@ -44,7 +46,7 @@ export function SortableLinkRow({
       </button>
       <LinkIcon link={link} size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12px] font-medium text-fg">{link.title}</p>
+        <p className="truncate text-[12px] font-medium text-fg">{title}</p>
         <p className="truncate text-[10px] text-fg-subtle">{hostnameOf(link.url) || link.url}</p>
       </div>
       <Switch

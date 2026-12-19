@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LocalizedError } from '@/lib/i18n'
 
 const account = vi.hoisted(() => ({
   login: vi.fn(),
@@ -70,7 +71,7 @@ describe('账户登录注册表单', () => {
   })
 
   it('登录失败时展示服务端错误并恢复可提交状态', async () => {
-    account.login.mockRejectedValueOnce(new Error('邮箱或密码错误'))
+    account.login.mockRejectedValueOnce(new LocalizedError('邮箱或密码错误'))
     const user = userEvent.setup()
     render(<AccountAuthForm />)
     const fields = fillLogin()
@@ -83,6 +84,21 @@ describe('账户登录注册表单', () => {
       expect(toast.error).toHaveBeenCalledWith('邮箱或密码错误')
     })
     expect(screen.getByRole('button', { name: '登录' })).toBeEnabled()
+  })
+
+  it('未知异常不展示原始错误文本而使用本地兜底', async () => {
+    account.login.mockRejectedValueOnce(new Error('upstream credentials failed'))
+    const user = userEvent.setup()
+    render(<AccountAuthForm />)
+    const fields = fillLogin()
+
+    await user.type(fields.emailInput, fields.email)
+    await user.type(fields.passwordInput, fields.password)
+    await user.click(screen.getByRole('button', { name: '登录' }))
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('操作失败，请稍后重试')
+    })
   })
 
   it('注册两次密码不一致时不调用注册接口', async () => {

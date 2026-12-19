@@ -1,4 +1,5 @@
 import type { AdminNote, AdminNoteStyle } from '@/types'
+import { translateCurrent } from '@/lib/i18n/current'
 import { hashAdminNoteId } from './note-visual'
 
 export const NOTE_COLORS = [
@@ -131,7 +132,10 @@ export function resolveNotePoint(
   }
 }
 
-export function deriveNoteTitle(text: string, fallback = '便利贴') {
+export function deriveNoteTitle(
+  text: string,
+  fallback = translateCurrent('adminNotes.defaultTitle'),
+) {
   const firstLine =
     text
       .split(/\r?\n/)
@@ -140,7 +144,10 @@ export function deriveNoteTitle(text: string, fallback = '便利贴') {
   return firstLine.slice(0, 80).trim() || fallback
 }
 
-export function noteShowsTitle(note: AdminNote, fallback = '便利贴') {
+export function noteShowsTitle(
+  note: AdminNote,
+  fallback = translateCurrent('adminNotes.defaultTitle'),
+) {
   const title = note.title.trim()
   return title.length > 0 && title !== deriveNoteTitle(note.body, fallback)
 }

@@ -8,7 +8,12 @@ import {
   parseChromeBookmarksHtml,
 } from '@/lib/model/bookmarks/chrome-bookmarks'
 import { downloadJson, todayStamp } from '@/lib/utils'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
+import type {
+  MessageCatalog,
+  MessageKey,
+  MessageTranslator,
+} from '@/lib/i18n'
 import type { BackupFile, BookmarkCategory } from '@/types'
 
 export interface BookmarkCategoryImport {
@@ -19,6 +24,8 @@ export interface BookmarkCategoryImport {
 
 export function useDataManagement() {
   const { t, formatList } = useI18n()
+  const translate: MessageTranslator = (key, params) =>
+    t(key as MessageKey<MessageCatalog>, params)
   const {
     settings,
     sites,
@@ -49,14 +56,17 @@ export function useDataManagement() {
     if (file.name.toLowerCase().endsWith('.zip')) {
       try {
         const buffer = await file.arrayBuffer()
-        const { backup, warnings } = parseBackupArchive(new Uint8Array(buffer))
+        const { backup, warnings } = parseBackupArchive(
+          new Uint8Array(buffer),
+          translate,
+        )
         setPending(backup)
         if (warnings.length > 0) {
           toast.warning(t('settingsData.warning', { count: warnings.length }))
         }
       } catch (reason) {
         toast.error(
-          reason instanceof Error ? reason.message : t('settingsData.unreadableZip'),
+          localizedErrorMessage(reason, t('settingsData.unreadableZip')),
         )
       }
       return
@@ -100,7 +110,7 @@ export function useDataManagement() {
     const reader = new FileReader()
     reader.onload = () => {
       try {
-        const result = parseChromeBookmarksHtml(String(reader.result))
+        const result = parseChromeBookmarksHtml(String(reader.result), translate)
         if (result.categories.length === 0 || result.totalLinks === 0) {
           toast.error(t('settingsData.noChromeBookmarks'))
           return

@@ -20,6 +20,7 @@ import { useEngineSettings } from './engines/use-engine-settings'
 import { useApp } from '@/store/app-store'
 import type { SearchEngine } from '@/types'
 import { useI18n } from '@/lib/i18n'
+import { engineDisplayName } from '@/lib/model/search/engine-display'
 
 export function SearchEngineSettings() {
   const { engines, settings, addEngine, updateEngine, deleteEngine, restoreEngines } = useApp()
@@ -172,7 +173,9 @@ export function SearchEngineSettings() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-        title={t('settingsPanels.deleteEngineTitle', { name: deleting?.name ?? '' })}
+        title={t('settingsPanels.deleteEngineTitle', {
+          name: deleting ? engineDisplayName(t, deleting) : '',
+        })}
         description={t('settingsPanels.deleteEngineDescription')}
         onConfirm={() => {
           if (deleting) deleteEngine(deleting.id)

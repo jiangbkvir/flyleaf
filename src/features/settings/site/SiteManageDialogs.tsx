@@ -1,6 +1,10 @@
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { TextPromptDialog } from '@/components/TextPromptDialog'
 import { useI18n } from '@/lib/i18n'
+import {
+  siteCategoryLabel,
+  siteLinkTitle,
+} from '@/lib/model/bookmarks/site-display'
 
 interface SiteManageDialogsProps {
   categoryDialog: boolean
@@ -65,7 +69,9 @@ export function SiteManageDialogs({
           if (!open) onDeletingCategoryChange(null)
         }}
         title={t('settingsSite.deleteCategoryTitle', {
-          name: deletingCategory?.name ?? '',
+          name: deletingCategory
+            ? siteCategoryLabel(t, deletingCategory)
+            : '',
         })}
         description={t('settingsSite.deleteCategoryDescription')}
         onConfirm={() => {
@@ -80,7 +86,7 @@ export function SiteManageDialogs({
           if (!open) onDeletingLinkChange(null)
         }}
         title={t('settingsSite.deleteLinkTitle', {
-          name: deletingLink?.title ?? '',
+          name: deletingLink ? siteLinkTitle(t, deletingLink) : '',
         })}
         description={t('settingsSite.deleteLinkDescription')}
         onConfirm={() => {

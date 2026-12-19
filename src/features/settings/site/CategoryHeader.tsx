@@ -8,6 +8,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { SettingsRow } from '@/components/settings/SettingsSection'
 import { useI18n } from '@/lib/i18n'
+import { siteCategoryLabel } from '@/lib/model/bookmarks/site-display'
 import type { BookmarkCategory } from '@/types'
 
 interface CategoryHeaderProps {
@@ -31,7 +32,7 @@ export function CategoryHeader({
 
   return (
     <SettingsRow
-      label={<span className="block truncate">{category.name}</span>}
+      label={<span className="block truncate">{siteCategoryLabel(t, category)}</span>}
       description={t('settingsSite.linkCount', { count: linkCount })}
     >
       <div className="flex items-center gap-1">

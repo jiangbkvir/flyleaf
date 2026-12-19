@@ -1,4 +1,5 @@
-import type { I18nRuntime } from '@/lib/i18n'
+import type { I18nRuntime } from '@/lib/i18n/runtime'
+import { translateCurrent } from '@/lib/i18n/current'
 import type { ToolPageData } from '@/types'
 
 const DEFAULT_PAGE_KEYS: Record<
@@ -26,6 +27,6 @@ export function pageLabel(
   return (
     title ||
     i18n?.t('common.pageNumber', { page: index + 1 }) ||
-    `第 ${index + 1} 页`
+    translateCurrent('common.pageNumber', { page: index + 1 })
   )
 }

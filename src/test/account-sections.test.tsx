@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LocalizedError } from '@/lib/i18n'
 
 const accountState = vi.hoisted(() => ({
   value: {} as Record<string, unknown>,
@@ -119,7 +120,7 @@ describe('账户分享设置', () => {
   it('保存失败时展示组件层错误提示', async () => {
     setAccount({
       saveShare: vi.fn(async () => {
-        throw new Error('云端拒绝')
+        throw new LocalizedError('云端拒绝')
       }),
     })
     render(<AccountShareSection />)
@@ -128,6 +129,21 @@ describe('账户分享设置', () => {
 
     await waitFor(() => {
       expect(toastMocks.error).toHaveBeenCalledWith('云端拒绝')
+    })
+  })
+
+  it('分享保存遇到未知异常时使用本地兜底文案', async () => {
+    setAccount({
+      saveShare: vi.fn(async () => {
+        throw new Error('upstream rejected')
+      }),
+    })
+    render(<AccountShareSection />)
+
+    fireEvent.click(screen.getByRole('button', { name: '保存分享设置' }))
+
+    await waitFor(() => {
+      expect(toastMocks.error).toHaveBeenCalledWith('保存失败')
     })
   })
 })
@@ -165,7 +181,7 @@ describe('账户同步与资料设置', () => {
 
   it('账户保存失败时提示错误并保留表单', async () => {
     const saveAccount = vi.fn(async () => {
-      throw new Error('账户服务不可用')
+      throw new LocalizedError('账户服务不可用')
     })
     setAccount({ saveAccount })
     render(<AccountProfileSection />)
@@ -177,6 +193,20 @@ describe('账户同步与资料设置', () => {
       expect(toastMocks.error).toHaveBeenCalledWith('账户服务不可用')
     })
     expect(screen.getByLabelText('昵称')).toHaveValue('Alice 2')
+  })
+
+  it('账户保存遇到未知异常时使用本地兜底文案', async () => {
+    const saveAccount = vi.fn(async () => {
+      throw new Error('account service unavailable')
+    })
+    setAccount({ saveAccount })
+    render(<AccountProfileSection />)
+
+    fireEvent.click(screen.getByRole('button', { name: '保存账户信息' }))
+
+    await waitFor(() => {
+      expect(toastMocks.error).toHaveBeenCalledWith('保存失败')
+    })
   })
 })
 

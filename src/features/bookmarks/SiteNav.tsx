@@ -11,6 +11,10 @@ import {
 import { cn } from '@/lib/utils'
 import { LinkCard } from './LinkCard'
 import { useI18n } from '@/lib/i18n'
+import {
+  siteCategoryLabel,
+  siteLinkTitle,
+} from '@/lib/model/bookmarks/site-display'
 
 export function SiteNav({
   className,
@@ -206,7 +210,7 @@ export function SiteNav({
                   : 'text-fg-muted hover:bg-tile hover:text-fg',
               )}
             >
-              {category.name}
+              {siteCategoryLabel(t, category)}
             </button>
           ))}
         </div>
@@ -311,7 +315,9 @@ export function SiteNav({
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-        title={t('bookmarks.deleteTitle', { title: deleting?.title ?? '' })}
+        title={t('bookmarks.deleteTitle', {
+          title: deleting ? siteLinkTitle(t, deleting) : '',
+        })}
         description={t('bookmarks.deleteDescription')}
         onConfirm={() => {
           if (deleting) deleteLink(deleting.id)

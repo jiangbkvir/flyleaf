@@ -4,6 +4,7 @@ import { EyeOff, GripVertical } from 'lucide-react'
 import type { BookmarkCategory } from '@/types'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import { siteCategoryLabel } from '@/lib/model/bookmarks/site-display'
 
 export function SortableCategoryRow({
   category,
@@ -26,6 +27,7 @@ export function SortableCategoryRow({
     transition,
     isDragging,
   } = useSortable({ id: category.id })
+  const name = siteCategoryLabel(t, category)
 
   return (
     <div
@@ -43,7 +45,7 @@ export function SortableCategoryRow({
         ref={setActivatorNodeRef}
         type="button"
         className="flex size-11 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg active:cursor-grabbing sm:size-8"
-        aria-label={t('settingsSite.dragSortNamed', { name: category.name })}
+        aria-label={t('settingsSite.dragSortNamed', { name })}
         {...attributes}
         {...listeners}
       >
@@ -54,7 +56,7 @@ export function SortableCategoryRow({
         onClick={onSelect}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 pr-3.5 text-left text-[13px] font-medium"
       >
-        <span className="truncate">{category.name}</span>
+        <span className="truncate">{name}</span>
         <span className="ml-auto text-[10px] text-fg-subtle">{linkCount}</span>
         {!category.visible ? <EyeOff className="size-3 text-fg-subtle" /> : null}
       </button>

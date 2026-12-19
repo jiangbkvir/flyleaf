@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, Timer } from 'lucide-react'
 import { useContainerWidth } from 'react-grid-layout'
 import { Toaster } from 'sonner'
 import { STATIC_MODE } from '@/lib/platform/runtime'
@@ -27,7 +27,7 @@ import { ToolPageSwitcher } from './components/ToolPageSwitcher'
 import { useToolCards } from './hooks/use-tool-cards'
 import { useToolDragMerge } from './hooks/use-tool-drag-merge'
 import { useToolPages } from './hooks/use-tool-pages'
-import { useI18n } from '@/lib/i18n'
+import { useDocumentMetadata, useI18n } from '@/lib/i18n'
 
 function ToolsPageLoading() {
   const { t } = useI18n()
@@ -152,10 +152,10 @@ function ToolsPageContent() {
           ) : null}
         </div>
 
-        {/* <footer className="mt-10 pb-4 text-center text-[10px] tracking-[0.18em] text-fg-subtle">
+        <footer className="mt-10 pb-4 text-center text-[10px] tracking-[0.18em] text-fg-subtle">
           <Timer className="mr-1 inline size-3" />
-          资讯来源：60s API（{SITE.name}） · 本地优先，数据只属于你
-        </footer> */}
+          {t('toolsPage.footer', { name: t('common.appName') })}
+        </footer>
       </main>
 
       <MergePreview candidate={drag.mergePreview} />
@@ -233,6 +233,8 @@ function ToolsPageContent() {
 }
 
 export default function ToolsPage() {
+  const { t } = useI18n()
+  useDocumentMetadata(t('toolsPage.metaTitle'), t('toolsPage.metaDescription'))
   const { dataReady } = useApp()
   return dataReady ? <ToolsPageContent /> : <ToolsPageLoading />
 }

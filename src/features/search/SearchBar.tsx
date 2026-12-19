@@ -8,6 +8,10 @@ import { buildSearchUrl } from '@/config/search-engines'
 import { useIsMobile } from '@/lib/ui/use-media-query'
 import { useApp } from '@/store/app-store'
 import { buildSearchSuggestions, type SearchSuggestion } from '@/lib/model/bookmarks/search-suggestions'
+import {
+  siteCategoryLabel,
+  siteLinkTitle,
+} from '@/lib/model/bookmarks/site-display'
 import { openExternalUrl } from '@/lib/platform/navigation'
 import { cn, parseDirectUrl } from '@/lib/utils'
 import { toast } from 'sonner'
@@ -15,6 +19,7 @@ import { useDailyQuote, useTypewriter } from './use-daily-quote'
 import { EnginePanel } from './EnginePanel'
 import { SearchSuggestions } from './SearchSuggestions'
 import { useI18n } from '@/lib/i18n'
+import { engineDisplayName } from '@/lib/model/search/engine-display'
 
 export function SearchBar({
   onManageEngines,
@@ -42,8 +47,16 @@ export function SearchBar({
   const quoteVisible =
     !query && !focused && settings.quote?.showInSearch !== false && dailyQuote
   const suggestions = useMemo(
-    () => buildSearchSuggestions(visibleCategories, query),
-    [query, visibleCategories],
+    () =>
+      buildSearchSuggestions(visibleCategories, query, undefined, {
+        title: (link) => siteLinkTitle(t, link),
+        description: (link) =>
+          link.description
+            ? link.description
+            : siteLinkTitle(t, link),
+        category: (category) => siteCategoryLabel(t, category),
+      }),
+    [query, t, visibleCategories],
   )
   const suggestionsVisible = showSuggestions && suggestions.length > 0
 
@@ -115,7 +128,7 @@ export function SearchBar({
           <span key={activeEngine.id} className="animate-pop flex">
             <EngineIcon
               host={activeEngine.host}
-              name={activeEngine.name}
+              name={engineDisplayName(t, activeEngine)}
               color={activeEngine.color}
               className="size-6"
             />
@@ -124,7 +137,9 @@ export function SearchBar({
       ) : null}
       {showEngineName ? (
         <span className="hidden max-w-24 truncate sm:inline">
-          {activeEngine?.name ?? t('search.enginePlaceholder')}
+          {activeEngine
+            ? engineDisplayName(t, activeEngine)
+            : t('search.enginePlaceholder')}
         </span>
       ) : null}
     </button>
@@ -152,7 +167,7 @@ export function SearchBar({
                   <span key={activeEngine.id} className="animate-pop flex">
                     <EngineIcon
                       host={activeEngine.host}
-                      name={activeEngine.name}
+                      name={engineDisplayName(t, activeEngine)}
                       color={activeEngine.color}
                       className="size-6"
                     />
@@ -161,7 +176,9 @@ export function SearchBar({
               ) : null}
               {showEngineName ? (
                 <span className="hidden max-w-20 truncate sm:inline">
-                  {activeEngine?.name ?? t('search.enginePlaceholder')}
+                  {activeEngine
+                    ? engineDisplayName(t, activeEngine)
+                    : t('search.enginePlaceholder')}
                 </span>
               ) : null}
             </button>

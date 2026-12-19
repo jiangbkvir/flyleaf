@@ -1,3 +1,5 @@
+import { translateCurrentMessage } from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 import type { MediaRecord } from '@/lib/storage/media-store'
 
 export type DigestFn = (blob: Blob) => Promise<string>
@@ -20,7 +22,11 @@ export function findMediaCandidates<T extends Pick<MediaRecord, 'type' | 'size'>
 
 export async function sha256Hex(blob: Blob) {
   const subtle = globalThis.crypto?.subtle
-  if (!subtle) throw new Error('当前环境不支持内容摘要')
+  if (!subtle) {
+    throw new LocalizedError(
+      translateCurrentMessage('wallpaper.media.digestUnsupported'),
+    )
+  }
   const digest = await subtle.digest('SHA-256', await blob.arrayBuffer())
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, '0'),

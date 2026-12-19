@@ -9,8 +9,8 @@ import type {
   MessageKey,
   TranslationParams,
 } from '@/lib/i18n'
+import { backgroundEffectLabel } from '@/lib/model/appearance/theme-display'
 import type {
-  BackgroundEffect,
   WallpaperItem,
   WallpaperKind,
   WallpaperState,
@@ -142,12 +142,7 @@ export function wallpaperKindLabel(
   return message(t, `wallpaper.kinds.${key}`, kind)
 }
 
-export function backgroundEffectLabel(
-  t: DisplayTranslator,
-  effect: BackgroundEffect,
-) {
-  return message(t, `wallpaper.backgroundEffects.${effect}`, effect)
-}
+export { backgroundEffectLabel }
 
 export function wallpaperTitle(
   t: DisplayTranslator,

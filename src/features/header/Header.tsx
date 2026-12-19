@@ -6,7 +6,6 @@ import {
   MotionIconButton,
   MotionIconLink,
 } from '@/components/motion/MotionIconControl'
-import { SITE } from '@/config/site'
 import { useApp } from '@/store/app-store'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
@@ -66,13 +65,15 @@ export function Header({
       </m.span>
       <div className="flex flex-col">
         <span className="text-[15px] font-semibold leading-tight tracking-wide text-fg">
-          {SITE.name}
+          {t('common.appName')}
           <span className="ml-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-fg-subtle">
-            {SITE.latin}
+            {t('common.brandLatin')}
           </span>
         </span>
         <span className="hidden text-[10px] tracking-wide text-fg-subtle sm:block">
-          {readOnly && ownerName ? t('header.sharedBy', { name: ownerName }) : SITE.slogan}
+          {readOnly && ownerName
+            ? t('header.sharedBy', { name: ownerName })
+            : t('home.tagline')}
         </span>
       </div>
     </>
@@ -107,7 +108,9 @@ export function Header({
       >
         {extraAction}
         {settings.clock.showTime || readOnly ? null : (
-          <span className="hidden text-xs text-fg-muted md:inline">{SITE.slogan}</span>
+          <span className="hidden text-xs text-fg-muted md:inline">
+            {t('home.tagline')}
+          </span>
         )}
         {!readOnly ? (
           <MotionIconLink

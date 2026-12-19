@@ -15,6 +15,7 @@ import type { SchemeMode, WallpaperFit } from '@/types'
 import { cn } from '@/lib/utils'
 import { WallpaperPreview } from './appearance/WallpaperPreview'
 import { useI18n } from '@/lib/i18n'
+import { accentPresetLabel } from '@/lib/model/appearance/theme-display'
 
 export function AppearanceSettings({
   onOpenWallpaper,
@@ -89,11 +90,12 @@ export function AppearanceSettings({
                 {ACCENT_PRESETS.map((preset) => {
                   const selected =
                     appearance.accent.toLowerCase() === preset.hex.toLowerCase()
+                  const label = accentPresetLabel(t, preset)
                   return (
                     <button
                       key={preset.id}
                       type="button"
-                      title={preset.name}
+                      title={label}
                       onClick={() => updateAppearance({ accent: preset.hex })}
                       className="group flex size-11 items-center justify-center rounded-full sm:size-9"
                     >
@@ -104,7 +106,7 @@ export function AppearanceSettings({
                         )}
                         style={{ backgroundColor: preset.hex }}
                       />
-                      <span className="sr-only">{preset.name}</span>
+                      <span className="sr-only">{label}</span>
                     </button>
                   )
                 })}

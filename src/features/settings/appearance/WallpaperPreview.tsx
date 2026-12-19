@@ -1,6 +1,7 @@
 import { Image } from 'lucide-react'
 import { useApp } from '@/store/app-store'
 import { useI18n } from '@/lib/i18n'
+import { wallpaperTitle } from '@/features/wallpaper'
 
 export function WallpaperPreview() {
   const { settings } = useApp()
@@ -46,7 +47,7 @@ export function WallpaperPreview() {
             {t('settingsWallpaperPreview.current')}
           </p>
           <p className="mt-0.5 text-sm font-medium">
-            {wallpaper.title || t('settingsWallpaperPreview.custom')}
+            {wallpaperTitle(t, wallpaper)}
           </p>
         </div>
         <span className="rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] backdrop-blur-md">

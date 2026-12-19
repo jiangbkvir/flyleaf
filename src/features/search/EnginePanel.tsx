@@ -7,6 +7,11 @@ import { ENGINE_CATEGORIES } from '@/config/search-engines'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import {
+  engineCategoryLabel,
+  engineDisplayName,
+  engineMatchesKeyword,
+} from '@/lib/model/search/engine-display'
 
 export function EnginePanel({
   activeId,
@@ -24,16 +29,16 @@ export function EnginePanel({
   const [filter, setFilter] = useState('')
 
   const grouped = useMemo(() => {
-    const keyword = filter.trim().toLowerCase()
+    const keyword = filter.trim()
     return ENGINE_CATEGORIES.map((category) => ({
       category,
       items: visibleEngines.filter(
         (engine) =>
           engine.category === category &&
-          (!keyword || engine.name.toLowerCase().includes(keyword)),
+          engineMatchesKeyword(t, engine, keyword),
       ),
     })).filter((group) => group.items.length > 0)
-  }, [filter, visibleEngines])
+  }, [filter, t, visibleEngines])
 
   return (
     <div className={cn('flex max-h-[min(66svh,560px)] flex-col', className)}>
@@ -71,7 +76,7 @@ export function EnginePanel({
             style={{ animationDelay: `${Math.min(groupIndex * 42, 210)}ms` }}
           >
             <h3 className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
-              {group.category}
+              {engineCategoryLabel(t, group.category)}
             </h3>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4">
               {group.items.map((engine, itemIndex) => {
@@ -91,8 +96,8 @@ export function EnginePanel({
                         : 'text-fg-muted hover:bg-tile hover:text-fg',
                     )}
                   >
-                    <EngineIcon host={engine.host} name={engine.name} color={engine.color} />
-                    <span className="min-w-0 flex-1 truncate">{engine.name}</span>
+                    <EngineIcon host={engine.host} name={engineDisplayName(t, engine)} color={engine.color} />
+                    <span className="min-w-0 flex-1 truncate">{engineDisplayName(t, engine)}</span>
                     {active ? (
                       <Check className="animate-pop size-3.5 shrink-0 text-accent" />
                     ) : null}

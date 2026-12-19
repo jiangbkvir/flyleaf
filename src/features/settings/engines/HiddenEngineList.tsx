@@ -3,6 +3,7 @@ import { EngineIcon } from '@/components/EngineIcon'
 import { SettingsRowList } from '@/components/settings/SettingsSection'
 import type { SearchEngine } from '@/types'
 import { useI18n } from '@/lib/i18n'
+import { engineDisplayName } from '@/lib/model/search/engine-display'
 
 export function HiddenEngineList({
   engines,
@@ -23,11 +24,13 @@ export function HiddenEngineList({
           <EyeOff className="size-3.5 shrink-0 text-fg-subtle" />
           <EngineIcon
             host={engine.host}
-            name={engine.name}
+            name={engineDisplayName(t, engine)}
             color={engine.color}
             className="size-5"
           />
-          <span className="min-w-0 flex-1 truncate text-[13px] text-fg-muted">{engine.name}</span>
+          <span className="min-w-0 flex-1 truncate text-[13px] text-fg-muted">
+            {engineDisplayName(t, engine)}
+          </span>
           <button
             type="button"
             onClick={() => onRestore(engine.id)}

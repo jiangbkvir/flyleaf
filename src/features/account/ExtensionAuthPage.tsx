@@ -3,7 +3,7 @@ import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { AccountDialogs } from './AccountDialogs'
 import { Button } from '@/components/ui/button'
 import { createExtensionAuthorization } from '@/lib/api/cloud'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 
 export function ExtensionAuthPage() {
@@ -37,9 +37,7 @@ export function ExtensionAuthPage() {
     } catch (error) {
       setBusy(false)
       window.alert(
-        error instanceof Error
-          ? error.message
-          : t('account.authPage.fallbackError'),
+        localizedErrorMessage(error, t('account.authPage.fallbackError')),
       )
     }
   }

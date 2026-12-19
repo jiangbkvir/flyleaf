@@ -11,6 +11,12 @@ export interface SearchSuggestion {
   host: string
 }
 
+export interface SearchSuggestionLabels {
+  title?: (link: LinkItem) => string
+  description?: (link: LinkItem) => string
+  category?: (category: BookmarkCategory) => string
+}
+
 interface RankedSuggestion extends SearchSuggestion {
   score: number
   index: number
@@ -37,6 +43,7 @@ export function buildSearchSuggestions(
   categories: BookmarkCategory[],
   query: string,
   limit = SEARCH_SUGGESTION_LIMIT,
+  labels: SearchSuggestionLabels = {},
 ): SearchSuggestion[] {
   const phrase = query.trim().toLocaleLowerCase()
   if (!phrase) return []
@@ -52,20 +59,36 @@ export function buildSearchSuggestions(
       for (const link of group.links) {
         if (!link.visible) continue
 
-        const title = link.title.toLocaleLowerCase()
+        const displayTitle = labels.title?.(link) ?? link.title
+        const title = displayTitle.toLocaleLowerCase()
+        const rawTitle = link.title.toLocaleLowerCase()
         const host = hostnameOf(link.url)
         const normalizedHost = host.toLocaleLowerCase()
         const url = link.url.toLocaleLowerCase()
-        const description = (link.description ?? '').toLocaleLowerCase()
-        const haystack = `${title}\n${normalizedHost}\n${url}\n${description}`
+        const description = (
+          labels.description?.(link) ??
+          link.description ??
+          ''
+        ).toLocaleLowerCase()
+        const rawDescription = (link.description ?? '').toLocaleLowerCase()
+        const haystack = `${title}\n${rawTitle}\n${normalizedHost}\n${url}\n${description}\n${rawDescription}`
 
         if (tokens.every((token) => haystack.includes(token))) {
           ranked.push({
             key: canonicalLinkKey(link.url) || link.url,
             link,
-            categoryName: category.name,
+            categoryName: labels.category?.(category) ?? category.name,
             host,
-            score: scoreSuggestion(phrase, title, normalizedHost, url, description),
+            score: Math.min(
+              scoreSuggestion(phrase, title, normalizedHost, url, description),
+              scoreSuggestion(
+                phrase,
+                rawTitle,
+                normalizedHost,
+                url,
+                rawDescription,
+              ) + 7,
+            ),
             index,
           })
         }

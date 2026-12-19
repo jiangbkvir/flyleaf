@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 
 export function AccountProfileSection() {
@@ -30,9 +30,7 @@ export function AccountProfileSection() {
       setCurrentPassword('')
       setNewPassword('')
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t('account.profile.saveFailed'),
-      )
+      toast.error(localizedErrorMessage(error, t('account.profile.saveFailed')))
     } finally {
       setAccountBusy(false)
     }

@@ -18,7 +18,7 @@ import {
 } from '@/lib/platform/extension-permissions'
 import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
 import { useApp } from '@/store/app-store'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 
 export function SixtyApiSection() {
   const { settings, updateQuote } = useApp()
@@ -37,7 +37,12 @@ export function SixtyApiSection() {
       const granted = await requestExtensionHostPermission(api)
       if (granted) toast.success(t('settingsPanels.sixtyApiGranted'))
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('settingsPanels.sixtyApiGrantFailed'))
+      toast.error(
+        localizedErrorMessage(
+          error,
+          t('settingsPanels.sixtyApiGrantFailed'),
+        ),
+      )
     } finally {
       setGranting(false)
     }

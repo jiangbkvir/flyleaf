@@ -4,6 +4,7 @@ import { LinkIcon } from '@/components/LinkIcon'
 import type { SearchSuggestion } from '@/lib/model/bookmarks/search-suggestions'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/lib/i18n'
+import { siteLinkTitle } from '@/lib/model/bookmarks/site-display'
 
 export function SearchSuggestions({
   visible,
@@ -55,7 +56,7 @@ export function SearchSuggestions({
                   <LinkIcon link={suggestion.link} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">
-                      {suggestion.link.title}
+                      {siteLinkTitle(t, suggestion.link)}
                     </span>
                     <span className="block truncate text-[11px] text-fg-subtle">
                       {suggestion.host}

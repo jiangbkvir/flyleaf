@@ -55,7 +55,7 @@ export function SettingsSheet({
             <div>
               <h2 className="text-base font-semibold leading-tight text-fg">{t('settings.title')}</h2>
               <p className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">
-                {SITE.latin} Preferences
+                {t('common.brandLatin')} {t('settings.title')}
               </p>
             </div>
           </div>
@@ -107,7 +107,7 @@ export function SettingsSheet({
         </div>
 
         <div className="mt-auto flex items-center justify-between border-t border-[var(--line)] px-5 py-3 text-[10px] text-fg-subtle">
-          <span>{SITE.name} · {SITE.latin}</span>
+          <span>{t('common.appName')} · {t('common.brandLatin')}</span>
           <span>{t('settings.footer', { version: SITE.version })}</span>
         </div>
       </SheetContent>

@@ -18,11 +18,8 @@ import {
 } from '@/components/ui/select'
 import { ENGINE_CATEGORIES } from '@/config/search-engines'
 import { useI18n } from '@/lib/i18n'
+import { engineCategoryLabel } from '@/lib/model/search/engine-display'
 import type { SearchEngine, SearchEngineCategory } from '@/types'
-import {
-  ENGINE_CATEGORY_IDS,
-  type EngineCategoryMessageKey,
-} from './categories'
 
 export interface EngineFormValues {
   name: string
@@ -103,9 +100,7 @@ export function EngineFormDialog({
               <SelectContent>
                 {ENGINE_CATEGORIES.map((category) => (
                   <SelectItem key={category} value={category}>
-                    {t(
-                      `engineCategories.${ENGINE_CATEGORY_IDS[category]}` as EngineCategoryMessageKey,
-                    )}
+                    {engineCategoryLabel(t, category)}
                   </SelectItem>
                 ))}
               </SelectContent>

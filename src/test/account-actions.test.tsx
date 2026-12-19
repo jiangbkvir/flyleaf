@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
+import { LocalizedError } from '@/lib/i18n'
 import { emptyBoard } from '@/lib/model/board/board'
 import { useAccountActions } from '@/store/account/actions'
 import { writeMarker } from '@/store/account/marker'
@@ -234,7 +235,7 @@ describe('useAccountActions 身份与会话', () => {
   })
 
   it('退出失败时保留当前会话并提示错误', async () => {
-    cloudMocks.logout.mockRejectedValue(new Error('网络不可用'))
+    cloudMocks.logout.mockRejectedValue(new LocalizedError('网络不可用'))
     const { result, setters, updateMeta, updateReady, userRef } = setup()
 
     await act(async () => {
@@ -245,6 +246,22 @@ describe('useAccountActions 身份与会话', () => {
     expect(setters.setUser).not.toHaveBeenCalled()
     expect(setters.setStatus).not.toHaveBeenCalled()
     expect(setters.setPending).not.toHaveBeenCalled()
+    expect(updateMeta).not.toHaveBeenCalled()
+    expect(updateReady).not.toHaveBeenCalled()
+    expect(userRef.current).toBe(user)
+  })
+
+  it('退出失败遇到未知异常时使用本地兜底文案', async () => {
+    cloudMocks.logout.mockRejectedValue(new Error('upstream network failure'))
+    const { result, setters, updateMeta, updateReady, userRef } = setup()
+
+    await act(async () => {
+      await result.current.logout()
+    })
+
+    expect(toastMocks.error).toHaveBeenCalledWith('退出登录失败，请重试')
+    expect(setters.setUser).not.toHaveBeenCalled()
+    expect(setters.setStatus).not.toHaveBeenCalled()
     expect(updateMeta).not.toHaveBeenCalled()
     expect(updateReady).not.toHaveBeenCalled()
     expect(userRef.current).toBe(user)

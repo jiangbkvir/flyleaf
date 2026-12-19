@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useI18n } from '@/lib/i18n'
+import type { ToolPageData } from '@/types'
 import { pageLabel } from '../model/labels'
 
 interface PageDialogsProps {

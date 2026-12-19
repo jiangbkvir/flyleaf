@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ExternalLink, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 import { authorizeExtension } from '@/lib/platform/extension'
 import { useAccount } from '@/store/account-store'
 
@@ -20,7 +20,7 @@ export function AccountExtensionForm() {
       toast.success(t('account.extension.connected'))
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : t('account.extension.fallbackError'),
+        localizedErrorMessage(error, t('account.extension.fallbackError')),
       )
     } finally {
       setBusy(false)

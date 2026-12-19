@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 
 export function AccountAuthForm() {
@@ -37,9 +37,7 @@ export function AccountAuthForm() {
         toast.success(t('account.auth.registerSuccess'))
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t('account.auth.fallbackError'),
-      )
+      toast.error(localizedErrorMessage(error, t('account.auth.fallbackError')))
     } finally {
       setBusy(false)
     }

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { SITE } from '@/config/site'
-import { useI18n } from '@/lib/i18n'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 import { isValidSlug, publicProfileUrl } from '@/lib/model/share/share'
 import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
 import { useAccount } from '@/store/account-store'
@@ -37,9 +37,7 @@ export function AccountShareSection() {
     try {
       await saveShare({ isPublic, slug })
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t('account.share.saveFailed'),
-      )
+      toast.error(localizedErrorMessage(error, t('account.share.saveFailed')))
     } finally {
       setShareBusy(false)
     }
