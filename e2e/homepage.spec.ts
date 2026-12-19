@@ -98,7 +98,7 @@ test('设置可以控制主页右上角的快捷全屏时钟入口', async ({ pa
   await page.getByRole('button', { name: '打开设置' }).click()
   await page.getByRole('tab', { name: '通用' }).click()
   const shortcutSwitch = page.getByRole('switch', {
-    name: '显示主页快捷全屏时钟',
+    name: '主页快捷全屏时钟',
   })
   await expect(shortcutSwitch).toBeChecked()
   await shortcutSwitch.click()
@@ -111,7 +111,7 @@ test('设置可以控制主页右上角的快捷全屏时钟入口', async ({ pa
 
   await page.getByRole('button', { name: '打开设置' }).click()
   await page.getByRole('tab', { name: '通用' }).click()
-  await page.getByRole('switch', { name: '显示主页快捷全屏时钟' }).click()
+  await page.getByRole('switch', { name: '主页快捷全屏时钟' }).click()
   await page.getByRole('button', { name: '关闭' }).click()
   await expect(trigger).toBeVisible()
 })
@@ -607,6 +607,101 @@ test('时钟预览不受全局明暗影响并与全屏样式一致', async ({ pa
     if (document.fullscreenElement) await document.exitFullscreen()
   })
   await expect(fullscreenStage).toHaveCount(0)
+})
+
+test('IP 查询组件展示当前出口 IP 并支持手动查询归属地', async ({ page }) => {
+  const lookedUp: string[] = []
+
+  await page.route('https://api.diaomao.icu/v2/ip', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { ip: '8.8.8.8' } }),
+    }),
+  )
+  await page.route('https://ipwho.is/**', async (route) => {
+    const url = new URL(route.request().url())
+    const ip = decodeURIComponent(url.pathname.slice(1))
+    lookedUp.push(ip)
+    const details =
+      ip === '1.1.1.1'
+        ? {
+            ip,
+            success: true,
+            type: 'IPv4',
+            continent: '大洋洲',
+            country: '澳大利亚',
+            region: '昆士兰州',
+            city: '南布里斯班',
+            postal: '4101',
+            connection: {
+              asn: 13335,
+              org: 'Cloudflare, Inc.',
+              isp: 'Cloudflare',
+            },
+            timezone: { id: 'Australia/Brisbane' },
+          }
+        : {
+            ip,
+            success: true,
+            type: 'IPv4',
+            continent: '北美洲',
+            country: '美国',
+            region: '加利福尼亚州',
+            city: '山景城',
+            postal: '94043',
+            connection: {
+              asn: 15169,
+              org: 'Google LLC',
+              isp: 'Google LLC',
+            },
+            timezone: { id: 'America/Los_Angeles' },
+          }
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify(details),
+    })
+  })
+
+  await page.goto('/tools')
+  const card = page.locator('[data-tool-card-id="ip-lookup"]')
+  await card.scrollIntoViewIfNeeded()
+
+  await expect(card.getByText('当前 IP · 8.8.8.8')).toBeVisible()
+  await expect(card.getByText('美国', { exact: true })).toBeVisible()
+  await expect(card.getByText('山景城', { exact: true })).toBeVisible()
+
+  await card
+    .getByRole('textbox', { name: 'IP 地址', exact: true })
+    .fill('1.1.1.1')
+  await card.getByRole('button', { name: '查询', exact: true }).click()
+
+  await expect(card.getByText('指定 IP · 1.1.1.1')).toBeVisible()
+  await expect(card.getByText('澳大利亚', { exact: true })).toBeVisible()
+  await expect(card.getByText('Cloudflare', { exact: true })).toBeVisible()
+  expect(lookedUp).toEqual(expect.arrayContaining(['8.8.8.8', '1.1.1.1']))
+})
+
+test('手机号归属地组件仅在本机解析且不上传号码', async ({ page }) => {
+  const requestedUrls: string[] = []
+  page.on('request', (request) => requestedUrls.push(request.url()))
+
+  await page.goto('/tools')
+  const card = page.locator('[data-tool-card-id="phone-lookup"]')
+  await card.scrollIntoViewIfNeeded()
+  await expect(card.getByText('离线查询', { exact: true })).toBeVisible()
+
+  await card
+    .getByRole('textbox', { name: '手机号', exact: true })
+    .fill('13800138000')
+  await card.getByRole('button', { name: '查询', exact: true }).click()
+
+  await expect(card.getByText('138****8000', { exact: true })).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(card.getByText('中国移动', { exact: true })).toBeVisible()
+  await expect(card.getByText('北京', { exact: true })).toHaveCount(2)
+  await expect(card.getByText('010', { exact: true })).toBeVisible()
+  expect(requestedUrls.some((url) => url.includes('13800138000'))).toBe(false)
 })
 
 test('工具卡片支持标题拖动和八个方向缩放', async ({ page }) => {
