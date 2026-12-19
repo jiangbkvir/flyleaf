@@ -1,4 +1,10 @@
-import type { BookmarkCategory, BookmarkGroup, LinkItem, SiteData } from '@/types'
+import type {
+  BookmarkCategory,
+  BookmarkGroup,
+  LinkItem,
+  SiteData,
+  SupportedLocale,
+} from '@/types'
 
 let linkCounter = 0
 let groupCounter = 0
@@ -195,4 +201,254 @@ export const SEED_SITES: SiteData = {
     ...item,
     order: index,
   })),
+}
+
+let globalLinkCounter = 0
+let globalGroupCounter = 0
+
+function globalLink(title: string, url: string): LinkItem {
+  globalLinkCounter += 1
+  return {
+    id: `seed-global-link-${globalLinkCounter}`,
+    title,
+    url,
+    order: globalLinkCounter,
+    visible: true,
+  }
+}
+
+function globalGroup(name: string, links: Array<[string, string]>): BookmarkGroup {
+  globalGroupCounter += 1
+  return {
+    id: `seed-global-group-${globalGroupCounter}`,
+    name,
+    order: globalGroupCounter,
+    visible: true,
+    links: links.map(([title, url]) => globalLink(title, url)),
+  }
+}
+
+function globalCategory(name: string, groups: BookmarkGroup[]): BookmarkCategory {
+  return {
+    id: `seed-global-cat-${name.toLowerCase().replace(/\s+/gu, '-')}`,
+    name,
+    order: groups[0]?.order ?? 0,
+    visible: true,
+    groups,
+  }
+}
+
+const globalDaily = globalCategory('Daily', [
+  globalGroup('Essentials', [
+    ['Google', 'https://www.google.com/'],
+    ['Gmail', 'https://mail.google.com/'],
+    ['YouTube', 'https://www.youtube.com/'],
+    ['Reddit', 'https://www.reddit.com/'],
+    ['Wikipedia', 'https://www.wikipedia.org/'],
+    ['X', 'https://x.com/'],
+  ]),
+  globalGroup('Utilities', [
+    ['Google Maps', 'https://maps.google.com/'],
+    ['Google Translate', 'https://translate.google.com/'],
+    ['Outlook', 'https://outlook.live.com/'],
+    ['Dropbox', 'https://www.dropbox.com/'],
+    ['Notion', 'https://www.notion.so/'],
+    ['Speedtest', 'https://www.speedtest.net/'],
+  ]),
+])
+
+const globalNews = globalCategory('News', [
+  globalGroup('World', [
+    ['BBC News', 'https://www.bbc.com/news'],
+    ['Reuters', 'https://www.reuters.com/'],
+    ['AP News', 'https://apnews.com/'],
+    ['Al Jazeera', 'https://www.aljazeera.com/'],
+    ['The Guardian', 'https://www.theguardian.com/'],
+    ['NPR', 'https://www.npr.org/'],
+  ]),
+  globalGroup('Tech & Business', [
+    ['The Verge', 'https://www.theverge.com/'],
+    ['TechCrunch', 'https://techcrunch.com/'],
+    ['Bloomberg', 'https://www.bloomberg.com/'],
+    ['CNBC', 'https://www.cnbc.com/'],
+    ['Financial Times', 'https://www.ft.com/'],
+    ['Wired', 'https://www.wired.com/'],
+  ]),
+])
+
+const globalSocial = globalCategory('Social', [
+  globalGroup('Connect', [
+    ['Facebook', 'https://www.facebook.com/'],
+    ['Instagram', 'https://www.instagram.com/'],
+    ['LinkedIn', 'https://www.linkedin.com/'],
+    ['Discord', 'https://discord.com/'],
+    ['WhatsApp Web', 'https://web.whatsapp.com/'],
+    ['Telegram Web', 'https://web.telegram.org/'],
+  ]),
+  globalGroup('Communities', [
+    ['Pinterest', 'https://www.pinterest.com/'],
+    ['Quora', 'https://www.quora.com/'],
+    ['Mastodon', 'https://mastodon.social/'],
+    ['Bluesky', 'https://bsky.app/'],
+    ['Threads', 'https://www.threads.net/'],
+    ['Tumblr', 'https://www.tumblr.com/'],
+  ]),
+])
+
+const globalShopping = globalCategory('Shopping', [
+  globalGroup('Marketplaces', [
+    ['Amazon', 'https://www.amazon.com/'],
+    ['eBay', 'https://www.ebay.com/'],
+    ['Etsy', 'https://www.etsy.com/'],
+    ['Walmart', 'https://www.walmart.com/'],
+    ['Target', 'https://www.target.com/'],
+    ['Best Buy', 'https://www.bestbuy.com/'],
+  ]),
+  globalGroup('Home & Style', [
+    ['IKEA', 'https://www.ikea.com/'],
+    ['Costco', 'https://www.costco.com/'],
+    ['Home Depot', 'https://www.homedepot.com/'],
+    ['AliExpress', 'https://www.aliexpress.com/'],
+    ['Temu', 'https://www.temu.com/'],
+    ['SHEIN', 'https://www.shein.com/'],
+  ]),
+])
+
+const globalEntertainment = globalCategory('Entertainment', [
+  globalGroup('Streaming', [
+    ['Netflix', 'https://www.netflix.com/'],
+    ['Spotify', 'https://open.spotify.com/'],
+    ['Disney+', 'https://www.disneyplus.com/'],
+    ['Prime Video', 'https://www.primevideo.com/'],
+    ['Hulu', 'https://www.hulu.com/'],
+    ['Max', 'https://www.max.com/'],
+  ]),
+  globalGroup('Games & Media', [
+    ['Twitch', 'https://www.twitch.tv/'],
+    ['Steam', 'https://store.steampowered.com/'],
+    ['Epic Games', 'https://store.epicgames.com/'],
+    ['IMDb', 'https://www.imdb.com/'],
+    ['Rotten Tomatoes', 'https://www.rottentomatoes.com/'],
+    ['Letterboxd', 'https://letterboxd.com/'],
+  ]),
+])
+
+const globalLearning = globalCategory('Learning', [
+  globalGroup('Courses', [
+    ['Khan Academy', 'https://www.khanacademy.org/'],
+    ['Coursera', 'https://www.coursera.org/'],
+    ['edX', 'https://www.edx.org/'],
+    ['MIT OpenCourseWare', 'https://ocw.mit.edu/'],
+    ['Harvard Online', 'https://online.harvard.edu/'],
+    ['Codecademy', 'https://www.codecademy.com/'],
+  ]),
+  globalGroup('Reference', [
+    ['Duolingo', 'https://www.duolingo.com/'],
+    ['TED', 'https://www.ted.com/'],
+    ['Quizlet', 'https://quizlet.com/'],
+    ['Wolfram Alpha', 'https://www.wolframalpha.com/'],
+    ['Brilliant', 'https://brilliant.org/'],
+    ['OpenStax', 'https://openstax.org/'],
+  ]),
+])
+
+const globalDevelopment = globalCategory('Development', [
+  globalGroup('Code & Docs', [
+    ['GitHub', 'https://github.com/'],
+    ['Stack Overflow', 'https://stackoverflow.com/'],
+    ['MDN', 'https://developer.mozilla.org/en-US/'],
+    ['npm', 'https://www.npmjs.com/'],
+    ['GitLab', 'https://gitlab.com/'],
+    ['Docker Hub', 'https://hub.docker.com/'],
+  ]),
+  globalGroup('Build & Discover', [
+    ['Hacker News', 'https://news.ycombinator.com/'],
+    ['Product Hunt', 'https://www.producthunt.com/'],
+    ['Can I Use', 'https://caniuse.com/'],
+    ['Vercel', 'https://vercel.com/'],
+    ['CodePen', 'https://codepen.io/'],
+    ['Replit', 'https://replit.com/'],
+  ]),
+])
+
+const globalAi = globalCategory('AI', [
+  globalGroup('Assistants', [
+    ['ChatGPT', 'https://chatgpt.com/'],
+    ['Claude', 'https://claude.ai/'],
+    ['Gemini', 'https://gemini.google.com/'],
+    ['Perplexity', 'https://www.perplexity.ai/'],
+    ['Microsoft Copilot', 'https://copilot.microsoft.com/'],
+    ['Mistral', 'https://chat.mistral.ai/'],
+  ]),
+  globalGroup('Creation & Models', [
+    ['Hugging Face', 'https://huggingface.co/'],
+    ['Midjourney', 'https://www.midjourney.com/'],
+    ['Runway', 'https://runwayml.com/'],
+    ['Suno', 'https://suno.com/'],
+    ['Replicate', 'https://replicate.com/'],
+    ['Groq', 'https://groq.com/'],
+  ]),
+])
+
+const globalFinance = globalCategory('Finance', [
+  globalGroup('Markets', [
+    ['Yahoo Finance', 'https://finance.yahoo.com/'],
+    ['Bloomberg Markets', 'https://www.bloomberg.com/markets'],
+    ['CNBC Markets', 'https://www.cnbc.com/markets/'],
+    ['MarketWatch', 'https://www.marketwatch.com/'],
+    ['Investing.com', 'https://www.investing.com/'],
+    ['TradingView', 'https://www.tradingview.com/'],
+  ]),
+  globalGroup('Money', [
+    ['PayPal', 'https://www.paypal.com/'],
+    ['Stripe', 'https://stripe.com/'],
+    ['Wise', 'https://wise.com/'],
+    ['Coinbase', 'https://www.coinbase.com/'],
+    ['CoinMarketCap', 'https://coinmarketcap.com/'],
+    ['Morningstar', 'https://www.morningstar.com/'],
+  ]),
+])
+
+const globalTravel = globalCategory('Travel', [
+  globalGroup('Book', [
+    ['Booking.com', 'https://www.booking.com/'],
+    ['Airbnb', 'https://www.airbnb.com/'],
+    ['Expedia', 'https://www.expedia.com/'],
+    ['Tripadvisor', 'https://www.tripadvisor.com/'],
+    ['Kayak', 'https://www.kayak.com/'],
+    ['Skyscanner', 'https://www.skyscanner.com/'],
+  ]),
+  globalGroup('Local', [
+    ['Uber', 'https://www.uber.com/'],
+    ['Lyft', 'https://www.lyft.com/'],
+    ['Yelp', 'https://www.yelp.com/'],
+    ['OpenTable', 'https://www.opentable.com/'],
+    ['Weather.com', 'https://weather.com/'],
+    ['Time and Date', 'https://www.timeanddate.com/'],
+  ]),
+])
+
+export const GLOBAL_SEED_SITES: SiteData = {
+  schemaVersion: 1,
+  categories: [
+    globalDaily,
+    globalNews,
+    globalSocial,
+    globalShopping,
+    globalEntertainment,
+    globalLearning,
+    globalDevelopment,
+    globalAi,
+    globalFinance,
+    globalTravel,
+  ].map((item, index) => ({
+    ...item,
+    order: index,
+  })),
+}
+
+export function seedSitesForLocale(locale: SupportedLocale): SiteData {
+  return locale === 'zh-CN' || locale === 'zh-TW'
+    ? SEED_SITES
+    : GLOBAL_SEED_SITES
 }

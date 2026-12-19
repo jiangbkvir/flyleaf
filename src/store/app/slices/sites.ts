@@ -1,5 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react'
-import { SEED_SITES } from '@/config/seed-sites'
+import { seedSitesForLocale } from '@/config/seed-sites'
+import { currentLocale } from '@/lib/i18n/current'
 import { applyLinkPatch, recordLinkVisitInSites } from '@/lib/model/bookmarks/frequent-links'
 import { reindexCategories } from '@/lib/model/bookmarks/site-data'
 import { createId } from '@/lib/utils'
@@ -87,8 +88,9 @@ export function useSitesSlice(setSitesState: Dispatch<SetStateAction<SiteData>>)
 
   const restoreDefaultCategories = useCallback(() => {
     setSitesState((current) => {
+      const seedSites = seedSitesForLocale(currentLocale())
       const existing = new Set(current.categories.map((category) => category.id))
-      const missing = SEED_SITES.categories.filter((category) => !existing.has(category.id))
+      const missing = seedSites.categories.filter((category) => !existing.has(category.id))
       if (missing.length === 0) return current
       return {
         ...current,

@@ -7,7 +7,7 @@ import {
 import { toast } from 'sonner'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
-import { SEED_SITES } from '@/config/seed-sites'
+import { seedSitesForLocale } from '@/config/seed-sites'
 import {
   getMyProfile,
   login as apiLogin,
@@ -17,7 +17,7 @@ import {
   updateShare,
 } from '@/lib/api/cloud'
 import { localizedErrorMessage } from '@/lib/i18n'
-import { translateCurrent } from '@/lib/i18n/current'
+import { currentLocale, translateCurrent } from '@/lib/i18n/current'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { readMarker } from './marker'
 import { payloadOf } from './signature'
@@ -174,7 +174,7 @@ export function useAccountActions(options: AccountActionsOptions) {
         } else {
           const defaults = payloadOf(
             DEFAULT_SETTINGS,
-            SEED_SITES,
+            seedSitesForLocale(currentLocale()),
             BUILTIN_ENGINES.map((engine) => ({ ...engine })),
           )
           applySnapshot(defaults, null)

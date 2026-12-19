@@ -2,7 +2,8 @@ import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction 
 import { toast } from 'sonner'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
-import { SEED_SITES } from '@/config/seed-sites'
+import { seedSitesForLocale } from '@/config/seed-sites'
+import { currentLocale } from '@/lib/i18n/current'
 import { emptyBoard } from '@/lib/model/board/board'
 import { emptyToolsData } from '@/lib/model/tools/data'
 import { applyBackup, applyFullProfile } from '@/lib/storage/backup'
@@ -91,7 +92,7 @@ export function useBackupActions(
     }
     resetLocalData()
     setters.setSettings(DEFAULT_SETTINGS)
-    setters.setSites(SEED_SITES)
+    setters.setSites(seedSitesForLocale(currentLocale()))
     setters.setEngines(BUILTIN_ENGINES.map((engine) => ({ ...engine })))
     setters.setBoard(emptyBoard())
     setters.setTools(emptyToolsData())
