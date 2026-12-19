@@ -6,7 +6,13 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Input } from '@/components/ui/input'
-import { SettingsSection } from '@/components/settings/SettingsSection'
+import {
+  SettingsActionRow,
+  SettingsCard,
+  SettingsField,
+  SettingsRowList,
+  SettingsSection,
+} from '@/components/settings/SettingsSection'
 import { EngineFormDialog, type EngineFormValues } from './engines/EngineFormDialog'
 import { HiddenEngineList } from './engines/HiddenEngineList'
 import { SortableEngineRow } from './engines/SortableEngineRow'
@@ -85,61 +91,72 @@ export function SearchEngineSettings() {
         title="搜索引擎"
         description="拖动排序、开关显隐；点击名称可设为当前默认引擎。"
       >
-        <div className="flex gap-2">
-          <Input
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            placeholder="搜索引擎"
-            className="h-9 rounded-full"
-          />
-          <Button size="sm" className="shrink-0" onClick={openAdd}>
-            <Plus className="size-3.5" />
-            添加
-          </Button>
-        </div>
+        <SettingsCard>
+          <SettingsField label="搜索引擎" htmlFor="settings-engine-filter">
+            <div className="flex gap-2">
+              <Input
+                id="settings-engine-filter"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                placeholder="搜索引擎"
+                className="h-11 rounded-xl sm:h-9"
+              />
+              <Button
+                size="sm"
+                className="h-11 shrink-0 rounded-xl px-4 sm:h-9"
+                onClick={openAdd}
+              >
+                <Plus className="size-3.5" />
+                添加
+              </Button>
+            </div>
+          </SettingsField>
+        </SettingsCard>
 
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext
-            items={enabled.map((engine) => engine.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className="space-y-1">
-              {enabled.map((engine) => (
-                <SortableEngineRow
-                  key={engine.id}
-                  engine={engine}
-                  active={settings.search.engineId === engine.id}
-                  onToggle={() => toggleEngine(engine.id)}
-                  onActivate={() => activateEngine(engine.id)}
-                  onEdit={() => openEdit(engine)}
-                  onDelete={() => setDeleting(engine)}
-                />
-              ))}
+          <SettingsCard>
+            <SettingsRowList>
+              <SortableContext
+                items={enabled.map((engine) => engine.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                {enabled.map((engine) => (
+                  <SortableEngineRow
+                    key={engine.id}
+                    engine={engine}
+                    active={settings.search.engineId === engine.id}
+                    onToggle={() => toggleEngine(engine.id)}
+                    onActivate={() => activateEngine(engine.id)}
+                    onEdit={() => openEdit(engine)}
+                    onDelete={() => setDeleting(engine)}
+                  />
+                ))}
+              </SortableContext>
               {enabled.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[var(--line)] px-3 py-6 text-center text-xs text-fg-subtle">
+                <p className="px-3.5 py-6 text-center text-xs text-fg-subtle">
                   至少启用一个搜索引擎
                 </p>
               ) : null}
-            </div>
-          </SortableContext>
+            </SettingsRowList>
+          </SettingsCard>
         </DndContext>
       </SettingsSection>
 
       {hidden.length > 0 ? (
         <SettingsSection title={`已隐藏 · ${hidden.length}`} description="开关即可恢复到搜索框。">
-          <HiddenEngineList engines={hidden} onRestore={toggleEngine} />
+          <SettingsCard>
+            <HiddenEngineList engines={hidden} onRestore={toggleEngine} />
+          </SettingsCard>
         </SettingsSection>
       ) : null}
 
-      <Button
-        variant="secondary"
-        size="sm"
-        className="w-full"
-        onClick={() => setConfirmRestore(true)}
-      >
-        <RotateCcw className="size-3.5" />
-        恢复默认搜索引擎
-      </Button>
+      <SettingsCard>
+        <SettingsActionRow
+          icon={<RotateCcw />}
+          label="恢复默认搜索引擎"
+          onClick={() => setConfirmRestore(true)}
+        />
+      </SettingsCard>
 
       <EngineFormDialog
         open={dialogOpen}

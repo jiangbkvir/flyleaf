@@ -32,6 +32,7 @@ function setAccount(overrides: Record<string, unknown> = {}) {
       email: 'alice@example.com',
       displayName: 'Alice',
       createdAt: 1,
+      isAdmin: false,
     },
     meta: {
       slug: 'alice',

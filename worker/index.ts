@@ -27,7 +27,14 @@ import {
   isValidSlug,
   makeDefaultSlug,
 } from './data'
-import type { Env, MediaRow, ProfilePayload, ProfileRow, UserRow } from './types'
+import type {
+  AdminNoteRow,
+  Env,
+  MediaRow,
+  ProfilePayload,
+  ProfileRow,
+  UserRow,
+} from './types'
 import {
   MAX_ACCOUNT_BYTES,
   matchesMediaSignature,
@@ -41,6 +48,10 @@ type AppContext = Context<AppEnv>
 
 const app = new Hono<AppEnv>()
 const MAX_PROFILE_BYTES = 2_000_000
+const ADMIN_NOTE_TITLE_MAX = 80
+const ADMIN_NOTE_BODY_MAX = 4_000
+const ADMIN_NOTE_RATE_LIMIT = 30
+const ADMIN_NOTE_RATE_WINDOW_MS = 60_000
 const EXTENSION_AUTH_CODE_TTL_MS = 5 * 60 * 1000
 const EXTENSION_ID_PATTERN = /^[a-p]{32}$/
 const PKCE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/
@@ -113,6 +124,90 @@ async function slugAvailable(db: D1Database, slug: string, userId: string) {
     .bind(slug)
     .first<{ user_id: string }>()
   return !row || row.user_id === userId
+}
+
+type PublicAdminNoteRow = Pick<
+  AdminNoteRow,
+  'id' | 'title' | 'body' | 'version' | 'created_at' | 'updated_at'
+>
+
+function publicNote(row: PublicAdminNoteRow) {
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    version: row.version,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+async function isAdminUser(db: D1Database, userId: string) {
+  const row = await db
+    .prepare('SELECT 1 AS found FROM admin_users WHERE user_id = ?')
+    .bind(userId)
+    .first<{ found: number }>()
+  return row?.found === 1
+}
+
+async function withAdminFlag(db: D1Database, user: UserRow) {
+  return {
+    ...user,
+    is_admin: (await isAdminUser(db, user.id)) ? 1 : 0,
+  }
+}
+
+async function requireAdmin(c: AppContext) {
+  const auth = await requireUser(c)
+  if (!auth.user) return { user: null, response: auth.response }
+  if (!(await isAdminUser(c.env.DB, auth.user.id))) {
+    return { user: null, response: fail(c, 403, 'forbidden', '仅管理员可执行此操作') }
+  }
+  return { user: auth.user, response: null }
+}
+
+async function adminNoteRateLimited(c: AppContext, userId: string) {
+  return !(await checkRateLimit(
+    c.env.DB,
+    `admin-note:${userId}`,
+    ADMIN_NOTE_RATE_LIMIT,
+    ADMIN_NOTE_RATE_WINDOW_MS,
+  ))
+}
+
+function parseVersion(value: unknown) {
+  const version =
+    typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value
+  return typeof version === 'number' &&
+    Number.isSafeInteger(version) &&
+    version > 0
+    ? version
+    : null
+}
+
+async function readAdminNotesRevision(db: D1Database) {
+  const row = await db
+    .prepare('SELECT revision FROM admin_notes_meta WHERE id = 1')
+    .first<{ revision: number }>()
+  return row?.revision ?? 0
+}
+
+function visibleAdminNote(db: D1Database, id: string) {
+  return db
+    .prepare('SELECT * FROM admin_notes WHERE id = ? AND deleted_at IS NULL')
+    .bind(id)
+    .first<AdminNoteRow>()
+}
+
+function adminNoteConflict(c: AppContext, note: AdminNoteRow) {
+  return c.json(
+    {
+      error: '笔记已在其他设备更新，请刷新后重试',
+      code: 'version_conflict',
+      note: publicNote(note),
+    },
+    409,
+  )
 }
 
 app.use('/api/*', async (c, next) => {
@@ -201,7 +296,7 @@ app.post('/api/auth/register', async (c) => {
 
   return c.json(
     {
-      user: { id: userId, email, displayName, createdAt: now },
+      user: { id: userId, email, displayName, createdAt: now, isAdmin: false },
       profile: null,
     },
     201,
@@ -236,7 +331,7 @@ app.post('/api/auth/login', async (c) => {
   await createSession(c, user.id)
   const profile = await getProfile(user.id, c.env.DB)
   return c.json({
-    user: publicUser(user),
+    user: publicUser(await withAdminFlag(c.env.DB, user)),
     profile: profile ? profileMeta(profile) : null,
   })
 })
@@ -349,7 +444,7 @@ app.post('/api/auth/extension/token', async (c) => {
   return c.json({
     accessToken: session.accessToken,
     expiresAt: session.expiresAt,
-    user: publicUser(user),
+    user: publicUser(await withAdminFlag(c.env.DB, user)),
   })
 })
 
@@ -508,7 +603,174 @@ app.patch('/api/me/account', async (c) => {
   const refreshed = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?')
     .bind(auth.user.id)
     .first<UserRow>()
-  return c.json({ user: refreshed ? publicUser(refreshed) : publicUser(auth.user) })
+  return c.json({
+    user: publicUser(refreshed ? await withAdminFlag(c.env.DB, refreshed) : auth.user),
+  })
+})
+
+app.get('/api/admin-notes', async (c) => {
+  const rows = await c.env.DB.prepare(
+    `SELECT id, title, body, version, created_at, updated_at
+       FROM admin_notes
+      WHERE deleted_at IS NULL
+      ORDER BY updated_at DESC, id ASC`,
+  ).all<PublicAdminNoteRow>()
+  return c.json({
+    notes: rows.results.map(publicNote),
+    revision: await readAdminNotesRevision(c.env.DB),
+  })
+})
+
+app.post('/api/admin-notes', async (c) => {
+  const auth = await requireAdmin(c)
+  if (!auth.user) return auth.response
+  if (await adminNoteRateLimited(c, auth.user.id)) {
+    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+  }
+
+  const body = await readJson<{ title?: unknown; body?: unknown }>(c, {})
+  const title = typeof body.title === 'string' ? body.title.trim() : ''
+  const content = typeof body.body === 'string' ? body.body.trim() : ''
+  if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
+    return fail(c, 400, 'invalid_title', '标题需为 1–80 个字符')
+  }
+  if (!content || content.length > ADMIN_NOTE_BODY_MAX) {
+    return fail(c, 400, 'invalid_body', '正文需为 1–4000 个字符')
+  }
+
+  const now = Date.now()
+  const note: AdminNoteRow = {
+    id: `note_${randomHex(8)}`,
+    author_user_id: auth.user.id,
+    title,
+    body: content,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+  }
+  await c.env.DB.prepare(
+    `INSERT INTO admin_notes
+       (id, author_user_id, title, body, version, created_at, updated_at, deleted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+  )
+    .bind(
+      note.id,
+      note.author_user_id,
+      note.title,
+      note.body,
+      note.version,
+      note.created_at,
+      note.updated_at,
+    )
+    .run()
+  const revision = await readAdminNotesRevision(c.env.DB)
+  return c.json({ note: publicNote(note), revision }, 201)
+})
+
+app.patch('/api/admin-notes/:id', async (c) => {
+  const auth = await requireAdmin(c)
+  if (!auth.user) return auth.response
+  if (await adminNoteRateLimited(c, auth.user.id)) {
+    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+  }
+
+  const body = await readJson<{
+    title?: unknown
+    body?: unknown
+    version?: unknown
+  }>(c, {})
+  const version = parseVersion(body.version)
+  if (version === null) {
+    return fail(c, 400, 'invalid_version', '版本号不正确')
+  }
+  const hasTitle = body.title !== undefined
+  const hasBody = body.body !== undefined
+  if (!hasTitle && !hasBody) {
+    return fail(c, 400, 'invalid_note', '请提供要更新的内容')
+  }
+
+  let nextTitle: string | null = null
+  if (hasTitle) {
+    const title = typeof body.title === 'string' ? body.title.trim() : ''
+    if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
+      return fail(c, 400, 'invalid_title', '标题需为 1–80 个字符')
+    }
+    nextTitle = title
+  }
+  let nextBody: string | null = null
+  if (hasBody) {
+    const content = typeof body.body === 'string' ? body.body.trim() : ''
+    if (!content || content.length > ADMIN_NOTE_BODY_MAX) {
+      return fail(c, 400, 'invalid_body', '正文需为 1–4000 个字符')
+    }
+    nextBody = content
+  }
+
+  const existing = await visibleAdminNote(c.env.DB, c.req.param('id'))
+  if (!existing) return fail(c, 404, 'not_found', '笔记不存在')
+  if (existing.version !== version) return adminNoteConflict(c, existing)
+
+  const title = nextTitle ?? existing.title
+  const content = nextBody ?? existing.body
+  const now = Date.now()
+  const result = await c.env.DB.prepare(
+    `UPDATE admin_notes
+        SET title = ?, body = ?, version = version + 1, updated_at = ?
+      WHERE id = ? AND version = ? AND deleted_at IS NULL`,
+  )
+    .bind(title, content, now, existing.id, version)
+    .run()
+  if (result.meta.changes !== 1) {
+    const latest = await visibleAdminNote(c.env.DB, existing.id)
+    if (!latest) return fail(c, 404, 'not_found', '笔记不存在')
+    return adminNoteConflict(c, latest)
+  }
+
+  const revision = await readAdminNotesRevision(c.env.DB)
+  return c.json({
+    note: publicNote({
+      ...existing,
+      title,
+      body: content,
+      version: version + 1,
+      updated_at: now,
+    }),
+    revision,
+  })
+})
+
+app.delete('/api/admin-notes/:id', async (c) => {
+  const auth = await requireAdmin(c)
+  if (!auth.user) return auth.response
+  if (await adminNoteRateLimited(c, auth.user.id)) {
+    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+  }
+
+  const version = parseVersion(c.req.query('version'))
+  if (version === null) {
+    return fail(c, 400, 'invalid_version', '版本号不正确')
+  }
+  const existing = await visibleAdminNote(c.env.DB, c.req.param('id'))
+  if (!existing) return fail(c, 404, 'not_found', '笔记不存在')
+  if (existing.version !== version) return adminNoteConflict(c, existing)
+
+  const now = Date.now()
+  const result = await c.env.DB.prepare(
+    `UPDATE admin_notes
+        SET deleted_at = ?, version = version + 1, updated_at = ?
+      WHERE id = ? AND version = ? AND deleted_at IS NULL`,
+  )
+    .bind(now, now, existing.id, version)
+    .run()
+  if (result.meta.changes !== 1) {
+    const latest = await visibleAdminNote(c.env.DB, existing.id)
+    if (!latest) return fail(c, 404, 'not_found', '笔记不存在')
+    return adminNoteConflict(c, latest)
+  }
+
+  const revision = await readAdminNotesRevision(c.env.DB)
+  return c.json({ ok: true, revision })
 })
 
 app.get('/api/public/:slug', async (c) => {

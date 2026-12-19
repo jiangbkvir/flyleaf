@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Timer } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, Timer } from 'lucide-react'
 import { useContainerWidth } from 'react-grid-layout'
 import { Toaster } from 'sonner'
 import { SITE } from '@/config/site'
@@ -16,6 +16,7 @@ import {
   preloadWallpaperDialog,
 } from '@/features/wallpaper'
 import { AccountDialogs, preloadAccountDialog } from '@/features/account'
+import { useApp } from '@/store/app-store'
 import { LazyBoundary } from '@/components/async/LazyBoundary'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { AddCardButton } from './components/AddWidgetMenu'
@@ -28,7 +29,20 @@ import { useToolCards } from './hooks/use-tool-cards'
 import { useToolDragMerge } from './hooks/use-tool-drag-merge'
 import { useToolPages } from './hooks/use-tool-pages'
 
-function ToolsPage() {
+function ToolsPageLoading() {
+  return (
+    <div
+      className="flex min-h-svh items-center justify-center text-fg-subtle"
+      role="status"
+      aria-live="polite"
+    >
+      <LoaderCircle className="mr-2 size-4 animate-spin" />
+      <span className="text-xs tracking-wide">正在载入工具页</span>
+    </div>
+  )
+}
+
+function ToolsPageContent() {
   const { width, containerRef, mounted } = useContainerWidth()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
@@ -216,4 +230,7 @@ function ToolsPage() {
   )
 }
 
-export default ToolsPage
+export default function ToolsPage() {
+  const { dataReady } = useApp()
+  return dataReady ? <ToolsPageContent /> : <ToolsPageLoading />
+}

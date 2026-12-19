@@ -1,4 +1,8 @@
-import { SettingsRow, SettingsSection } from '@/components/settings/SettingsSection'
+import {
+  SettingsCard,
+  SettingsRow,
+  SettingsRowList,
+} from '@/components/settings/SettingsSection'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import {
   Select,
@@ -17,11 +21,8 @@ export function ClockSection() {
   const { clock } = settings
 
   return (
-    <SettingsSection
-      title="时钟与日期"
-      description="显示在搜索框上方，日期格式与农历均可独立配置。"
-    >
-      <div className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] px-3">
+    <SettingsCard>
+      <SettingsRowList>
         <SettingsRow label="显示时间">
           <Switch
             checked={clock.showTime}
@@ -104,7 +105,7 @@ export function ClockSection() {
             onCheckedChange={(checked) => updateClock({ hour12: checked })}
           />
         </SettingsRow>
-      </div>
-    </SettingsSection>
+      </SettingsRowList>
+    </SettingsCard>
   )
 }

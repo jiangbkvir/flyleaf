@@ -13,7 +13,7 @@ src/
   lib/
     api/                云端、天气、热榜等外部接口客户端
     model/              跨 feature 的领域规则：书签、看板、工具、小组件、壁纸、分享
-    storage/            localStorage、备份、schema、媒体存储
+    storage/            localStorage + IndexedDB 文档、备份、schema 与媒体存储
     format/             日期与展示格式化
     platform/           runtime、navigation 等平台适配
     ui/                 共享 UI hook（视口懒加载、panel-drag 等）
@@ -66,11 +66,20 @@ import { SettingsSheet } from '@/features/settings'
 - 账户会话、同步、冲突与 marker 由 `store/account/` 管理；`useAccount()` 字段保持不变。
 - 页面局部状态留在 feature 内；可跨组件复用的纯规则下沉到 `lib/model/`。
 - 组件不得直接写 `localStorage`；存储读写统一走 `lib/storage/` 或领域数据模块。
+- 首屏必需的轻量数据（设置、网址、搜索引擎和轻量 UI 偏好）保留在 `localStorage`，保证主题、搜索框和书签同步渲染。
+- 可增长或非首屏必需的数据（看板、工具布局与卡片、必应缓存）通过 `lib/storage/document-store.ts` 存入 IndexedDB，以单文档串行写入和 `BroadcastChannel` 协调同源标签页。
+- 旧 `localStorage` 文档在首次读取时自动迁移；只有 IndexedDB 写入成功后才删除旧键。IndexedDB 损坏或不可用时回退旧数据，写入失败时保留 `localStorage` 回退副本。
+- IndexedDB 文档使用 `{ schemaVersion, revision, updatedAt, data }` 信封；写入默认按当前修订号做 CAS，跨标签页冲突可传入 `base` 做三方合并，合并成功后修订号递增。同一文档的写入必须串行，不能绕过 `writeDocument()` 直接写对象仓库。
+- 清空文档时在同一个事务内提升 `meta:reset-generation` 代际并清空对象仓库；写入在调用时捕获代际，执行时发现代际变化必须返回 `reset`，异步读取结果也要在代际变化后失效。尚未读取过 IndexedDB 的标签页遇到已提升的代际同样不得写入旧状态。
+- 写入失败时保留 `localStorage` 回退副本，并为副本记录 `fallback-at` 与 `fallback-generation`。恢复前必须同时比对时间标记和代际；代际不匹配、IndexedDB 已更新或迁移成功后的旧副本要清理，避免旧数据复活或重复迁移。
+- `dataReady` 表示异步文档已完成水合。水合完成前不得持久化看板/工具、自动同步账户或执行导入导出，避免空初始值覆盖真实数据；公开主页传入 `initialData` 时直接视为就绪，不读取本机文档。
+- 水合结果通过 `HydratedDocuments` 标记同步到持久化快照，不能被误判为用户修改而回写 IndexedDB；水合期间发生的用户修改仍需在就绪后保存。
+- 页面触发 `pagehide` 或切换到 `hidden` 时，先同步写入待保存文档的 `localStorage` 回退副本，再尝试最后一次 IndexedDB 保存。跨标签页收到 `documents-reset` 时要取消看板/工具待执行写入并使旧异步结果失效；重置清理失败时恢复旧快照、保持当前状态并提示用户重试。
 - 跨 feature 复用的图标与展示件（如 `LinkIcon`、`EngineIcon`）放在 `components/`；通用 hook 放在 `lib/ui/`，不要由某个业务 feature 私有导出。
 
 ## 数据契约
 
-- localStorage key、备份 JSON 结构、`schemaVersion: 1`、路由（`/`、`/tools`、`/u/:slug`）均为兼容契约，未经明确需求不得修改。
+- localStorage key、旧看板/工具/必应缓存键的迁移兼容、备份 JSON 结构、`schemaVersion: 1`、路由（`/`、`/tools`、`/u/:slug`）均为兼容契约，未经明确需求不得修改。
 - 小组件 ID、默认尺寸、数据版本与迁移逻辑发布后保持稳定。
 - 导入逻辑必须兼容旧数据；新增可选字段要在读取处提供默认值，不提升备份格式版本。
 - 修改数据契约时，必须同时更新 Zod schema、迁移/归一化逻辑、备份测试与公开主页过滤测试。

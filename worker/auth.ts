@@ -173,7 +173,10 @@ export async function currentUser(
   const token = sessionToken(c)
   if (!token) return null
   const row = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.display_name, u.password_hash, u.created_at
+    `SELECT u.id, u.email, u.display_name, u.password_hash, u.created_at,
+            EXISTS (
+              SELECT 1 FROM admin_users a WHERE a.user_id = u.id
+            ) AS is_admin
        FROM sessions s
        JOIN users u ON u.id = s.user_id
       WHERE s.id = ? AND s.expires_at > ?`,
@@ -212,6 +215,7 @@ export function publicUser(user: UserRow) {
     email: user.email,
     displayName: user.display_name,
     createdAt: user.created_at,
+    isAdmin: user.is_admin === 1,
   }
 }
 

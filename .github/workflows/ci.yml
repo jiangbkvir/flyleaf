@@ -17,7 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  code_check:
+    name: 代码检查
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
@@ -34,20 +35,130 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify project
-        run: npm run verify
+      - name: Check version metadata
+        run: npm run version:check
 
-      - name: Build browser extension
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Type-check Worker
+        run: npm run typecheck:worker
+
+  web_build:
+    name: 网页构建
+    needs: code_check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-web-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+
+  extension_build:
+    name: 扩展构建
+    needs: code_check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and verify browser extension
         run: npm run build:extension
+
+      - name: Upload extension build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-extension-dist
+          path: dist-extension
+          if-no-files-found: error
+          retention-days: 3
+
+  asset_check:
+    name: 资源预算与冒烟
+    needs: web_build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download web build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-web-dist
+          path: dist
 
       - name: Check entry bundle budgets
         run: npm run budget:check
+
+      - name: Smoke test production assets
+        run: npm run smoke
+
+  browser_e2e:
+    name: 浏览器端到端
+    needs: code_check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
       - name: Run browser checks
         run: npm run test:e2e
-
-      - name: Smoke test local production assets
-        run: npm run smoke

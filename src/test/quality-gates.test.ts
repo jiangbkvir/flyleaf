@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { SITE } from '@/config/site'
 
 const root = process.cwd()
+const gitIntegrationTimeout = 15_000
 const packageJson = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 ) as {
@@ -112,6 +113,98 @@ function createHookRepository(): {
   return { cwd, hook, log }
 }
 
+function git(directory: string, ...args: string[]): string {
+  return execFileSync('git', args, {
+    cwd: directory,
+    env: isolatedGitEnvironment(),
+    encoding: 'utf8',
+    stdio: 'pipe',
+  }).trim()
+}
+
+function createPrePushRepository(
+  initialVersion = '3.0.0',
+  nextVersion = '3.0.1',
+): {
+  cwd: string
+  hook: string
+  baseOid: string
+  headOid: string
+} {
+  const cwd = mkdtempSync(join(tmpdir(), 'flyleaf-pre-push-'))
+  temporaryDirectories.push(cwd)
+  const env = isolatedGitEnvironment()
+  execFileSync('git', ['init', '-b', 'main'], { cwd, env, stdio: 'pipe' })
+  execFileSync('git', ['config', 'user.name', 'Flyleaf Test'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+  execFileSync('git', ['config', 'user.email', 'test@flyleaf.local'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+  writeFileSync(
+    join(cwd, 'package.json'),
+    `${JSON.stringify({ name: 'fixture', private: true, version: initialVersion }, null, 2)}\n`,
+  )
+  execFileSync('git', ['add', 'package.json'], { cwd, env, stdio: 'pipe' })
+  execFileSync('git', ['commit', '-m', 'test: 初始化 main 版本'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+  const baseOid = git(cwd, 'rev-parse', 'HEAD')
+
+  writeFileSync(
+    join(cwd, 'package.json'),
+    `${JSON.stringify({ name: 'fixture', private: true, version: nextVersion }, null, 2)}\n`,
+  )
+  execFileSync('git', ['add', 'package.json'], { cwd, env, stdio: 'pipe' })
+  execFileSync('git', ['commit', '--allow-empty', '-m', 'test: 准备发布提交'], {
+    cwd,
+    env,
+    stdio: 'pipe',
+  })
+  const headOid = git(cwd, 'rev-parse', 'HEAD')
+  git(cwd, 'branch', 'dev', headOid)
+
+  const hook = join(cwd, '.githooks', 'pre-push')
+  execFileSync('mkdir', ['-p', join(cwd, '.githooks')], { stdio: 'pipe' })
+  copyFileSync(join(root, '.githooks', 'pre-push'), hook)
+  chmodSync(hook, 0o755)
+
+  return { cwd, hook, baseOid, headOid }
+}
+
+const zeroOid = '0000000000000000000000000000000000000000'
+
+function pushLine(
+  localRef: string,
+  localOid: string,
+  remoteRef: string,
+  remoteOid: string,
+): string {
+  return `${localRef} ${localOid} ${remoteRef} ${remoteOid}`
+}
+
+function runPrePush(
+  repository: ReturnType<typeof createPrePushRepository>,
+  lines: string[],
+) {
+  const env = {
+    ...isolatedGitEnvironment(),
+    PUSS_COMMAND_ALLOW_PUSH: '1',
+  }
+  return spawnSync('bash', [repository.hook, 'origin', 'https://example.invalid/flyleaf.git'], {
+    cwd: repository.cwd,
+    env,
+    input: `${lines.join('\n')}\n`,
+    encoding: 'utf8',
+  })
+}
+
 function runHook(
   repository: ReturnType<typeof createHookRepository>,
   options: {
@@ -165,6 +258,17 @@ describe('工程版本与测试命令契约', () => {
 
   it('发布脚本在中文标点前使用显式变量边界', () => {
     expect(read('puss.command')).not.toMatch(/\$[A-Z_][A-Z0-9_]*[（），。：、]/u)
+  })
+
+  it('发布脚本只在版本提升时创建 Tag，并原子推送 main、dev 与 Tag', () => {
+    const source = read('puss.command')
+    expect(source).toContain('git tag -a "$RELEASE_TAG"')
+    expect(source).toContain('git branch -f "$DEV" HEAD')
+    expect(source).toContain('ORIGINAL_DEV="$(git rev-parse "$DEV")"')
+    expect(source).toContain(
+      'git push --atomic "$REMOTE" "$MAIN" "$DEV" "refs/tags/$RELEASE_TAG"',
+    )
+    expect(source).toContain('git push --atomic "$REMOTE" "$MAIN" "$DEV"')
   })
 
   it('Vitest 收集前端、Worker 与脚本测试', () => {
@@ -226,7 +330,7 @@ describe('小组件目录与自动注册契约', () => {
   })
 })
 
-describe('Git 提交测试门禁', () => {
+describe('Git 提交测试门禁', { timeout: gitIntegrationTimeout }, () => {
   it('dev 分支执行 npm test 后才允许提交', () => {
     const repository = createHookRepository()
     const result = runHook(repository)
@@ -272,5 +376,157 @@ describe('Git 提交测试门禁', () => {
       expect(statSync(path).mode & 0o111, hook).not.toBe(0)
     }
     expect(read('.githooks/commit-msg')).toContain('scripts/commit-message.mjs')
+  })
+})
+
+describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
+  it('版本未提升时允许原子推送 main 与 dev', () => {
+    const repository = createPrePushRepository('3.0.0', '3.0.0')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
+    ])
+
+    expect(result.status, result.stderr).toBe(0)
+  })
+
+  it('版本提升但未携带 Tag 时拒绝推送', () => {
+    const repository = createPrePushRepository()
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('Tag')
+  })
+
+  it('未同步远程 dev 时拒绝发布', () => {
+    const repository = createPrePushRepository()
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('dev')
+  })
+
+  it('拒绝 main 与 dev 版本不一致的发布', () => {
+    const repository = createPrePushRepository()
+    execFileSync('git', ['tag', '-a', 'v3.0.1', '-m', '发布 v3.0.1', repository.headOid], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.baseOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('不一致')
+  })
+
+  it('允许 main 与指向同一提交的注释 Tag 一起推送', () => {
+    const repository = createPrePushRepository()
+    execFileSync('git', ['tag', '-a', 'v3.0.1', '-m', '发布 v3.0.1', repository.headOid], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+    ])
+
+    expect(result.status, result.stderr).toBe(0)
+  })
+
+  it('拒绝落后于 main 的 dev，即使两边版本一致', () => {
+    const repository = createPrePushRepository()
+    git(repository.cwd, 'switch', '-c', 'dev-behind', repository.baseOid)
+    writeFileSync(
+      join(repository.cwd, 'package.json'),
+      `${JSON.stringify({ name: 'fixture', private: true, version: '3.0.1' }, null, 2)}\n`,
+    )
+    execFileSync('git', ['add', 'package.json'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    execFileSync('git', ['commit', '-m', 'test: 构造落后 dev'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const behindOid = git(repository.cwd, 'rev-parse', 'HEAD')
+    git(repository.cwd, 'branch', '-f', 'dev', behindOid)
+    git(repository.cwd, 'switch', 'main')
+    git(repository.cwd, 'reset', '--hard', behindOid)
+    execFileSync('git', ['commit', '--allow-empty', '-m', 'test: main 前进一个提交'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const mainOid = git(repository.cwd, 'rev-parse', 'HEAD')
+
+    execFileSync(
+      'git',
+      ['tag', '-a', 'v3.0.1', '-m', '发布 v3.0.1', mainOid],
+      {
+        cwd: repository.cwd,
+        env: isolatedGitEnvironment(),
+        stdio: 'pipe',
+      },
+    )
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', mainOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', behindOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('同一个发布合并提交')
+  })
+
+  it('拒绝指向其他提交的发布 Tag', () => {
+    const repository = createPrePushRepository()
+    execFileSync('git', ['tag', '-a', 'v3.0.1', '-m', '错误 Tag', repository.baseOid], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('指向')
+  })
+
+  it('拒绝与 package.json 版本不匹配的 Tag 名称', () => {
+    const repository = createPrePushRepository()
+    execFileSync('git', ['tag', '-a', 'v9.9.9', '-m', '错误版本', repository.headOid], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const tagOid = git(repository.cwd, 'rev-parse', 'v9.9.9')
+    const result = runPrePush(repository, [
+      pushLine('refs/heads/main', repository.headOid, 'refs/heads/main', repository.baseOid),
+      pushLine('refs/heads/dev', repository.headOid, 'refs/heads/dev', repository.baseOid),
+      pushLine('refs/tags/v9.9.9', tagOid, 'refs/tags/v9.9.9', zeroOid),
+    ])
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('不匹配')
   })
 })

@@ -10,7 +10,7 @@
 - **Cloudflare 自定义域名（含同步与公开主页）**：https://nav.diaomao.icu/
 - **Cloudflare Workers 默认域名**：https://flyleaf.jiangbkvir.workers.dev/
 
-GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同步和公开主页；Cloudflare 版支持登录同步、公开主页和云端媒体。
+GitHub Pages 版把首屏设置、搜索引擎与书签保存在当前浏览器，把备忘录、待办、工具布局与必应缓存保存在 IndexedDB；不提供账号同步和公开主页。Cloudflare 版支持登录同步、公开主页和云端媒体。
 
 ### 浏览器扩展（Chrome / Edge Chromium）
 
@@ -61,7 +61,7 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 - Cloudflare D1（用户、Session、主页快照、媒体索引）
 - Cloudflare R2（自定义图片/视频）
 - Zod（本地数据校验）
-- idb-keyval（本机媒体存储）
+- idb-keyval（IndexedDB 文档与媒体存储）
 
 ## 扩展小组件
 
@@ -75,12 +75,13 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 
 - 所有开发都在 `dev` 分支完成。AI 可以创建清晰的本地提交，但不得推送、合并 `main`、创建 Tag/Release 或发布 Chrome 扩展。
 - 提交标题必须使用中文 Conventional Commits，格式为 `<type>(<scope>)!: 中文描述`，例如 `feat(settings): 重新设计关于模块`。`commit-msg` hook 会拒绝英文描述、未知类型和格式错误的提交。
-- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): 发布 vX.Y.Z` 提交，再以中文提交信息合并 `dev → main` 并推送。
-- `package.json` 的 `version` 是唯一版本源。GitHub Actions 只会在 `main` 上的版本严格高于推送前版本时部署 Pages、Cloudflare、GitHub Release 与 Chrome 扩展；纯文档合并可不升版本，此时不会触发部署。
+- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): 发布 vX.Y.Z` 提交，再以中文提交信息合并 `dev → main`。
+- 版本提升时，脚本会先让本地 `dev` 与本次 `main` 合并提交保持一致，再创建指向该提交的 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；纯文档选择 `skip` 时原子推送 `main` 与 `dev`，不创建 Tag。
+- `package.json` 的 `version` 是唯一版本源。GitHub Actions 只会在 `main` 上的版本严格高于推送前版本时执行统一 Release：创建或校验 Tag、分别打包，再发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店；纯文档合并不会触发发布。
 - 首次克隆可执行 `npm run hooks:install`（直接运行 `./puss.command` 也会自动安装）。hooks 会阻止向 `main` 日常提交以及绕过发布脚本的 `git push`。
 - 发布成功后，GitHub Release 的 `flyleaf-extension-v<版本>.zip` 可用于手动加载；Chrome 应用商店上架仍取决于 Google 审核。
 
-`Frontend CI` 在 `dev` 推送和面向 `main` 的 PR 中执行验证、扩展构建、入口体积预算、Chromium 交互测试与本地冒烟；它不访问生产、不部署。预算阈值、安全响应头的平台限制和本地复现命令见[开发质量门禁](docs/quality-gates.md)。
+`Frontend CI` 在 `dev` 推送和面向 `main` 的 PR 中分别展示“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”Job；它不访问生产、不部署。预算阈值、安全响应头的平台限制和本地复现命令见[开发质量门禁](docs/quality-gates.md)。
 
 ## 本地运行
 
@@ -139,19 +140,22 @@ npx wrangler login
 
 ### 5. 部署
 
-生产发布统一通过仓库根目录的 `./puss.command` 完成，详见[开发与发布流程](#开发与发布流程)。它会在验证通过后升级版本、合并 `dev → main` 并触发 GitHub Actions。
+生产发布统一通过仓库根目录的 `./puss.command` 完成，详见[开发与发布流程](#开发与发布流程)。它会在验证通过后升级版本、合并 `dev → main`，并在版本提升时创建发布 Tag 后原子推送，触发 GitHub Actions。
 
 仅在本机排查部署问题时，仍可运行 `npm run deploy`；它会先执行类型检查与前端构建，再由 Wrangler 发布当前工作区，不创建版本、GitHub Release 或 Chrome 扩展提交。
 
 ## GitHub Actions 自动部署
 
-仓库已包含 `.github/workflows/deploy.yml`。当 `./puss.command` 提升 `package.json` 版本并推送到 `main` 后，workflow 才会执行：
+仓库使用统一的 `.github/workflows/release.yml`。当 `./puss.command` 提升 `package.json` 版本并推送到 `main` 后，同一个 Release run 会依次执行：
 
-1. 安装依赖并校验 Cloudflare 凭据。
-2. 构建前端并运行测试。
-3. 执行远端 D1 迁移。
-4. 同步可选的 Chrome 扩展 ID 与 Turnstile Secret。
-5. 发布 Worker。
+1. 版本检查：确认版本严格提升。
+2. 代码检查：运行完整项目验证。
+3. 创建或校验 Tag：在任何打包和部署之前确保 `vX.Y.Z` 指向当前 `main` 提交。
+4. 分别打包 Cloudflare 网页、GitHub Pages 静态站与浏览器扩展。
+5. 发布门禁确认三个平台全部打包成功，且 `main` 没有前进到更高版本。
+6. 分别发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店。
+
+Actions 页面会把这些阶段显示为独立 Job，便于直接定位失败环节。Cloudflare Job 会执行远端 D1 迁移、同步 R2 动态壁纸、同步可选 Secret，最后发布 Worker。
 
 在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中配置：
 
@@ -167,13 +171,13 @@ API Token 可在 Cloudflare Dashboard 的 `My Profile → API Tokens → Create 
 
 首次部署前仍需手动创建 D1 与 R2，并把真实 `database_id` 提交到 `wrangler.jsonc`。
 
-配置完成后，通过 `./puss.command` 严格提升版本并合并到 `main` 会自动部署。仅文档合并、未提升版本的合并或未改变版本的 `package.json` 提交会在 preflight 中被跳过。
+配置完成后，通过 `./puss.command` 严格提升版本并合并到 `main` 会自动发布。仅文档合并、未提升版本的合并或未改变版本的 `package.json` 提交会在版本检查 Job 中被跳过。统一 Release 使用同一并发组串行执行，避免多个版本同时发布。
 
-Chrome 应用商店的自动构建、GitHub Release、上传与提审由独立的 `Publish Chrome extension` workflow 处理。完整配置见 [Chrome 扩展自动发布](docs/chrome-extension-release.md)。
+Chrome 应用商店的构建、GitHub Release、上传与提审已并入统一 Release 流程，分别显示为“打包浏览器扩展”“发布 GitHub Release”“发布 Chrome 应用商店”Job。完整配置见 [Chrome 扩展自动发布](docs/chrome-extension-release.md)。
 
 ## GitHub Pages 静态版
 
-仓库同时包含 `.github/workflows/pages.yml`，会把同一套界面构建为纯静态站点并发布到 GitHub Pages：
+统一 `.github/workflows/release.yml` 还会把同一套界面构建为纯静态站点并发布到 GitHub Pages：
 
 ```text
 https://jiangbkvir.github.io/flyleaf/
@@ -182,11 +186,11 @@ https://jiangbkvir.github.io/flyleaf/
 静态版使用 `VITE_STATIC_MODE=true` 构建，特点：
 
 - 不需要后端、注册或登录，打开即可使用。
-- 设置、搜索引擎与网址只保存在当前浏览器的 `localStorage`。
+- 设置、搜索引擎与网址保存在当前浏览器的 `localStorage`；备忘录、待办、工具布局与必应缓存保存在 IndexedDB。
 - 隐藏登录、云端同步和公开主页入口，不发起 `/api` 请求。
 - 壁纸、必应快照等资源自动适配仓库子路径。
 
-在 GitHub 仓库的 `Settings → Pages` 中把 Source 设置为 `GitHub Actions` 后，通过 `./puss.command` 严格提升版本并合并到 `main` 会自动发布；未升版本的合并不会触发。
+在 GitHub 仓库的 `Settings → Pages` 中把 Source 设置为 `GitHub Actions` 后，通过 `./puss.command` 严格提升版本并合并到 `main` 会自动发布；未升版本的合并不会触发。发布动作在 Release run 的“发布 GitHub Pages”Job 中执行。
 
 ## Turnstile（可选）
 
@@ -202,17 +206,21 @@ https://jiangbkvir.github.io/flyleaf/
 
 ### 未登录
 
-所有数据只保存在当前浏览器：
+所有数据只保存在当前浏览器。首屏需要的轻量数据同步读取 `localStorage`，体积较大或可延后加载的数据异步读取 IndexedDB：
 
 | 数据 | 位置 |
 | --- | --- |
 | 设置、布局、当前壁纸 | `localStorage` · `flyleaf.v1.settings` |
 | 分类、分组、网址 | `localStorage` · `flyleaf.v1.sites` |
 | 搜索引擎与排序 | `localStorage` · `flyleaf.v1.engines` |
-| 必应壁纸缓存 | `localStorage` · `flyleaf.v1.bing` |
+| 备忘录、待办 | `IndexedDB` · `flyleaf-documents/documents` · `board` |
+| 工具页布局与卡片配置 | `IndexedDB` · `flyleaf-documents/documents` · `tools` |
+| 必应壁纸缓存 | `IndexedDB` · `flyleaf-documents/documents` · `bing` |
+| 看板面板位置与待办视图偏好 | `localStorage` · `flyleaf.v1.panel`、`flyleaf.v1.todos-view` |
 | 本机上传的图片/视频壁纸 | `IndexedDB` · `flyleaf-media/files` |
+| 动态壁纸视频缓存 | `IndexedDB` · `flyleaf-wallpaper-cache/videos` |
 
-清除浏览器站点数据会同时清除以上内容。跨设备或换浏览器前，请先导出备份。
+旧版本存放在 `localStorage` 的看板、工具数据与必应缓存会在首次读取时自动迁移；只有 IndexedDB 写入成功后才删除旧键。IndexedDB 文档使用修订号做并发写入检查，并在跨标签页冲突时按字段合并；不可用或内容损坏时回退旧数据，写入失败也会保留带时间与代际标记的 `localStorage` 回退副本。页面隐藏时会先把待保存内容写入回退副本。看板和工具完成异步水合前，页面不会把空数据写回本地，也不会自动同步到账户；水合结果本身不会触发二次写入。跨标签页重置会提升代际、取消待执行的防抖写入并清空旧状态；重置清理失败时保留现有数据并提示重试。清除浏览器站点数据会同时清除以上内容；跨设备或换浏览器前，请先导出备份。
 
 ### 登录后
 
@@ -274,7 +282,7 @@ src/
   lib/
     api/             外部接口客户端
     model/           跨 feature 的领域规则
-    storage/         本地存储、备份与 schema
+    storage/         localStorage + IndexedDB 文档、备份、schema 与媒体存储
     format/          日期与展示格式化
     platform/        runtime 与导航适配
     ui/              UI 工具
@@ -306,10 +314,8 @@ scripts/
 puss.command         手动发布入口（dev → main）
 AI_CODING.md         AI 编码、验证与发布规范
 .github/workflows/
-  ci.yml             dev 与 PR 的质量检查，不部署
-  deploy.yml         Cloudflare 自动部署
-  pages.yml          GitHub Pages 静态版部署
-  chrome-extension-release.yml  GitHub Release 与 Chrome 商店发布
+  ci.yml             dev 与 PR 的多 Job 质量检查与构建，不部署
+  release.yml        Tag 门禁、打包与 Cloudflare / Pages / Release / Chrome 商店发布
 public/
   data/              必应壁纸离线快照
   wallpapers/        官方与动态壁纸

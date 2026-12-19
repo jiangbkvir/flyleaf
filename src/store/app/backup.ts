@@ -1,10 +1,12 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { toast } from 'sonner'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
 import { emptyBoard } from '@/lib/model/board/board'
 import { emptyToolsData } from '@/lib/model/tools/data'
 import { applyBackup, applyFullProfile } from '@/lib/storage/backup'
+import { clearAppDocuments } from '@/lib/storage/app-data'
 import { localizeDynamicWallpapers, resetLocalData } from '@/lib/storage/storage'
 import { clearDynamicWallpaperCache } from '@/lib/storage/dynamic-wallpaper-cache'
 import type {
@@ -37,6 +39,7 @@ interface BackupSetters {
 export function useBackupActions(
   stateRef: MutableRefObject<BackupState>,
   setters: BackupSetters,
+  pausePersistenceRef?: MutableRefObject<boolean>,
 ) {
   const importBackup = useCallback((backup: BackupFile, mode: 'replace' | 'merge') => {
     const next = applyBackup(stateRef.current, backup, mode)
@@ -73,7 +76,18 @@ export function useBackupActions(
   }, [setters])
 
   const resetAll = useCallback(async () => {
-    await clearDynamicWallpaperCache()
+    if (pausePersistenceRef) pausePersistenceRef.current = true
+    const documentResult = await clearAppDocuments()
+    if (!documentResult.ok) {
+      if (pausePersistenceRef) pausePersistenceRef.current = false
+      toast.error('本地数据清理失败，现有数据已保留，请重试')
+      return
+    }
+    try {
+      await clearDynamicWallpaperCache()
+    } catch {
+      toast.warning('动态壁纸缓存清理失败，其他数据已恢复默认')
+    }
     resetLocalData()
     setters.setSettings(DEFAULT_SETTINGS)
     setters.setSites(SEED_SITES)
@@ -81,7 +95,7 @@ export function useBackupActions(
     setters.setBoard(emptyBoard())
     setters.setTools(emptyToolsData())
     window.setTimeout(() => window.location.reload(), 120)
-  }, [setters])
+  }, [pausePersistenceRef, setters])
 
   return {
     importBackup,

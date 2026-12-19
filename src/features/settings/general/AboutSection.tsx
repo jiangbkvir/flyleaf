@@ -1,6 +1,11 @@
-import { ArrowUpRight, Puzzle, RotateCcw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { SettingsSection } from '@/components/settings/SettingsSection'
+import { Puzzle, RotateCcw } from 'lucide-react'
+import {
+  SettingsActionRow,
+  SettingsCard,
+  SettingsNotice,
+  SettingsRowList,
+  SettingsSection,
+} from '@/components/settings/SettingsSection'
 import { SITE } from '@/config/site'
 import { STATIC_MODE } from '@/lib/platform/runtime'
 
@@ -17,40 +22,16 @@ function GitHubIcon() {
   )
 }
 
-function ProjectLink({
-  href,
-  title,
-  description,
-  icon,
+export function AboutSection({
+  onReset,
+  resetDisabled = false,
 }: {
-  href: string
-  title: string
-  description: string
-  icon: React.ReactNode
+  onReset: () => void
+  resetDisabled?: boolean
 }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="glass-tile group flex items-center gap-3 rounded-xl px-3 py-2.5 text-fg transition duration-300 hover:-translate-y-0.5 hover:bg-tile-hover"
-    >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-tile text-fg-muted transition-colors duration-300 group-hover:text-accent">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12px] font-medium text-fg">{title}</span>
-        <span className="block truncate text-[10px] text-fg-subtle">{description}</span>
-      </span>
-      <ArrowUpRight className="size-3.5 shrink-0 text-fg-subtle transition duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
-    </a>
-  )
-}
-
-export function AboutSection({ onReset }: { onReset: () => void }) {
-  return (
     <SettingsSection title="关于" description="版本信息、开源项目与浏览器扩展入口。">
-      <div className="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--panel)_72%,transparent)] px-4 py-4 shadow-[inset_0_1px_0_color-mix(in_srgb,white_16%,transparent)]">
+      <SettingsCard padded className="relative">
         <span className="pointer-events-none absolute -right-10 -top-14 size-36 rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] blur-3xl" />
         <span className="pointer-events-none absolute -bottom-16 -left-10 size-32 rounded-full bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] blur-3xl" />
 
@@ -88,46 +69,48 @@ export function AboutSection({ onReset }: { onReset: () => void }) {
           </span>
         </div>
 
-        <p className="relative mt-3 border-t border-[var(--line)] pt-3 text-[10px] leading-relaxed text-fg-subtle">
+        <SettingsNotice className="relative mt-3">
           {STATIC_MODE
             ? '当前为静态版本，设置与数据只保存在本机浏览器，不会上传到服务器。'
             : '未登录时数据只保存在本机；登录后才会同步到你的 Cloudflare 账户。'}
-        </p>
-      </div>
+        </SettingsNotice>
+      </SettingsCard>
 
       <div className="space-y-2">
         <p className="px-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-fg-subtle">
           项目入口
         </p>
-        <ProjectLink
-          href={SITE.links.github}
-          title="GitHub 开源仓库"
-          description="查看源码、更新日志与问题反馈"
-          icon={<GitHubIcon />}
-        />
-        <ProjectLink
-          href={SITE.links.chromeWebStore}
-          title="Chrome 应用商店"
-          description="安装扉页新标签页扩展"
-          icon={<Puzzle className="size-4" />}
-        />
+        <SettingsCard>
+          <SettingsRowList>
+            <SettingsActionRow
+              icon={<GitHubIcon />}
+              label="GitHub 开源仓库"
+              description="查看源码、更新日志与问题反馈"
+              href={SITE.links.github}
+              external
+            />
+            <SettingsActionRow
+              icon={<Puzzle className="size-4" />}
+              label="Chrome 应用商店"
+              description="安装扉页新标签页扩展"
+              href={SITE.links.chromeWebStore}
+              external
+            />
+          </SettingsRowList>
+        </SettingsCard>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/15 bg-red-500/[0.035] px-3 py-2.5">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium text-fg">恢复默认设置与数据</p>
-          <p className="mt-0.5 text-[10px] text-fg-subtle">清除本机配置，操作无法撤销</p>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="shrink-0 text-red-500 hover:bg-red-500/10 hover:text-red-500"
+      <SettingsCard>
+        <SettingsActionRow
+          icon={<RotateCcw />}
+          label="恢复默认设置与数据"
+          description="清除本机配置，操作无法撤销"
+          tone="danger"
+          aria-label="恢复"
+          disabled={resetDisabled}
           onClick={onReset}
-        >
-          <RotateCcw className="size-3.5" />
-          恢复
-        </Button>
-      </div>
+        />
+      </SettingsCard>
     </SettingsSection>
   )
 }

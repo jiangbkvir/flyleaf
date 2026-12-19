@@ -21,6 +21,7 @@ export function useDataManagement() {
     settings,
     sites,
     engines,
+    dataReady,
     createBackup,
     importBackup,
     applyBookmarksOnly,
@@ -34,7 +35,14 @@ export function useDataManagement() {
   const [replaceTarget, setReplaceTarget] = useState<BackupFile | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
 
+  function ensureDataReady() {
+    if (dataReady) return true
+    toast.info('本地数据正在加载，请稍候')
+    return false
+  }
+
   async function onFileChange(file: File | undefined) {
+    if (!ensureDataReady()) return
     if (!file) return
     if (file.name.toLowerCase().endsWith('.zip')) {
       try {
@@ -66,6 +74,7 @@ export function useDataManagement() {
   }
 
   function downloadZipBackup() {
+    if (!ensureDataReady()) return
     const bytes = buildBackupArchive(createBackup())
     const buffer = bytes.buffer.slice(
       bytes.byteOffset,
@@ -82,6 +91,7 @@ export function useDataManagement() {
   }
 
   function onChromeFileChange(file: File | undefined) {
+    if (!ensureDataReady()) return
     if (!file) return
     const reader = new FileReader()
     reader.onload = () => {
@@ -104,6 +114,7 @@ export function useDataManagement() {
   }
 
   function onChromeImport() {
+    if (!ensureDataReady()) return
     if (!chromePending) return
     const result = mergeChromeImport(sites.categories, chromePending.categories)
     applyBookmarksOnly(result.categories)
@@ -118,23 +129,27 @@ export function useDataManagement() {
   }
 
   function mergePending() {
+    if (!ensureDataReady()) return
     if (pending) importBackup(pending, 'merge')
     setPending(null)
     toast.success('已合并导入备份')
   }
 
   function requestReplacePending() {
+    if (!ensureDataReady()) return
     if (pending) setReplaceTarget(pending)
     setPending(null)
   }
 
   function confirmReplacePending() {
+    if (!ensureDataReady()) return
     if (replaceTarget) importBackup(replaceTarget, 'replace')
     setReplaceTarget(null)
     toast.success('已覆盖导入备份')
   }
 
   function downloadChromeJson() {
+    if (!ensureDataReady()) return
     if (!chromePending) return
     downloadJson(`chrome-bookmarks-${todayStamp()}.json`, {
       app: 'flyleaf',
@@ -149,6 +164,7 @@ export function useDataManagement() {
 
   return {
     sites,
+    dataReady,
     fileRef,
     chromeFileRef,
     pending,
@@ -167,6 +183,9 @@ export function useDataManagement() {
     requestReplacePending,
     confirmReplacePending,
     downloadChromeJson,
-    confirmResetData: () => void resetAll(),
+    confirmResetData: () => {
+      if (!ensureDataReady()) return
+      void resetAll()
+    },
   }
 }

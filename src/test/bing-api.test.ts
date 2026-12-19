@@ -4,13 +4,13 @@ import type { BingWallpaper } from '@/types'
 
 const storage = vi.hoisted(() => ({
   cache: null as { fetchedAt: number; items: BingWallpaper[] } | null,
-  read: vi.fn(() => storage.cache),
-  write: vi.fn((cache: { fetchedAt: number; items: BingWallpaper[] }) => {
+  read: vi.fn(async () => storage.cache),
+  write: vi.fn(async (cache: { fetchedAt: number; items: BingWallpaper[] }) => {
     storage.cache = cache
   }),
 }))
 
-vi.mock('@/lib/storage/storage', () => ({
+vi.mock('@/lib/storage/bing-cache', () => ({
   readBingCache: storage.read,
   writeBingCache: storage.write,
 }))

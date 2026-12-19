@@ -1,8 +1,10 @@
-# Chrome 扩展自动发布
+# 浏览器扩展自动发布
 
-`.github/workflows/chrome-extension-release.yml` 在 `main` 上的 `package.json` 发生变化且版本号严格高于推送前版本时运行。版本号直接读取 `package.json` 中固定的 `X.Y.Z`，由 `./puss.command` 统一升级并同步到 `package-lock.json`；扩展构建只把该版本写入 `dist-extension/manifest.json`，不会修改仓库中的 `extension/manifest.json` 或 Cloudflare/GitHub Pages 的 `dist/` 产物。
+扩展发布已并入统一的 `.github/workflows/release.yml`。当 `main` 上的 `package.json` 发生变化且版本号严格高于推送前版本时，同一个 Release run 会完成版本检查、代码检查、创建或校验 `vX.Y.Z` Tag、打包 Cloudflare / GitHub Pages / 扩展，并分别发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店。扩展的打包、GitHub Release 和商店提审在 Actions 中是独立 Job，便于分别定位失败环节。
 
-日常改动在 `dev` 完成并本地提交；只有仓库所有者运行 `./puss.command`，通过验证、合并 `dev → main` 并推送后，才会触发发布。纯文档合并可选择不升级版本，此时不会触发本工作流。
+版本号直接读取 `package.json` 中固定的 `X.Y.Z`，由 `./puss.command` 统一升级并同步到 `package-lock.json`；扩展构建只把该版本写入 `dist-extension/manifest.json`，不会修改仓库中的 `extension/manifest.json` 或 Cloudflare/GitHub Pages 的 `dist/` 产物。
+
+日常改动在 `dev` 完成并本地提交；只有仓库所有者运行 `./puss.command`，通过验证、合并 `dev → main`、创建发布 Tag 并原子推送后，才会触发发布。纯文档合并可选择不升级版本，此时不创建 Tag，也不会触发 Release。
 
 ## 首次配置
 
@@ -19,22 +21,22 @@
 | `CHROME_WEB_STORE_CLIENT_SECRET` | Google OAuth 客户端 Secret |
 | `CHROME_WEB_STORE_REFRESH_TOKEN` | 用于 CI 换取短期 access token 的 refresh token |
 
-发布工作流只在调用 Google OAuth 和 Chrome Web Store API 的步骤中注入商店凭据。仓库检出关闭 Git 凭据持久化；查询最新运行使用 `actions: read`，发布 GitHub Release 使用 `contents: write` 的临时 `GITHUB_TOKEN`。如果缺少任意一个商店 Secret，工作流会清楚提示并跳过商店上传与提审，但仍会验证、构建扩展并发布 GitHub Release；该发布工作流独立于网站部署工作流，不会阻止 Cloudflare 或 GitHub Pages 部署。
+统一 Release 只在调用 Google OAuth 和 Chrome Web Store API 的“发布 Chrome 应用商店”Job 中注入商店凭据；发布 GitHub Release 的 Job 使用最小化的 `contents: write` 临时 `GITHUB_TOKEN`。如果缺少任意一个商店 Secret，该 Job 会清楚提示并跳过商店上传与提审，但仍会完成扩展构建与 GitHub Release；Cloudflare 和 GitHub Pages 由同一 run 的其他独立 Job 处理，不会因商店凭据缺失而被跳过。
 
 ## Cloudflare 授权配置
 
-扩展登录使用 Worker 的短时授权码和 PKCE。扩展 ID 必须和 Chrome Web Store 条目的 ID 完全一致；Worker 只接受这个 ID 对应的 `chrome-extension://` 来源。Cloudflare 部署工作流会把 `CHROME_WEB_STORE_EXTENSION_ID` 同步为 Worker 的 `CHROME_EXTENSION_ID`。也可以直接运行 `npx wrangler secret put CHROME_EXTENSION_ID` 配置 Worker。
+扩展登录使用 Worker 的短时授权码和 PKCE。扩展 ID 必须和 Chrome Web Store 条目的 ID 完全一致；Worker 只接受这个 ID 对应的 `chrome-extension://` 来源。统一 Release 的“发布 Cloudflare”Job 会把 `CHROME_WEB_STORE_EXTENSION_ID` 同步为 Worker 的 `CHROME_EXTENSION_ID`。也可以直接运行 `npx wrangler secret put CHROME_EXTENSION_ID` 配置 Worker。
 
-Cloudflare 部署工作流会在部署 Worker 前运行 `wrangler d1 migrations apply flyleaf --remote`，因此 `migrations/0002_extension_auth_codes.sql` 会自动创建授权码表。首次启用扩展授权时，先在商店创建条目并固定扩展 ID，再设置 GitHub Secret 并通过 `./puss.command` 提升版本、发布一次。未配置扩展 ID 时，网站现有 Cookie 登录仍可使用，扩展授权端点会返回 `extension_not_configured`。
+“发布 Cloudflare”Job 会在部署 Worker 前运行 `wrangler d1 migrations apply flyleaf --remote`，因此 `migrations/0002_extension_auth_codes.sql` 会自动创建授权码表。首次启用扩展授权时，先在商店创建条目并固定扩展 ID，再设置 GitHub Secret 并通过 `./puss.command` 提升版本、发布一次。未配置扩展 ID 时，网站现有 Cookie 登录仍可使用，扩展授权端点会返回 `extension_not_configured`。
 
 ## 发布行为
 
-- 发布统一由 `dev → ./puss.command → main` 触发。preflight 使用 `scripts/release.mjs should-deploy` 比较 `package.json` 与推送前提交的版本；只有版本严格提升才构建并发布，版本未变化时跳过。维护者需确保新版本高于 Chrome Web Store 中已发布的版本。
-- `./puss.command` 会以 `--no-ff` 合并 `dev`、推送 `main`，并在 `dev` 创建 `chore(release): 发布 vX.Y.Z` 版本提交，合并提交同样使用中文；日常工作仍是 `dev` 的普通提交。脚本不允许跳过可部署改动的版本升级，也不允许绕过 hooks。
-- 发布前会通过 GitHub Actions REST API 查询该工作流在 `main` 上最新的运行 ID。旧运行重跑时会跳过 GitHub Release、商店上传与提审；如果新运行在上传后、提审前启动，旧运行会再次查询并跳过提审。查询失败时工作流会失败关闭，不继续发布。
-- 版本号使用 `package.json` 的固定值，不再根据运行编号、日期或重试次数动态生成。工作流会创建 `vX.Y.Z` 标签与 GitHub Release，并上传 `flyleaf-extension-vX.Y.Z.zip` 供 Chrome / Edge Chromium 手动加载验证。若同名标签或 Release 指向其他提交，工作流会失败，拒绝覆盖。
-- 工作流使用并发组串行执行；更早的运行不能覆盖较新运行。Chrome Web Store 审核拒绝或 API/凭据错误会使该发布工作流失败，但不会更改网站发布工作流。
-- 未配置商店凭据时，GitHub Release 仍会创建并包含扩展 ZIP；商店上传与提审会明确标记为跳过。配置完整凭据后，同一次版本发布会在 GitHub Release 之后上传 ZIP 并提交审核。
+- 发布统一由 `dev → ./puss.command → main` 触发。版本检查 Job 使用 `scripts/release.mjs should-deploy` 比较 `package.json` 与推送前提交的版本；只有版本严格提升才继续打包和发布。维护者需确保新版本高于 Chrome Web Store 中已发布的版本。
+- `./puss.command` 会以 `--no-ff` 合并 `dev`，在 `dev` 创建 `chore(release): 发布 vX.Y.Z` 版本提交，先把本地 `dev` 指向 `main` 合并提交，再创建 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag。纯文档选择 `skip` 时原子推送 `main` 与 `dev`，不创建 Tag。脚本不允许跳过可部署改动的版本升级，也不允许绕过 hooks。
+- 版本检查通过后，统一 Release 先执行代码检查，再由“创建或校验 Tag”Job 确保 `vX.Y.Z` 指向当前 `main` 提交；该 Job 成功后才会开始任何打包和部署。Tag 已存在且指向同一提交时复用；指向其他提交时失败关闭，禁止覆盖。
+- 版本号使用 `package.json` 的固定值，不根据运行编号、日期或重试次数动态生成。扩展打包 Job 会校验 manifest 版本、排除动态壁纸视频，并生成 `flyleaf-extension-vX.Y.Z.zip`；GitHub Release Job 上传同一 ZIP，供 Chrome / Edge Chromium 手动加载验证。
+- 统一 Release 使用同一并发组串行执行，避免多个版本同时打包、部署或上传商店。Chrome Web Store 审核拒绝或 API/凭据错误会使“发布 Chrome 应用商店”Job 失败，但不会回滚同一 run 中已经完成的 Cloudflare、GitHub Pages 或 GitHub Release 发布。
+- 未配置商店凭据时，GitHub Release 仍会创建并包含扩展 ZIP；商店上传与提审会明确标记为跳过。配置完整凭据后，GitHub Release 与 Chrome 应用商店上传会共享同一份扩展 ZIP，并作为两个独立 Job 执行。
 - API 提交审核不代表立即上架。审核时间、审核是否通过及通过后的可见时间由 Google 决定；扩展不会绕过商店审核。
 
 工作流调用的 Publishing API v2 请求格式如下：

@@ -1,7 +1,13 @@
 import type { ToolCardConfig, ToolLayoutItem, ToolPageData, ToolsData } from '@/types'
 import { readCountdownItems } from '@/lib/model/widgets/countdown'
 import { normalizeWeatherCity } from '@/lib/api/weather'
-import { cardTypeOf, readToolsStore, type ToolsStore } from './layout'
+import type { LegacyReadResult } from '@/lib/storage/legacy-read'
+import {
+  cardTypeOf,
+  readToolsStore,
+  TOOLS_LAYOUT_KEY,
+  type ToolsStore,
+} from './layout'
 
 export const TOOLS_DATA_KEY = 'flyleaf.v1.tools'
 
@@ -149,25 +155,54 @@ function migrateLegacyStore(store: ToolsStore, cards: Record<string, ToolCardCon
   }
 }
 
-export function readToolsData(): ToolsData {
-  if (!canUseStorage()) return emptyToolsData()
+export function readLegacyToolsData(): LegacyReadResult<ToolsData> {
+  if (!canUseStorage()) return { status: 'unavailable', data: null }
+  let raw: string | null
+  let layoutRaw: string | null
   try {
-    const raw = window.localStorage.getItem(TOOLS_DATA_KEY)
-    if (raw) {
-      return normalizeToolsData(JSON.parse(raw))
-    }
-    return migrateLegacyStore(readToolsStore(), {})
+    raw = window.localStorage.getItem(TOOLS_DATA_KEY)
+    layoutRaw = window.localStorage.getItem(TOOLS_LAYOUT_KEY)
   } catch {
-    return emptyToolsData()
+    return { status: 'unavailable', data: null }
+  }
+  if (raw !== null) {
+    try {
+      const parsed = JSON.parse(raw) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { status: 'invalid', data: null }
+      }
+      return { status: 'ok', data: normalizeToolsData(parsed) }
+    } catch {
+      return { status: 'invalid', data: null }
+    }
+  }
+  if (layoutRaw === null) return { status: 'missing', data: null }
+  try {
+    const parsed = JSON.parse(layoutRaw) as unknown
+    if (!parsed || typeof parsed !== 'object') {
+      return { status: 'invalid', data: null }
+    }
+  } catch {
+    return { status: 'invalid', data: null }
+  }
+  return {
+    status: 'ok',
+    data: migrateLegacyStore(readToolsStore(), {}),
   }
 }
 
-export function writeToolsData(data: ToolsData) {
-  if (!canUseStorage()) return
+export function readToolsData(): ToolsData {
+  return readLegacyToolsData().data ?? emptyToolsData()
+}
+
+export function writeToolsData(data: ToolsData): boolean {
+  if (!canUseStorage()) return false
   try {
     window.localStorage.setItem(TOOLS_DATA_KEY, JSON.stringify(data))
+    return true
   } catch {
     // 本地存储不可用时忽略，页面仍可正常使用
+    return false
   }
 }
 

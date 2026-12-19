@@ -30,17 +30,17 @@ export function SortableCategoryRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'flex shrink-0 items-center gap-0.5 rounded-xl transition md:w-full',
+        'flex min-h-11 w-full items-center transition-colors',
         selected
-          ? 'bg-accent/15 text-accent'
-          : 'text-fg-muted hover:bg-tile hover:text-fg',
-        isDragging && 'z-20 bg-tile opacity-80 shadow-lg',
+          ? 'bg-accent/12 text-accent'
+          : 'text-fg-muted hover:bg-tile/50 hover:text-fg',
+        isDragging && 'z-20 bg-tile opacity-95 shadow-lg ring-1 ring-inset ring-accent/40',
       )}
     >
       <button
         ref={setActivatorNodeRef}
         type="button"
-        className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg active:cursor-grabbing"
+        className="flex size-11 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg active:cursor-grabbing sm:size-8"
         aria-label={`拖动排序：${category.name}`}
         {...attributes}
         {...listeners}
@@ -50,7 +50,7 @@ export function SortableCategoryRow({
       <button
         type="button"
         onClick={onSelect}
-        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2 py-2 text-left text-[12px] font-medium"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 pr-3.5 text-left text-[13px] font-medium"
       >
         <span className="truncate">{category.name}</span>
         <span className="ml-auto text-[10px] text-fg-subtle">{linkCount}</span>

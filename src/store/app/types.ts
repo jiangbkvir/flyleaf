@@ -27,6 +27,7 @@ export interface AppContextValue {
   engines: SearchEngine[]
   board: BoardData
   tools: ToolsData
+  dataReady: boolean
   activeEngine: SearchEngine | undefined
   visibleEngines: SearchEngine[]
   visibleCategories: BookmarkCategory[]

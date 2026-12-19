@@ -49,6 +49,7 @@ describe('账户同步判定', () => {
     const base = {
       status: 'authed' as const,
       ready: true,
+      dataReady: true,
       pending: null,
       applying: false,
       currentSignature: 'next',
@@ -58,6 +59,7 @@ describe('账户同步判定', () => {
     expect(shouldSyncNow(base)).toBe(true)
     expect(shouldSyncNow({ ...base, status: 'anon' })).toBe(false)
     expect(shouldSyncNow({ ...base, ready: false })).toBe(false)
+    expect(shouldSyncNow({ ...base, dataReady: false })).toBe(false)
     expect(
       shouldSyncNow({
         ...base,
