@@ -29,6 +29,7 @@ import {
   type LoadDocumentOptions,
 } from '@/lib/storage/app-data'
 import { subscribeDocumentChanges } from '@/lib/storage/document-store'
+import { translateCurrent } from '@/lib/i18n/current'
 
 interface AppState {
   settings: Settings
@@ -224,7 +225,7 @@ export function useAppPersistence(
       }
       if (!runtime.failureNotified[name]) {
         runtime.failureNotified[name] = true
-        toast.error('本地数据保存失败，请检查浏览器存储空间')
+        toast.error(translateCurrent('storage.documentSaveFailed'))
       }
     },
     [applyBoard, applyTools, runtime],

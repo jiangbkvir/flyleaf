@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { useI18n } from './provider'
 
-export function useDocumentMetadata(title: string, description?: string) {
+export function useDocumentMetadata(title?: string, description?: string) {
   const { locale } = useI18n()
   useEffect(() => {
     document.documentElement.lang = locale
+    if (!title) return
     document.title = title
     if (!description) return
     let meta = document.querySelector<HTMLMetaElement>(

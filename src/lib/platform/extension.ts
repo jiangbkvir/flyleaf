@@ -1,4 +1,10 @@
 import type { CloudUser } from '@/types'
+import type { MessageTranslator } from '@/lib/i18n/types'
+import {
+  currentLocale,
+  translateCurrentMessage,
+} from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
 
 const API_BASE = 'https://nav.diaomao.icu'
@@ -41,9 +47,17 @@ export async function getExtensionAccessToken() {
   return saved.accessToken
 }
 
-export async function saveExtensionSession(accessToken: string, expiresAt: number) {
+export async function saveExtensionSession(
+  accessToken: string,
+  expiresAt: number,
+  translate: MessageTranslator = translateCurrentMessage,
+) {
   const storage = extensionChrome()?.storage?.local
-  if (!storage) throw new Error('扩展本地存储不可用')
+  if (!storage) {
+    throw new LocalizedError(
+      translate('platform.extensionStorageUnavailable'),
+    )
+  }
   await storage.set({ [SESSION_KEY]: { accessToken, expiresAt } satisfies ExtensionSession })
 }
 
@@ -73,10 +87,14 @@ interface ExtensionTokenResponse {
   user: CloudUser
 }
 
-export async function authorizeExtension(): Promise<CloudUser> {
+export async function authorizeExtension(
+  translate: MessageTranslator = translateCurrentMessage,
+): Promise<CloudUser> {
   const api = extensionChrome()
   if (!api?.identity || !api.storage?.local) {
-    throw new Error('浏览器扩展身份接口不可用')
+    throw new LocalizedError(
+      translate('platform.extensionIdentityUnavailable'),
+    )
   }
 
   const redirectUri = api.identity.getRedirectURL()
@@ -91,21 +109,28 @@ export async function authorizeExtension(): Promise<CloudUser> {
     url: authorizationUrl.toString(),
     interactive: true,
   })
-  if (!callback) throw new Error('授权已取消')
+  if (!callback) {
+    throw new LocalizedError(translate('platform.authCancelled'))
+  }
 
   const callbackUrl = new URL(callback)
   if (callbackUrl.origin !== new URL(redirectUri).origin) {
-    throw new Error('扩展授权回调地址无效')
+    throw new LocalizedError(translate('platform.invalidCallback'))
   }
   if (callbackUrl.searchParams.get('state') !== state) {
-    throw new Error('扩展授权状态校验失败')
+    throw new LocalizedError(translate('platform.stateMismatch'))
   }
   const code = callbackUrl.searchParams.get('code')
-  if (!code) throw new Error(callbackUrl.searchParams.get('error') || '没有取得授权码')
+  if (!code) {
+    throw new LocalizedError(translate('platform.missingAuthCode'))
+  }
 
   const response = await fetch(`${API_BASE}/api/auth/extension/token`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      'accept-language': currentLocale(),
+    },
     credentials: 'omit',
     body: JSON.stringify({ code, codeVerifier: verifier }),
   })
@@ -114,10 +139,12 @@ export async function authorizeExtension(): Promise<CloudUser> {
     | { error?: string }
     | null
   if (!response.ok || !payload || !('accessToken' in payload)) {
-    throw new Error(
-      payload && 'error' in payload ? payload.error || '扩展授权失败' : '扩展授权失败',
+    throw new LocalizedError(
+      payload && 'error' in payload
+        ? payload.error || translate('platform.authFailed')
+        : translate('platform.authFailed'),
     )
   }
-  await saveExtensionSession(payload.accessToken, payload.expiresAt)
+  await saveExtensionSession(payload.accessToken, payload.expiresAt, translate)
   return payload.user
 }

@@ -1,4 +1,6 @@
 import { createStore, del, get, keys, set } from 'idb-keyval'
+import { translateCurrent } from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 
 const cache = createStore('flyleaf-wallpaper-cache', 'videos')
 export const MAX_DYNAMIC_CACHE_BYTES = 512 * 1024 * 1024
@@ -68,10 +70,18 @@ export async function resolveDynamicWallpaperUrl(url: string): Promise<string> {
   if (!pending) {
     pending = (async () => {
       await cacheClearTask
-      if (epoch !== cacheEpoch) throw new Error('动态壁纸缓存已清理')
+      if (epoch !== cacheEpoch) {
+        throw new LocalizedError(
+          translateCurrent('storage.dynamicCacheCleared'),
+        )
+      }
       const cached = await get<CachedVideo>(url, cache)
       let blob = cached?.blob
-      if (epoch !== cacheEpoch) throw new Error('动态壁纸缓存已清理')
+      if (epoch !== cacheEpoch) {
+        throw new LocalizedError(
+          translateCurrent('storage.dynamicCacheCleared'),
+        )
+      }
       if (cached) {
         await queueCacheWrite(async () => {
           if (epoch !== cacheEpoch) return
@@ -79,13 +89,29 @@ export async function resolveDynamicWallpaperUrl(url: string): Promise<string> {
         })
       } else {
         const response = await fetch(url, { cache: 'no-store' })
-        if (!response.ok) throw new Error('动态壁纸下载失败')
+        if (!response.ok) {
+          throw new LocalizedError(
+            translateCurrent('storage.dynamicDownloadFailed'),
+          )
+        }
         blob = await response.blob()
-        if (epoch !== cacheEpoch) throw new Error('动态壁纸缓存已清理')
+        if (epoch !== cacheEpoch) {
+          throw new LocalizedError(
+            translateCurrent('storage.dynamicCacheCleared'),
+          )
+        }
         await saveCachedVideo({ url, blob, size: blob.size, lastUsedAt: Date.now() }, epoch)
       }
-      if (epoch !== cacheEpoch) throw new Error('动态壁纸缓存已清理')
-      if (!blob) throw new Error('动态壁纸数据不可用')
+      if (epoch !== cacheEpoch) {
+        throw new LocalizedError(
+          translateCurrent('storage.dynamicCacheCleared'),
+        )
+      }
+      if (!blob) {
+        throw new LocalizedError(
+          translateCurrent('storage.dynamicDataUnavailable'),
+        )
+      }
       const objectUrl = URL.createObjectURL(blob)
       objectUrls.set(url, { objectUrl, users: 0 })
       return objectUrl
@@ -95,7 +121,11 @@ export async function resolveDynamicWallpaperUrl(url: string): Promise<string> {
   try {
     const objectUrl = await pending
     const record = objectUrls.get(url)
-    if (!record) throw new Error('动态壁纸数据已释放')
+    if (!record) {
+      throw new LocalizedError(
+        translateCurrent('storage.dynamicDataReleased'),
+      )
+    }
     record.users += 1
     return objectUrl
   } finally {

@@ -1,4 +1,7 @@
 import { IS_EXTENSION_BUILD } from './runtime'
+import type { MessageTranslator } from '@/lib/i18n/types'
+import { translateCurrentMessage } from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 
 interface ChromePermissions {
   contains?(permissions: { origins: string[] }): Promise<boolean>
@@ -41,17 +44,23 @@ export async function hasExtensionHostPermission(input: string) {
   return api.contains({ origins: [origin] })
 }
 
-export async function requestExtensionHostPermission(input: string) {
+export async function requestExtensionHostPermission(
+  input: string,
+  translate: MessageTranslator = translateCurrentMessage,
+) {
   const api = extensionPermissions()
   if (!api) return true
   const origin = extensionHostPattern(input)
   if (!origin || !api.request) {
-    throw new Error('扩展无法申请此接口域名的访问权限')
+    throw new LocalizedError(translate('platform.permissionUnavailable'))
   }
   return api.request({ origins: [origin] })
 }
 
-export async function ensureExtensionHostPermission(input: string) {
+export async function ensureExtensionHostPermission(
+  input: string,
+  translate: MessageTranslator = translateCurrentMessage,
+) {
   if (await hasExtensionHostPermission(input)) return true
-  throw new Error('自定义 API 尚未授权，请先在设置中授权接口域名')
+  throw new LocalizedError(translate('platform.permissionRequired'))
 }

@@ -8,14 +8,14 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 import {
-  ApiError,
   getMyProfile,
   getSession,
   putMyProfile,
   uploadMedia,
 } from '@/lib/api/cloud'
 import { getMedia } from '@/lib/storage/media-store'
-import { translateCurrent } from '@/lib/i18n'
+import { LocalizedError, localizedErrorMessage } from '@/lib/i18n'
+import { translateCurrent } from '@/lib/i18n/current'
 import { customMediaIds, stripTransientUrls } from '@/lib/model/share/share'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { conflictProfileFromError } from './conflict'
@@ -177,7 +177,9 @@ export function useAccountSync(options: AccountSyncOptions) {
       const response = await putMyProfile(clean, metaRef.current?.version ?? 0)
       if (userRef.current?.id !== currentUser.id || applyRevisionRef.current !== applyRevision) return
       if (!response.profile) {
-        throw new Error(translateCurrent('account.toast.syncConfirmMissing'))
+        throw new LocalizedError(
+          translateCurrent('account.toast.syncConfirmMissing'),
+        )
       }
       updateMeta(response.profile)
       writeMarker(currentUser.id, {
@@ -199,12 +201,10 @@ export function useAccountSync(options: AccountSyncOptions) {
         return
       }
       setSyncState('error')
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : translateCurrent('account.toast.syncFailed')
+      const message = localizedErrorMessage(
+        error,
+        translateCurrent('account.toast.syncFailed'),
+      )
       setSyncError(message)
       if (!errorNotifiedRef.current) {
         toast.error(

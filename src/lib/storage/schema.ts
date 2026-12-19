@@ -1,7 +1,14 @@
 import { z } from 'zod'
 import { isHttpUrl } from '../../../shared/http-url'
+import { translateCurrent } from '@/lib/i18n/current'
 
-const httpUrlSchema = z.string().refine(isHttpUrl, '仅支持有效的 HTTP 或 HTTPS 地址')
+const httpUrlSchema = z.string().superRefine((value, ctx) => {
+  if (isHttpUrl(value)) return
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: translateCurrent('validation.invalidHttpUrl'),
+  })
+})
 
 export const wallpaperKindSchema = z.enum([
   'official',

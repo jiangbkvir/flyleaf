@@ -9,6 +9,9 @@ import {
   toolCardSchema,
   toolPageSchema,
 } from './schema'
+import type { MessageTranslator } from '@/lib/i18n/types'
+import { translateCurrentMessage } from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 
 const MANIFEST_PATH = 'manifest.json'
 const SETTINGS_PATH = 'settings.json'
@@ -81,33 +84,55 @@ export function buildBackupArchive(backup: BackupFile): Uint8Array {
 function requiredJson(
   files: Record<string, Uint8Array>,
   path: string,
+  translate: MessageTranslator,
 ): unknown {
   const value = files[path]
-  if (!value) throw new Error(`备份缺少 ${path}`)
+  if (!value) {
+    throw new LocalizedError(
+      translate('backupArchive.missingFile', { path }),
+    )
+  }
   return parseJson(value)
 }
 
-export function parseBackupArchive(input: Uint8Array): BackupArchiveResult {
+export function parseBackupArchive(
+  input: Uint8Array,
+  translate: MessageTranslator = translateCurrentMessage,
+): BackupArchiveResult {
   const files = unzipSync(input)
-  const manifest = manifestSchema.safeParse(requiredJson(files, MANIFEST_PATH))
-  if (!manifest.success) throw new Error('ZIP 不是有效的扉页备份')
+  const manifest = manifestSchema.safeParse(
+    requiredJson(files, MANIFEST_PATH, translate),
+  )
+  if (!manifest.success) {
+    throw new LocalizedError(translate('backupArchive.invalidZip'))
+  }
 
-  const settings = settingsSchema.safeParse(requiredJson(files, SETTINGS_PATH))
-  if (!settings.success) throw new Error('settings.json 格式不正确')
-  const sites = siteDataSchema.safeParse(requiredJson(files, SITES_PATH))
-  if (!sites.success) throw new Error('sites.json 格式不正确')
-  const engines = enginesSchema.safeParse(requiredJson(files, ENGINES_PATH))
-  if (!engines.success) throw new Error('engines.json 格式不正确')
+  const settings = settingsSchema.safeParse(
+    requiredJson(files, SETTINGS_PATH, translate),
+  )
+  if (!settings.success) {
+    throw new LocalizedError(translate('backupArchive.settingsInvalid'))
+  }
+  const sites = siteDataSchema.safeParse(requiredJson(files, SITES_PATH, translate))
+  if (!sites.success) {
+    throw new LocalizedError(translate('backupArchive.sitesInvalid'))
+  }
+  const engines = enginesSchema.safeParse(
+    requiredJson(files, ENGINES_PATH, translate),
+  )
+  if (!engines.success) {
+    throw new LocalizedError(translate('backupArchive.enginesInvalid'))
+  }
 
   const warnings: string[] = []
   const board = files[BOARD_PATH] ? boardDataSchema.safeParse(parseJson(files[BOARD_PATH])) : null
-  if (board && !board.success) warnings.push('board.json 已损坏，已跳过备忘与待办')
+  if (board && !board.success) warnings.push(translate('backupArchive.boardCorrupt'))
 
   let tools: BackupFile['tools']
   if (files[TOOLS_PAGES_PATH]) {
     const pages = toolPagesSchema.safeParse(parseJson(files[TOOLS_PAGES_PATH]))
     if (!pages.success) {
-      warnings.push('tools/pages.json 已损坏，已跳过工具页布局')
+      warnings.push(translate('backupArchive.toolsPagesCorrupt'))
     } else {
       const cards: Record<string, ToolCardConfig> = {}
       for (const [path, value] of Object.entries(files)) {
@@ -117,18 +142,22 @@ export function parseBackupArchive(input: Uint8Array): BackupArchiveResult {
         try {
           instanceId = decodeURIComponent(fileName)
         } catch {
-          warnings.push(`${path} 文件名无法解析，已跳过`)
+          warnings.push(translate('backupArchive.fileNameInvalid', { path }))
           continue
         }
         try {
           const parsed = toolCardSchema.safeParse(parseJson(value))
           if (!parsed.success) {
-            warnings.push(`卡片 ${instanceId} 配置已损坏，已跳过`)
+            warnings.push(
+              translate('backupArchive.cardInvalid', { id: instanceId }),
+            )
             continue
           }
           cards[instanceId] = parsed.data
         } catch {
-          warnings.push(`卡片 ${instanceId} 无法读取，已跳过`)
+          warnings.push(
+            translate('backupArchive.cardUnreadable', { id: instanceId }),
+          )
         }
       }
       tools = {

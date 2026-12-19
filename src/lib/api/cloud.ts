@@ -12,10 +12,12 @@ import {
   getExtensionAccessToken,
 } from '@/lib/platform/extension'
 import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
+import { currentLocale, translateCurrent } from '@/lib/i18n/current'
+import { LocalizedError } from '@/lib/i18n/errors'
 
 const EXTENSION_API_BASE = 'https://nav.diaomao.icu'
 
-export class ApiError extends Error {
+export class ApiError extends LocalizedError {
   status: number
   code: string
   payload: unknown
@@ -34,6 +36,9 @@ export async function requestJson<T>(path: string, init: RequestInit = {}): Prom
   if (init.body && !(init.body instanceof FormData)) {
     headers.set('content-type', 'application/json')
   }
+  if (!headers.has('accept-language')) {
+    headers.set('accept-language', currentLocale())
+  }
   const accessToken = IS_EXTENSION_BUILD ? await getExtensionAccessToken() : null
   if (accessToken) headers.set('authorization', `Bearer ${accessToken}`)
   let response: Response
@@ -44,7 +49,7 @@ export async function requestJson<T>(path: string, init: RequestInit = {}): Prom
       credentials: IS_EXTENSION_BUILD ? 'omit' : 'same-origin',
     })
   } catch {
-    throw new ApiError(0, '无法连接服务器，请检查网络后重试', 'network_error')
+    throw new ApiError(0, translateCurrent('api.networkError'), 'network_error')
   }
 
   const isJson = response.headers.get('content-type')?.includes('application/json')
@@ -56,7 +61,7 @@ export async function requestJson<T>(path: string, init: RequestInit = {}): Prom
     const body = payload as { error?: string; code?: string } | null
     throw new ApiError(
       response.status,
-      body?.error ?? '请求失败，请稍后再试',
+      body?.error ?? translateCurrent('api.requestFailed'),
       body?.code ?? 'request_failed',
       payload,
     )
@@ -173,12 +178,19 @@ export function getMediaQuota() {
 export function uploadMedia(id: string, file: File | Blob, name: string) {
   const limit = mediaLimitForType(file.type)
   if (limit === 0) {
-    throw new ApiError(415, '仅支持图片、MP4 或 WebM 视频', 'invalid_type')
+    throw new ApiError(
+      415,
+      translateCurrent('api.invalidMediaType'),
+      'invalid_type',
+    )
   }
   if (file.size > limit) {
     throw new ApiError(
       413,
-      `${mediaLimitLabel(file.type)}，当前文件 ${formatFileSize(file.size)}`,
+      translateCurrent('api.mediaTooLarge', {
+        limit: mediaLimitLabel(file.type),
+        size: formatFileSize(file.size),
+      }),
       'media_too_large',
     )
   }

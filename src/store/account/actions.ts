@@ -16,7 +16,8 @@ import {
   updateAccount,
   updateShare,
 } from '@/lib/api/cloud'
-import { translateCurrent } from '@/lib/i18n'
+import { localizedErrorMessage } from '@/lib/i18n'
+import { translateCurrent } from '@/lib/i18n/current'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { readMarker } from './marker'
 import { payloadOf } from './signature'
@@ -132,9 +133,10 @@ export function useAccountActions(options: AccountActionsOptions) {
       await apiLogout()
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : translateCurrent('account.toast.logoutFailed'),
+        localizedErrorMessage(
+          error,
+          translateCurrent('account.toast.logoutFailed'),
+        ),
       )
       return
     }
