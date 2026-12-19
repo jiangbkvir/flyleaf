@@ -16,6 +16,7 @@ import type {
   SearchEngine,
   Settings,
   SiteData,
+  SupportedLocale,
   WallpaperState,
 } from '@/types'
 import { COUNTDOWN_ITEMS_KEY } from '@/lib/model/widgets/countdown'
@@ -25,6 +26,7 @@ import {
   LEGACY_WEATHER_CITY_KEY,
   TOOLS_DATA_KEY,
 } from '@/lib/model/tools/data'
+import { isSupportedLocale } from '@/lib/i18n/locales'
 import type { LegacyReadResult } from './legacy-read'
 
 export const STORAGE_KEYS = {
@@ -243,6 +245,7 @@ export function clearDocumentFallbackMark(name: LegacyDocumentName) {
 
 export interface BingCache {
   fetchedAt: number
+  locale?: SupportedLocale
   items: BingWallpaper[]
 }
 
@@ -254,7 +257,11 @@ export function readLegacyBingCache(): BingCache | null {
     const parsed = JSON.parse(raw) as BingCache
     const items = bingWallpapersSchema.safeParse(parsed.items)
     if (!items.success || typeof parsed.fetchedAt !== 'number') return null
-    return { fetchedAt: parsed.fetchedAt, items: items.data }
+    return {
+      fetchedAt: parsed.fetchedAt,
+      items: items.data,
+      ...(isSupportedLocale(parsed.locale) ? { locale: parsed.locale } : {}),
+    }
   } catch {
     return null
   }

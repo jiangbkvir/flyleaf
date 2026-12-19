@@ -15,6 +15,7 @@ export type { BingCache }
 
 const bingCacheSchema = z.object({
   fetchedAt: z.number().nonnegative(),
+  locale: z.enum(['zh-CN', 'zh-TW', 'en-US', 'ja-JP']).optional(),
   items: bingWallpapersSchema,
 })
 
