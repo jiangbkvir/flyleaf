@@ -42,6 +42,7 @@ import {
   mediaLimitForType,
   mediaLimitLabel,
 } from '../shared/media'
+import type { AdminNoteStyle } from '../src/types'
 
 type AppEnv = { Bindings: Env }
 type AppContext = Context<AppEnv>
@@ -128,10 +129,106 @@ async function slugAvailable(db: D1Database, slug: string, userId: string) {
 
 type PublicAdminNoteRow = Pick<
   AdminNoteRow,
-  'id' | 'title' | 'body' | 'version' | 'created_at' | 'updated_at'
+  'id' | 'title' | 'body' | 'version' | 'created_at' | 'updated_at' | 'style'
 >
 
+const ADMIN_NOTE_STYLE_COLOR = /^#[0-9a-fA-F]{6}$/
+const ADMIN_NOTE_STYLE_KEYS = new Set([
+  'color',
+  'fontSize',
+  'x',
+  'y',
+  'rotation',
+])
+
+type ParsedAdminNoteStyle =
+  | { ok: true; style: AdminNoteStyle }
+  | { ok: false }
+
+function parseAdminNoteStyle(value: unknown): ParsedAdminNoteStyle {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false }
+  }
+  const input = value as Record<string, unknown>
+  const keys = Object.keys(input)
+  if (
+    keys.length === 0 ||
+    keys.some((key) => !ADMIN_NOTE_STYLE_KEYS.has(key))
+  ) {
+    return { ok: false }
+  }
+
+  const style: AdminNoteStyle = {}
+  if ('color' in input) {
+    if (
+      typeof input.color !== 'string' ||
+      !ADMIN_NOTE_STYLE_COLOR.test(input.color)
+    ) {
+      return { ok: false }
+    }
+    style.color = input.color.toLowerCase()
+  }
+  if ('fontSize' in input) {
+    if (
+      typeof input.fontSize !== 'number' ||
+      !Number.isInteger(input.fontSize) ||
+      input.fontSize < 12 ||
+      input.fontSize > 32
+    ) {
+      return { ok: false }
+    }
+    style.fontSize = input.fontSize
+  }
+  if ('x' in input) {
+    if (
+      typeof input.x !== 'number' ||
+      !Number.isFinite(input.x) ||
+      input.x < 0 ||
+      input.x > 1
+    ) {
+      return { ok: false }
+    }
+    style.x = input.x
+  }
+  if ('y' in input) {
+    if (
+      typeof input.y !== 'number' ||
+      !Number.isFinite(input.y) ||
+      input.y < 0 ||
+      input.y > 1
+    ) {
+      return { ok: false }
+    }
+    style.y = input.y
+  }
+  if ('rotation' in input) {
+    if (
+      typeof input.rotation !== 'number' ||
+      !Number.isFinite(input.rotation) ||
+      input.rotation < -15 ||
+      input.rotation > 15
+    ) {
+      return { ok: false }
+    }
+    style.rotation = input.rotation
+  }
+  return { ok: true, style }
+}
+
+function parseStoredAdminNoteStyle(
+  value: string | null | undefined,
+): AdminNoteStyle | null {
+  if (!value) return null
+  try {
+    const parsed = parseAdminNoteStyle(JSON.parse(value) as unknown)
+    return parsed.ok ? parsed.style : null
+  } catch {
+    return null
+  }
+}
+
 function publicNote(row: PublicAdminNoteRow) {
+  const style = parseStoredAdminNoteStyle(row.style)
   return {
     id: row.id,
     title: row.title,
@@ -139,6 +236,7 @@ function publicNote(row: PublicAdminNoteRow) {
     version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...(style ? { style } : {}),
   }
 }
 
@@ -610,7 +708,7 @@ app.patch('/api/me/account', async (c) => {
 
 app.get('/api/admin-notes', async (c) => {
   const rows = await c.env.DB.prepare(
-    `SELECT id, title, body, version, created_at, updated_at
+    `SELECT id, title, body, version, created_at, updated_at, style
        FROM admin_notes
       WHERE deleted_at IS NULL
       ORDER BY updated_at DESC, id ASC`,
@@ -628,7 +726,11 @@ app.post('/api/admin-notes', async (c) => {
     return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
   }
 
-  const body = await readJson<{ title?: unknown; body?: unknown }>(c, {})
+  const body = await readJson<{
+    title?: unknown
+    body?: unknown
+    style?: unknown
+  }>(c, {})
   const title = typeof body.title === 'string' ? body.title.trim() : ''
   const content = typeof body.body === 'string' ? body.body.trim() : ''
   if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
@@ -636,6 +738,14 @@ app.post('/api/admin-notes', async (c) => {
   }
   if (!content || content.length > ADMIN_NOTE_BODY_MAX) {
     return fail(c, 400, 'invalid_body', '正文需为 1–4000 个字符')
+  }
+  let style: AdminNoteStyle | null = null
+  if (body.style !== undefined) {
+    const parsedStyle = parseAdminNoteStyle(body.style)
+    if (!parsedStyle.ok) {
+      return fail(c, 400, 'invalid_style', '便利贴样式格式不正确')
+    }
+    style = parsedStyle.style
   }
 
   const now = Date.now()
@@ -648,11 +758,12 @@ app.post('/api/admin-notes', async (c) => {
     created_at: now,
     updated_at: now,
     deleted_at: null,
+    style: style ? JSON.stringify(style) : null,
   }
   await c.env.DB.prepare(
     `INSERT INTO admin_notes
-       (id, author_user_id, title, body, version, created_at, updated_at, deleted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+       (id, author_user_id, title, body, version, created_at, updated_at, deleted_at, style)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
   )
     .bind(
       note.id,
@@ -662,6 +773,7 @@ app.post('/api/admin-notes', async (c) => {
       note.version,
       note.created_at,
       note.updated_at,
+      note.style,
     )
     .run()
   const revision = await readAdminNotesRevision(c.env.DB)
@@ -678,6 +790,7 @@ app.patch('/api/admin-notes/:id', async (c) => {
   const body = await readJson<{
     title?: unknown
     body?: unknown
+    style?: unknown
     version?: unknown
   }>(c, {})
   const version = parseVersion(body.version)
@@ -686,7 +799,8 @@ app.patch('/api/admin-notes/:id', async (c) => {
   }
   const hasTitle = body.title !== undefined
   const hasBody = body.body !== undefined
-  if (!hasTitle && !hasBody) {
+  const hasStyle = body.style !== undefined
+  if (!hasTitle && !hasBody && !hasStyle) {
     return fail(c, 400, 'invalid_note', '请提供要更新的内容')
   }
 
@@ -706,6 +820,14 @@ app.patch('/api/admin-notes/:id', async (c) => {
     }
     nextBody = content
   }
+  let nextStyle: AdminNoteStyle | null = null
+  if (hasStyle) {
+    const parsedStyle = parseAdminNoteStyle(body.style)
+    if (!parsedStyle.ok) {
+      return fail(c, 400, 'invalid_style', '便利贴样式格式不正确')
+    }
+    nextStyle = parsedStyle.style
+  }
 
   const existing = await visibleAdminNote(c.env.DB, c.req.param('id'))
   if (!existing) return fail(c, 404, 'not_found', '笔记不存在')
@@ -713,15 +835,23 @@ app.patch('/api/admin-notes/:id', async (c) => {
 
   const title = nextTitle ?? existing.title
   const content = nextBody ?? existing.body
+  const existingStyle = parseStoredAdminNoteStyle(existing.style)
+  const mergedStyle = nextStyle
+    ? { ...(existingStyle ?? {}), ...nextStyle }
+    : existingStyle
+  const style =
+    mergedStyle && Object.keys(mergedStyle).length > 0
+      ? JSON.stringify(mergedStyle)
+      : null
   const now = Date.now()
   const result = await c.env.DB.prepare(
     `UPDATE admin_notes
-        SET title = ?, body = ?, version = version + 1, updated_at = ?
+        SET title = ?, body = ?, style = ?, version = version + 1, updated_at = ?
       WHERE id = ? AND version = ? AND deleted_at IS NULL`,
   )
-    .bind(title, content, now, existing.id, version)
+    .bind(title, content, style, now, existing.id, version)
     .run()
-  if (result.meta.changes !== 1) {
+  if (result.meta.changes < 1) {
     const latest = await visibleAdminNote(c.env.DB, existing.id)
     if (!latest) return fail(c, 404, 'not_found', '笔记不存在')
     return adminNoteConflict(c, latest)
@@ -733,6 +863,7 @@ app.patch('/api/admin-notes/:id', async (c) => {
       ...existing,
       title,
       body: content,
+      style,
       version: version + 1,
       updated_at: now,
     }),
@@ -763,7 +894,7 @@ app.delete('/api/admin-notes/:id', async (c) => {
   )
     .bind(now, now, existing.id, version)
     .run()
-  if (result.meta.changes !== 1) {
+  if (result.meta.changes < 1) {
     const latest = await visibleAdminNote(c.env.DB, existing.id)
     if (!latest) return fail(c, 404, 'not_found', '笔记不存在')
     return adminNoteConflict(c, latest)

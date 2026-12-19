@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Megaphone, Plus, RefreshCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { useEffect, useState, type ReactNode } from 'react'
+import { DialogContent } from '@/components/ui/dialog'
+import type { CreateAdminNoteInput } from '@/lib/api/admin-notes'
+import { useI18n } from '@/lib/i18n'
 import type { AdminNote } from '@/types'
-import { AdminNoteCollage } from './AdminNoteCollage'
+import { AdminNoteBoard } from './AdminNoteBoard'
+import { AdminNoteComposer } from './AdminNoteComposer'
 import { AdminNoteDeleteDialog } from './AdminNoteDeleteDialog'
 import { AdminNoteEditorDialog } from './AdminNoteEditorDialog'
+import { AdminNotesHeader } from './AdminNotesHeader'
+import type { BoardPoint } from './model/note-board'
 import {
   AdminNotesCacheNotice,
   AdminNotesEmpty,
@@ -25,19 +23,14 @@ interface AdminNotesDialogProps {
   isAdmin: boolean
 }
 
-const CORK_STYLE = {
-  backgroundColor: 'color-mix(in srgb, #937554 20%, var(--panel-strong))',
-  backgroundImage:
-    'radial-gradient(circle at 12% 18%, rgba(255,255,255,0.2), transparent 32%), radial-gradient(circle at 82% 74%, rgba(96,66,34,0.12), transparent 30%), repeating-linear-gradient(92deg, rgba(91,63,31,0.035) 0 1px, transparent 1px 7px), repeating-linear-gradient(2deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 6px)',
-}
-
 export function AdminNotesDialog({
   open,
   accountKey,
   isAdmin,
 }: AdminNotesDialogProps) {
+  const { t } = useI18n()
   const feed = useAdminNotes({ open, accountKey, isAdmin })
-  const [editor, setEditor] = useState<{ note: AdminNote | null } | null>(null)
+  const [editor, setEditor] = useState<AdminNote | null>(null)
   const [deleting, setDeleting] = useState<AdminNote | null>(null)
 
   useEffect(() => {
@@ -47,20 +40,22 @@ export function AdminNotesDialog({
     }
   }, [feed.canManage, open])
 
-  function openEditor(note: AdminNote | null) {
+  function openEditor(note: AdminNote) {
     feed.clearWriteError()
-    setEditor({ note })
+    setEditor(note)
+  }
+
+  async function createNote(input: CreateAdminNoteInput) {
+    feed.clearWriteError()
+    return feed.create(input)
   }
 
   async function save(input: { title: string; body: string }) {
     if (!editor) return false
-    if (editor.note) {
-      return feed.update(editor.note.id, {
-        ...input,
-        version: editor.note.version,
-      })
-    }
-    return feed.create(input)
+    return feed.update(editor.id, {
+      ...input,
+      version: editor.version,
+    })
   }
 
   async function confirmDelete() {
@@ -68,73 +63,43 @@ export function AdminNotesDialog({
     return feed.remove(deleting.id, deleting.version)
   }
 
+  function moveNote(note: AdminNote, point: BoardPoint) {
+    void feed.move(note.id, point, note.version)
+  }
+
+  let boardOverlay: ReactNode = null
+  if (feed.phase === 'loading' && feed.notes.length === 0) {
+    boardOverlay = <AdminNotesSkeleton />
+  } else if (feed.phase === 'error' && feed.notes.length === 0) {
+    boardOverlay = (
+      <AdminNotesError
+        message={feed.error ?? t('adminNotes.dialog.fallback')}
+        onRetry={() => void feed.refresh()}
+      />
+    )
+  } else if (feed.phase === 'ready' && feed.notes.length === 0) {
+    boardOverlay = <AdminNotesEmpty canManage={feed.canManage} />
+  }
+
   return (
     <>
       <DialogContent
-        className="max-h-[88svh] max-w-4xl overflow-hidden p-0"
+        showClose={false}
         layer={90}
+        className="max-h-[92svh] w-[calc(100vw-1.5rem)] max-w-[1120px] overflow-hidden rounded-[24px] border border-[#d9cfb8] bg-[#f3eee2] p-0 text-[#2d2a26] shadow-[0_30px_80px_-28px_rgba(37,27,10,0.55)]"
       >
-        <div className="flex max-h-[88svh] min-h-[min(72svh,36rem)] flex-col overflow-hidden">
-          <header className="relative shrink-0 overflow-hidden border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--panel-strong)_88%,transparent)] px-4 pb-4 pt-5 pr-14 sm:px-6 sm:pr-16">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-8 -top-14 size-40 rounded-full bg-accent/15 blur-3xl"
-            />
-            <div className="relative flex flex-wrap items-start gap-3">
-              <span className="accent-soft flex size-10 shrink-0 items-center justify-center rounded-[13px]">
-                <Megaphone className="size-5" aria-hidden="true" />
-              </span>
-              <DialogHeader className="min-w-48 flex-1">
-                <DialogTitle>管理员留言板</DialogTitle>
-                <DialogDescription>
-                  公告与留言 · 所有人可见
-                  {feed.lastFetchedAt ? (
-                    <span className="ml-1 opacity-75">
-                      · 最近更新{' '}
-                      {new Intl.DateTimeFormat('zh-CN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      }).format(new Date(feed.lastFetchedAt))}
-                    </span>
-                  ) : null}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={feed.refreshing ? '正在刷新留言' : '刷新留言'}
-                  disabled={feed.refreshing}
-                  onClick={() => void feed.refresh()}
-                >
-                  <RefreshCw
-                    className={`size-4 ${feed.refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
-                  />
-                </Button>
-                {feed.canManage ? (
-                  <Button
-                    type="button"
-                    className="h-10 px-4"
-                    disabled={feed.offline}
-                    title={feed.offline ? '离线时无法发布留言' : undefined}
-                    onClick={() => openEditor(null)}
-                  >
-                    <Plus className="size-4" />
-                    新建留言
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </header>
+        <div className="flex max-h-[92svh] flex-col overflow-hidden bg-[#f3eee2]">
+          <AdminNotesHeader
+            refreshing={feed.refreshing}
+            lastFetchedAt={feed.lastFetchedAt}
+            onRefresh={() => void feed.refresh()}
+          />
 
           <div
-            className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-5 pt-4 outline-none sm:px-5"
-            style={CORK_STYLE}
             role="region"
-            aria-label="留言内容"
+            aria-label={t('adminNotes.dialog.content')}
             tabIndex={0}
+            className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-3 outline-none sm:p-4"
           >
             {feed.notes.length > 0 ? (
               <AdminNotesCacheNotice
@@ -148,7 +113,7 @@ export function AdminNotesDialog({
             {feed.error && feed.notes.length > 0 ? (
               <div
                 role="alert"
-                className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-red-500/20 bg-red-50/90 px-3 py-2 text-[11px] text-red-800 dark:bg-red-950/70 dark:text-red-200"
+                className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#c56b45]/25 bg-[#b6432e]/10 px-3 py-2 text-[11px] text-[#8f3424]"
               >
                 <span className="flex-1">{feed.error}</span>
                 <button
@@ -156,37 +121,39 @@ export function AdminNotesDialog({
                   className="min-h-9 rounded-lg px-2.5 font-medium underline underline-offset-4"
                   onClick={() => void feed.refresh()}
                 >
-                  重试
+                  {t('common.retry')}
                 </button>
               </div>
             ) : null}
 
-            {feed.phase === 'loading' && feed.notes.length === 0 ? (
-              <AdminNotesSkeleton />
-            ) : null}
-            {feed.phase === 'error' && feed.notes.length === 0 ? (
-              <AdminNotesError
-                message={feed.error ?? '请检查网络后重试'}
-                onRetry={() => void feed.refresh()}
-              />
-            ) : null}
-            {feed.phase === 'ready' && feed.notes.length === 0 ? (
-              <AdminNotesEmpty
-                canManage={feed.canManage}
-                onCreate={() => openEditor(null)}
-              />
-            ) : null}
-            {feed.notes.length > 0 ? (
-              <AdminNoteCollage
+            <div
+              className={
+                feed.canManage
+                  ? 'grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]'
+                  : 'grid grid-cols-1'
+              }
+            >
+              {feed.canManage ? (
+                <AdminNoteComposer
+                  canManage={feed.canManage}
+                  pending={feed.pending}
+                  offline={feed.offline}
+                  error={editor || deleting ? null : feed.writeError}
+                  onCreate={createNote}
+                />
+              ) : null}
+              <AdminNoteBoard
                 notes={feed.notes}
                 canManage={feed.canManage}
-                onEdit={(note) => openEditor(note)}
+                overlay={boardOverlay}
+                onMove={feed.canManage ? moveNote : undefined}
+                onEdit={openEditor}
                 onDelete={(note) => {
                   feed.clearWriteError()
                   setDeleting(note)
                 }}
               />
-            ) : null}
+            </div>
           </div>
         </div>
       </DialogContent>
@@ -194,7 +161,7 @@ export function AdminNotesDialog({
       {editor ? (
         <AdminNoteEditorDialog
           open
-          note={editor.note}
+          note={editor}
           pending={feed.pending}
           error={feed.writeError}
           conflict={feed.conflict}

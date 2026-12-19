@@ -116,6 +116,191 @@ test('设置可以控制主页右上角的快捷全屏时钟入口', async ({ pa
   await expect(trigger).toBeVisible()
 })
 
+test('管理员可在留言板创建、拖动并删除便利贴', async ({ page }) => {
+  const requests: Array<{ method: string; body?: Record<string, unknown> }> = []
+  let boardNotes: Array<Record<string, unknown>> = []
+
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: 'e2e-admin',
+          email: 'admin@example.com',
+          displayName: '测试管理员',
+          createdAt: 1_700_000_000_000,
+          isAdmin: true,
+        },
+        profile: null,
+      }),
+    }),
+  )
+  await page.route('**/api/me/profile', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ profile: null }),
+    }),
+  )
+  await page.route(
+    (url) =>
+      url.pathname === '/api/admin-notes' ||
+      url.pathname.startsWith('/api/admin-notes/'),
+    async (route) => {
+      const request = route.request()
+      const method = request.method()
+      const body =
+        method === 'POST' || method === 'PATCH'
+          ? (request.postDataJSON() as Record<string, unknown>)
+          : undefined
+      requests.push({ method, body })
+
+      if (method === 'GET') {
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({ notes: boardNotes, revision: requests.length }),
+        })
+        return
+      }
+
+      if (method === 'POST' && body) {
+        const created = {
+          id: 'e2e-note',
+          title: body.title,
+          body: body.body,
+          style: body.style,
+          version: 1,
+          createdAt: 1_700_000_000_000,
+          updatedAt: 1_700_000_000_000,
+        }
+        boardNotes = [created]
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ note: created, revision: 1 }),
+        })
+        return
+      }
+
+      if (method === 'PATCH' && body) {
+        const current = boardNotes[0]
+        const style = {
+          ...(current?.style as Record<string, unknown> | undefined),
+          ...(body.style as Record<string, unknown> | undefined),
+        }
+        const updated = {
+          ...current,
+          style,
+          version: Number(current?.version ?? 1) + 1,
+          updatedAt: 1_700_000_000_001,
+        }
+        boardNotes = [updated]
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({ note: updated, revision: 2 }),
+        })
+        return
+      }
+
+      if (method === 'DELETE') {
+        const removed = boardNotes.length > 0
+        boardNotes = []
+        await route.fulfill({
+          status: removed ? 200 : 404,
+          contentType: 'application/json',
+          body: JSON.stringify(
+            removed
+              ? { ok: true, revision: 3 }
+              : { error: '笔记不存在', code: 'not_found' },
+          ),
+        })
+        return
+      }
+
+      await route.fulfill({ status: 405, body: 'Method not allowed' })
+    },
+  )
+
+  await page.addInitScript((userId: string) => {
+    window.localStorage.setItem(
+      `flyleaf.v1.cloud.${userId}`,
+      JSON.stringify({ syncedAt: Date.now(), signature: 'e2e' }),
+    )
+  }, 'e2e-admin')
+
+  await page.goto('/')
+  await page.getByRole('button', { name: '打开设置' }).click()
+  await expect(page.getByRole('dialog', { name: '设置' })).toBeVisible()
+  await page.getByRole('tab', { name: '通用' }).click()
+  await page.getByRole('button', { name: '打开管理员留言板' }).click()
+  await expect(page.getByRole('dialog', { name: '管理员留言板' })).toBeVisible()
+
+  await page.getByLabel('便利贴内容').fill('公告：今晚维护')
+  await page.getByRole('button', { name: '颜色 #9ad0ff' }).click()
+  const fontSize = page.getByRole('slider', { name: '字号' })
+  await fontSize.evaluate((element) => {
+    const input = element as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )?.set
+    setter?.call(input, '22')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await page.getByRole('button', { name: '贴到黑板' }).click()
+
+  const sticky = page.locator('[data-admin-note-id="e2e-note"]')
+  await expect(sticky).toContainText('公告：今晚维护')
+  expect(requests.find((request) => request.method === 'POST')?.body).toMatchObject({
+    title: '公告：今晚维护',
+    body: '公告：今晚维护',
+    style: {
+      color: '#9ad0ff',
+      fontSize: 22,
+    },
+  })
+
+  const box = await sticky.boundingBox()
+  expect(box).not.toBeNull()
+  if (!box) return
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 60)
+  await page.mouse.up()
+
+  await expect
+    .poll(() => requests.filter((request) => request.method === 'PATCH').length)
+    .toBe(1)
+  const patch = requests.find((request) => request.method === 'PATCH')?.body
+  expect(patch?.version).toBe(1)
+  expect(patch?.style).toEqual({
+    x: expect.any(Number),
+    y: expect.any(Number),
+  })
+  await expect(
+    page.getByText('留言已在其他设备更新，请刷新后重试'),
+  ).toHaveCount(0)
+
+  boardNotes = []
+  await sticky.hover()
+  await page.getByRole('button', { name: '删除留言「公告：今晚维护」' }).click()
+  await expect(
+    page.getByRole('dialog', { name: '删除这条留言？' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: '确认删除' }).click()
+
+  await expect(sticky).toHaveCount(0)
+  await expect(
+    page.getByRole('dialog', { name: '删除这条留言？' }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByText('这条留言不存在或已被删除'),
+  ).toHaveCount(0)
+  await expect
+    .poll(() => requests.filter((request) => request.method === 'DELETE').length)
+    .toBe(1)
+})
+
 test('主页快捷入口复用当前时钟配置并进入沉浸式全屏', async ({ page }) => {
   await page.goto('/tools')
   await expect(page.locator('[data-clock-fullscreen-trigger="true"]')).toHaveCount(0)

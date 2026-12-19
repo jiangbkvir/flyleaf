@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useI18n } from '@/lib/i18n'
 import type { AdminNote } from '@/types'
 
 export function AdminNoteDeleteDialog({
@@ -22,6 +23,8 @@ export function AdminNoteDeleteDialog({
   onOpenChange: (open: boolean) => void
   onConfirm: () => Promise<boolean>
 }) {
+  const { t } = useI18n()
+
   return (
     <Dialog
       open={note !== null}
@@ -31,9 +34,9 @@ export function AdminNoteDeleteDialog({
     >
       <DialogContent className="max-w-md p-5" layer={100}>
         <DialogHeader>
-          <DialogTitle>删除这条留言？</DialogTitle>
+          <DialogTitle>{t('adminNotes.delete.title')}</DialogTitle>
           <DialogDescription>
-            “{note?.title ?? ''}”会从所有访客的留言板中移除，此操作无法撤销。
+            {t('adminNotes.delete.description', { title: note?.title ?? '' })}
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -51,7 +54,7 @@ export function AdminNoteDeleteDialog({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
@@ -61,7 +64,9 @@ export function AdminNoteDeleteDialog({
               if (removed) onOpenChange(false)
             })}
           >
-            {pending ? '删除中…' : '确认删除'}
+            {pending
+              ? t('adminNotes.delete.deleting')
+              : t('adminNotes.delete.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>

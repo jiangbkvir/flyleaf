@@ -5,6 +5,14 @@ import type { AdminNotesSnapshot } from '@/types'
 const CACHE_KEY = 'public:v1'
 const store = createStore('flyleaf-admin-notes', 'snapshots')
 
+const cachedStyleSchema = z.object({
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  fontSize: z.number().int().min(12).max(32).optional(),
+  x: z.number().min(0).max(1).optional(),
+  y: z.number().min(0).max(1).optional(),
+  rotation: z.number().min(-15).max(15).optional(),
+})
+
 const cachedSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
   notes: z.array(
@@ -15,6 +23,7 @@ const cachedSnapshotSchema = z.object({
       version: z.number().int().positive(),
       createdAt: z.number().int().nonnegative(),
       updatedAt: z.number().int().nonnegative(),
+      style: cachedStyleSchema.optional(),
     }),
   ),
   revision: z.number().int().nonnegative(),
@@ -57,6 +66,7 @@ export async function getAdminNotesCache(): Promise<CachedAdminNotesSnapshot | n
 export function setAdminNotesCache(
   snapshot: AdminNotesSnapshot,
   fetchedAt = Date.now(),
+  options: { allowRevisionRollback?: boolean } = {},
 ): Promise<void> {
   const next = validCachedSnapshot({ ...snapshot, schemaVersion: 1, fetchedAt })
   if (!next) return Promise.resolve()
@@ -64,7 +74,13 @@ export function setAdminNotesCache(
   return queueWrite(async () => {
     try {
       const existing = validCachedSnapshot(await get<unknown>(CACHE_KEY, store))
-      if (existing && existing.revision > next.revision) return
+      if (
+        !options.allowRevisionRollback &&
+        existing &&
+        existing.revision > next.revision
+      ) {
+        return
+      }
       await set(CACHE_KEY, next, store)
     } catch {
       // IndexedDB is optional; the network feed remains the source of truth.

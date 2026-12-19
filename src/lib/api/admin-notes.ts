@@ -1,9 +1,16 @@
-import type { AdminNote, AdminNotesSnapshot } from '@/types'
+import type { AdminNote, AdminNotesSnapshot, AdminNoteStyle } from '@/types'
 import { requestJson } from './cloud'
+
+export interface CreateAdminNoteInput {
+  title: string
+  body: string
+  style?: AdminNoteStyle
+}
 
 export interface UpdateAdminNoteInput {
   title?: string
   body?: string
+  style?: AdminNoteStyle
   version: number
 }
 
@@ -11,7 +18,7 @@ export function getAdminNotes() {
   return requestJson<AdminNotesSnapshot>('/admin-notes')
 }
 
-export function createAdminNote(input: { title: string; body: string }) {
+export function createAdminNote(input: CreateAdminNoteInput) {
   return requestJson<{ note: AdminNote; revision: number }>('/admin-notes', {
     method: 'POST',
     body: JSON.stringify(input),
