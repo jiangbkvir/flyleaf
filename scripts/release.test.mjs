@@ -138,7 +138,14 @@ describe('项目版本元数据', () => {
 
 describe('发布变更分类', () => {
   it('识别纯文档变更', () => {
-    expect(isDocumentationOnly(['README.md', 'docs/workflow.md', 'AI_CODING.md'])).toBe(true)
+    expect(
+      isDocumentationOnly([
+        'README.md',
+        'README.zh-CN.md',
+        'docs/workflow.md',
+        'AI_CODING.md',
+      ]),
+    ).toBe(true)
     expect(isDocumentationOnly(['README.md', 'src/app/HomePage.tsx'])).toBe(false)
     expect(isDocumentationOnly([])).toBe(false)
   })
@@ -147,7 +154,8 @@ describe('发布变更分类', () => {
     const directory = createProject()
     const base = initializeRepository(directory)
     writeFileSync(path.join(directory, 'README.md'), '# updated\n')
-    git(directory, 'add', 'README.md')
+    writeFileSync(path.join(directory, 'README.zh-CN.md'), '# 已更新\n')
+    git(directory, 'add', 'README.md', 'README.zh-CN.md')
     git(directory, 'commit', '--quiet', '-m', 'docs')
     expect(classifyChanges(directory, base)).toBe('docs-only')
 
