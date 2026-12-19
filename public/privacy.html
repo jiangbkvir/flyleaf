@@ -3,6 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="扉页 Flyleaf 浏览器扩展隐私政策"
+      data-i18n-content="metaDescription"
+    />
     <meta name="robots" content="index,follow" />
     <title>扉页 Flyleaf 浏览器扩展隐私政策</title>
     <style>
@@ -15,6 +20,27 @@
       p, li { color: #c0c5cf; }
       a { color: #9bd663; }
       .updated { color: #939aa7; font-size: 13px; }
+      .locale-switch {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 28px;
+      }
+      .locale-switch button {
+        padding: 6px 11px;
+        color: inherit;
+        font: inherit;
+        font-size: 13px;
+        background: transparent;
+        border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .locale-switch button[aria-pressed="true"] {
+        color: #0f1908;
+        background: #9bd663;
+        border-color: #9bd663;
+      }
       @media (prefers-color-scheme: light) {
         body { background: #f5f6f8; color: #202329; }
         p, li { color: #454b55; }
@@ -24,51 +50,59 @@
   </head>
   <body>
     <main>
-      <h1>扉页 Flyleaf 浏览器扩展隐私政策</h1>
-      <p class="updated">最后更新：2026 年 12 月 17 日</p>
-      <p>
+      <nav class="locale-switch" aria-label="语言" data-i18n-aria-label="localeLabel">
+        <button type="button" data-locale="zh-CN">简体中文</button>
+        <button type="button" data-locale="zh-TW">繁體中文</button>
+        <button type="button" data-locale="en-US">English</button>
+        <button type="button" data-locale="ja-JP">日本語</button>
+      </nav>
+      <h1 data-i18n="title">扉页 Flyleaf 浏览器扩展隐私政策</h1>
+      <p class="updated" data-i18n="updated">最后更新：2026 年 12 月 19 日</p>
+      <p data-i18n="intro">
         扉页 Flyleaf 是个人导航与新标签页扩展。你可以不登录而在本机使用；只有选择登录连接账户后，数据才会通过扉页云端进行同步。
       </p>
 
-      <h2>扩展访问的数据</h2>
+      <h2 data-i18n="accessTitle">扩展访问的数据</h2>
       <ul>
-        <li>扩展在本机保存你创建或导入的书签、分类、搜索引擎、布局、壁纸设置、小组件、备忘录和待办事项。</li>
-        <li>登录时，邮箱和密码只在扉页网站的登录页面输入。扩展不会读取密码；授权完成后，扩展本地保存一个用于访问账户同步服务的会话令牌。</li>
-        <li>登录同步时，扉页云端接收账户标识、显示名称，以及用于恢复首页的数据。你上传或同步自定义图片和视频时，媒体文件保存在扉页云端存储中。</li>
-        <li>开启公开主页后，你选择公开的数据可被任何访问者读取；隐藏的数据不会包含在公开主页中。关闭公开主页后，公开访问会停止。</li>
-        <li>使用天气定位功能时，浏览器会先请求定位授权；定位坐标会发送给 BigDataCloud 反向地理编码服务以取得地区名称。</li>
+        <li data-i18n="accessLocal">扩展在本机保存你创建或导入的书签、分类、搜索引擎、布局、壁纸设置、小组件、备忘录和待办事项。</li>
+        <li data-i18n="accessAccount">登录时，邮箱和密码只在扉页网站的登录页面输入。扩展不会读取密码；授权完成后，扩展本地保存一个用于访问账户同步服务的会话令牌。</li>
+        <li data-i18n="accessSync">登录同步时，扉页云端接收账户标识、显示名称，以及用于恢复首页的数据。你上传或同步自定义图片和视频时，媒体文件保存在扉页云端存储中。</li>
+        <li data-i18n="accessPublic">开启公开主页后，你选择公开的数据可被任何访问者读取；隐藏的数据不会包含在公开主页中。关闭公开主页后，公开访问会停止。</li>
+        <li data-i18n="accessLocation">使用天气定位功能时，浏览器会先请求定位授权；定位坐标会发送给 BigDataCloud 反向地理编码服务以取得地区名称。</li>
+        <li data-i18n="accessLookup">使用 IP 查询时，扩展会通过 60s 接口获取当前出口 IP，并把当前或手动输入的 IP 发送给 ipwho.is 解析归属地。手机号归属地组件使用随扩展打包的离线号段库，在本机完成解析，手机号不会上传。</li>
       </ul>
 
-      <h2>数据用途与分享</h2>
-      <p>
+      <h2 data-i18n="purposeTitle">数据用途与分享</h2>
+      <p data-i18n="purpose">
         本机数据用于展示和运行你的新标签页；登录后的数据仅用于账户同步、公开主页和你主动使用的媒体功能。扉页不出售这些数据，也不将其用于广告画像。搜索内容由你选择的搜索引擎接收；每日信息和壁纸请求会连接相应的数据服务。
       </p>
-      <p>
+      <p data-i18n="history">
         扩展不会读取浏览历史或已打开的标签页，也不会把书签内容发送给搜索引擎，除非你主动打开或搜索相关网址。
       </p>
 
-      <h2>数据存储与保留</h2>
-      <p>
+      <h2 data-i18n="storageTitle">数据存储与保留</h2>
+      <p data-i18n="storageLocal">
         未登录时，书签、设置和小组件数据保存在当前浏览器扩展的本地存储中。登录后，账号资料和同步数据保存在扉页 Cloudflare 服务中；扩展令牌保存在扩展本地。卸载扩展或清除浏览器扩展数据会删除本地副本。退出登录会撤销当前扩展会话，但不会自动删除云端账号资料。
       </p>
       <p>
-        你可以关闭公开主页或退出扩展账户。如需处理云端账号数据，请通过
-        <a href="https://github.com/jiangbkvir/flyleaf/issues">扉页 GitHub 仓库</a>
-        联系维护者。
+        <span data-i18n="contactBefore">你可以关闭公开主页或退出扩展账户。如需处理云端账号数据，请通过 </span>
+        <a href="https://github.com/jiangbkvir/flyleaf/issues" data-i18n="contactLink">扉页 GitHub 仓库</a>
+        <span data-i18n="contactAfter">联系维护者。</span>
       </p>
 
-      <h2>第三方服务</h2>
-      <p>
-        账户同步和自定义媒体服务由 Cloudflare 上的扉页服务提供；每日信息接口使用 api.diaomao.icu；必应壁纸会请求壁纸数据服务；定位地区解析由 BigDataCloud 提供。第三方服务会按其自身政策处理收到的网络请求信息。
+      <h2 data-i18n="thirdPartyTitle">第三方服务</h2>
+      <p data-i18n="thirdParty">
+        账户同步和自定义媒体服务由 Cloudflare 上的扉页服务提供；每日信息与当前 IP 接口使用 api.diaomao.icu；IP 归属地解析由 ipwho.is 提供；必应壁纸会请求壁纸数据服务；定位地区解析由 BigDataCloud 提供。第三方服务会按其自身政策处理收到的网络请求信息。
       </p>
-      <p>
+      <p data-i18n="customApi">
         如果你在扩展设置中填写自定义 60s API 地址并点击“授权域名”，扩展只会申请该地址所属的单个域名权限，用于请求该 API。扩展不会因此读取你访问的其他网站内容。
       </p>
 
-      <h2>安全与联系</h2>
-      <p>
+      <h2 data-i18n="securityTitle">安全与联系</h2>
+      <p data-i18n="security">
         扩展使用 Chrome Identity 打开扉页网站完成账户授权，不依赖第三方 Cookie。账户同步请求使用 HTTPS；会话令牌只保存在扩展本地，并可通过退出登录撤销。政策更新会发布在本页面。
       </p>
     </main>
+    <script src="./privacy-locale.js"></script>
   </body>
 </html>

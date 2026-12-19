@@ -14,6 +14,7 @@ await mkdir(output, { recursive: true })
 for (const relativePath of [
   'favicon.svg',
   'theme-init.js',
+  'locale-init.js',
   'data/bing-wallpapers.json',
   'wallpapers/official',
   'wallpapers/dynamic/poster',
@@ -28,6 +29,9 @@ for (const relativePath of [
     await copyFile(source, destination)
   }
 }
+await cp(path.join(root, 'extension', '_locales'), path.join(output, '_locales'), {
+  recursive: true,
+})
 
 const manifestSource = path.join(root, 'extension', 'manifest.json')
 const sourceManifest = JSON.parse(await readFile(manifestSource, 'utf8'))

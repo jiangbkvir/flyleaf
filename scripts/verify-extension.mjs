@@ -14,6 +14,7 @@ function assert(condition, message) {
 
 assert(manifest.manifest_version === 3, 'manifest_version 必须为 3')
 assert(manifest.version === expectedVersion, `manifest 版本必须为 ${expectedVersion}`)
+assert(manifest.default_locale === 'en', 'default_locale 必须为 en')
 assert(manifest.chrome_url_overrides?.newtab === 'index.html', '必须接管新标签页')
 assert(
   manifest.background?.service_worker === 'background.js' &&
@@ -42,6 +43,45 @@ const html = await readFile(path.join(output, 'index.html'), 'utf8')
 assert(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), 'HTML 中不能包含内联脚本')
 assert(!/<script[^>]+src=["']https?:\/\//i.test(html), 'HTML 中不能加载远程脚本')
 assert(html.includes('/theme-init.js'), '缺少主题初始化脚本')
+assert(html.includes('/locale-init.js'), '缺少语言初始化脚本')
+await access(path.join(output, 'locale-init.js'))
+
+const expectedLocales = ['en', 'zh_CN', 'zh_TW', 'ja']
+const localeMessages = new Map()
+for (const locale of expectedLocales) {
+  const file = path.join(output, '_locales', locale, 'messages.json')
+  await access(file)
+  const messages = JSON.parse(await readFile(file, 'utf8'))
+  localeMessages.set(locale, messages)
+}
+
+const messageReferences = [
+  ...JSON.stringify(manifest).matchAll(/__MSG_([A-Za-z0-9_]+)__/g),
+].map((match) => match[1])
+assert(messageReferences.length > 0, '清单必须使用本地化名称与描述')
+
+function placeholders(message) {
+  return [...String(message).matchAll(/\$([A-Za-z0-9_]+)\$/g)]
+    .map((match) => match[1])
+    .sort()
+}
+
+for (const [locale, messages] of localeMessages) {
+  for (const key of messageReferences) {
+    assert(
+      typeof messages[key]?.message === 'string' && messages[key].message.length > 0,
+      `${locale} 语言包缺少 ${key}`,
+    )
+  }
+  for (const key of Object.keys(messages)) {
+    const expected = placeholders(localeMessages.get('en')[key]?.message)
+    assert(
+      JSON.stringify(placeholders(messages[key]?.message)) ===
+        JSON.stringify(expected),
+      `${locale} 语言包 ${key} 的占位符与 en 不一致`,
+    )
+  }
+}
 
 const videoDirectory = path.join(output, 'wallpapers', 'dynamic', 'video')
 try {
