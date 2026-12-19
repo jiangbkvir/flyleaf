@@ -15,6 +15,7 @@ VERSION_CHOICE=""
 CHANGE_TYPE=""
 RELEASE_VERSION=""
 RELEASE_TAG=""
+RELEASE_MERGE_MESSAGE=""
 DEPLOY_ON_MERGE=0
 ORIGINAL_MAIN=""
 ORIGINAL_DEV=""
@@ -57,7 +58,8 @@ usage() {
     与 Chrome 应用商店发布；纯文档改动可选择不升级版本。
   - 版本提升时会在 main 合并提交上创建 vX.Y.Z 注释 Tag，并用 --atomic 同时
     推送 main、dev 与 Tag；纯文档不升级版本时原子推送 main 与 dev。
-  - 所有 push 必须经过本脚本，Git hooks 会拒绝普通 git push。
+  - 日常只允许将 dev 快进推送到 origin/dev；main、Tag 与正式发布必须由管理员
+    手动运行本脚本，Git hooks 会拒绝普通 push 更新 main 或 Tag。
 
 用法：
   ./puss.command
@@ -83,6 +85,8 @@ usage() {
     chore(release): 发布 vX.Y.Z 提交。
   - 合并使用 --no-ff 保留 dev 提交历史；推送前会把本地 dev 指向同一个发布合并
     提交，确保远程 dev 与 main 始终保持一致。
+  - 合并提交的标题与正文根据本次 dev 提交自动生成，标题包含版本号和主要更新
+    摘要；纯文档合并不使用版本号。
   - 发布 Tag 推送失败时，脚本会清理本地新 Tag 并恢复本地 main。
 EOF
 }
@@ -286,6 +290,7 @@ fi
 
 command -v node >/dev/null 2>&1 || die "未找到 Node.js，请先安装项目要求的 Node.js 22。"
 [ -f scripts/release.mjs ] || die "缺少 scripts/release.mjs，请先同步 dev 分支。"
+[ -f scripts/release-message.mjs ] || die "缺少 scripts/release-message.mjs，请先同步 dev 分支。"
 [ -f scripts/setup-hooks.sh ] || die "缺少 scripts/setup-hooks.sh。"
 
 hooks_path="$(git config --get core.hooksPath || true)"
@@ -459,6 +464,20 @@ if [ "$ORIGINAL_MAIN" != "$(git rev-parse "$REMOTE/$MAIN")" ]; then
   die "发布期间 ${REMOTE}/${MAIN} 发生变化，请重新运行脚本。"
 fi
 
+if [ "$DEPLOY_ON_MERGE" -eq 1 ]; then
+  MERGE_MODE="release"
+else
+  MERGE_MODE="docs"
+fi
+if ! RELEASE_MERGE_MESSAGE="$(node scripts/release-message.mjs \
+  --base "$ORIGINAL_MAIN" --head "$DEV" --mode "$MERGE_MODE" \
+  --version "$RELEASE_VERSION")"; then
+  die "生成合并说明失败，已停止发布。"
+fi
+if [ -z "$RELEASE_MERGE_MESSAGE" ]; then
+  die "合并说明为空，已停止发布。"
+fi
+
 log "切换到 main 并合并 dev..."
 if ! git switch "$MAIN"; then
   die "无法切换到 main。"
@@ -469,7 +488,7 @@ if [ "$(git rev-parse HEAD)" != "$ORIGINAL_MAIN" ]; then
 fi
 
 if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 git merge --no-ff \
-  -m "chore(release): 合并 dev 分支（v${RELEASE_VERSION}）" "$DEV"; then
+  -m "$RELEASE_MERGE_MESSAGE" "$DEV"; then
   die "合并 dev 到 main 失败，请解决可能的分支冲突。"
 fi
 

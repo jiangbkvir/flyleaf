@@ -105,10 +105,7 @@ export function normalizeDoubanMovies(input: unknown): DoubanMovie[] {
   return movies
 }
 
-export function formatDoubanRatingCount(count?: number): string {
+export function formatDoubanRatingCount(count?: number, locale = 'zh-CN'): string {
   if (!count || count <= 0) return ''
-  if (count < 10000) return String(count)
-  const value = count / 10000
-  const text = value >= 100 ? String(Math.round(value)) : value.toFixed(1).replace(/\.0$/, '')
-  return `${text}万`
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(count)
 }

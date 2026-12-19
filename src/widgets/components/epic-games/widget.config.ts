@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'epic-games',
-  title: 'Epic 免费游戏',
-  description: 'Epic 商城本周免费与即将免费的游戏',
   icon: Gamepad2,
-  category: '资讯',
+  category: 'news',
   order: 150,
   autoAdd: true,
   size: { w: 6, h: 3 },

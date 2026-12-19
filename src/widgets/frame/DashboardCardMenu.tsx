@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
+import { useI18n } from '@/lib/i18n'
 
 export interface DashboardCardMenuProps {
   editable: boolean
@@ -37,6 +38,7 @@ export function DashboardCardMenu({
   onUngroup,
   onOpenSettings,
 }: DashboardCardMenuProps) {
+  const { t } = useI18n()
   const hasMenu =
     editable && (onDelete || onDuplicate || onRename || onSettings || onUngroup || menuExtra)
 
@@ -46,7 +48,7 @@ export function DashboardCardMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <MotionIconButton
-          aria-label="卡片设置"
+          aria-label={t('widgets.frame.cardMenu')}
           effect="pop"
           className="flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-tile hover:text-fg"
           icon={<MoreHorizontal className="size-4" />}
@@ -60,31 +62,31 @@ export function DashboardCardMenu({
         {onSettings ? (
           <DropdownMenuItem onSelect={onOpenSettings}>
             <Settings2 className="size-3.5" />
-            组件设置
+            {t('widgets.frame.widgetSettings')}
           </DropdownMenuItem>
         ) : null}
         {onRename ? (
           <DropdownMenuItem onSelect={onRename}>
             <Pencil className="size-3.5" />
-            重命名卡片
+            {t('widgets.frame.renameCard')}
           </DropdownMenuItem>
         ) : null}
         {onUngroup ? (
           <DropdownMenuItem onSelect={onUngroup}>
             <SplitSquareHorizontal className="size-3.5" />
-            从组合中移出
+            {t('widgets.frame.ungroup')}
           </DropdownMenuItem>
         ) : null}
         {onDuplicate ? (
           <DropdownMenuItem onSelect={onDuplicate}>
             <CopyPlus className="size-3.5" />
-            复制卡片
+            {t('widgets.frame.duplicate')}
           </DropdownMenuItem>
         ) : null}
         {onDelete ? (
           <DropdownMenuItem onSelect={onDelete} className="text-red-500 focus:text-red-500">
             <Trash2 className="size-3.5" />
-            删除卡片
+            {t('widgets.frame.deleteCard')}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

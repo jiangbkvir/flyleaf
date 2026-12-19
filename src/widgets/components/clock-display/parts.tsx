@@ -1,5 +1,7 @@
 import { cn } from '@/lib/utils'
+import { useWidgetI18n } from '@/lib/i18n'
 import { formatClockDisplayDate } from '@/lib/model/widgets/clock-display'
+import type clockDisplayMessages from './i18n/zh-CN'
 
 export function ClockDateLabel({
   now,
@@ -10,6 +12,7 @@ export function ClockDateLabel({
   compact: boolean
   className?: string
 }) {
+  const { locale, t } = useWidgetI18n<typeof clockDisplayMessages>('clock-display')
   return (
     <p
       className={cn(
@@ -18,7 +21,7 @@ export function ClockDateLabel({
         className,
       )}
     >
-      {formatClockDisplayDate(now, compact)}
+      {formatClockDisplayDate(now, compact, locale, t)}
     </p>
   )
 }

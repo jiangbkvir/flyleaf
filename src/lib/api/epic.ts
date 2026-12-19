@@ -1,3 +1,4 @@
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
 import { sixtyEndpoint } from './sixty'
 
 export const EPIC_GAMES_PATH = '/v2/epic'
@@ -113,17 +114,29 @@ export function normalizeEpicGames(input: unknown): EpicGame[] {
   })
 }
 
-export function formatEpicDate(timestamp?: number): string {
+export function formatEpicDate(timestamp?: number, locale = 'zh-CN'): string {
   if (!timestamp) return ''
   const date = new Date(timestamp)
   if (Number.isNaN(date.getTime())) return ''
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${month}/${day}`
+  return new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric' }).format(date)
 }
 
-export function epicDeadlineLabel(game: EpicGame): string {
-  const date = formatEpicDate(game.freeEndAt)
-  if (!date) return game.isFreeNow ? '限时免费' : '即将免费'
-  return game.isFreeNow ? `免费至 ${date}` : `${formatEpicDate(game.freeStartAt) || date} 起免费`
+export function epicDeadlineLabel(
+  game: EpicGame,
+  locale = 'zh-CN',
+  translate: (
+    key: 'limited' | 'upcoming' | 'until' | 'from',
+    params?: { date: string },
+  ) => string = (key, params) =>
+    translateCurrentWidgetMessage(
+      'epic-games',
+      `deadline.${key}`,
+      params,
+    ),
+): string {
+  const date = formatEpicDate(game.freeEndAt, locale)
+  if (!date) return translate(game.isFreeNow ? 'limited' : 'upcoming')
+  return game.isFreeNow
+    ? translate('until', { date })
+    : translate('from', { date: formatEpicDate(game.freeStartAt, locale) || date })
 }

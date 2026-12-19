@@ -13,23 +13,21 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useWidgetI18n } from '@/lib/i18n'
 import { useWidgetCard } from '@/widgets/kit/card-context'
-
-const TONE_OPTIONS = [
-  { value: 'dark', label: '深色' },
-  { value: 'light', label: '浅色' },
-] as const
+import type clockDisplayMessages from './i18n/zh-CN'
 
 export default function ClockDisplaySettings() {
   const { data, update } = useWidgetCard(CLOCK_DISPLAY_DEFAULTS)
+  const { t } = useWidgetI18n<typeof clockDisplayMessages>('clock-display')
   const theme = isClockDisplayTheme(data.theme) ? data.theme : 'default'
   const tone = data.fullscreenTone === 'light' ? 'light' : 'dark'
 
   return (
     <div className="space-y-5">
       <SettingsSection
-        title="时钟主题"
-        description="选择卡片的数字、翻页、指针或待机样式。"
+        title={t('settings.themeSection')}
+        description={t('settings.themeDescription')}
       >
         <Select
           value={theme}
@@ -37,59 +35,62 @@ export default function ClockDisplaySettings() {
             if (isClockDisplayTheme(value)) update({ theme: value })
           }}
         >
-          <SelectTrigger aria-label="选择时钟主题">
-            <SelectValue placeholder="选择主题" />
+          <SelectTrigger aria-label={t('settings.selectTheme')}>
+            <SelectValue placeholder={t('settings.themePlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {CLOCK_DISPLAY_THEMES.map((item) => (
               <SelectItem key={item.id} value={item.id}>
-                {item.label}
+                {t(`themes.${item.id}`)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </SettingsSection>
 
-      <SettingsSection title="显示内容">
+      <SettingsSection title={t('settings.displaySection')}>
         <SettingsRow
-          label="显示日期"
-          description="在卡片预览和全屏中显示完整日期与星期。"
+          label={t('settings.showDate')}
+          description={t('settings.showDateDescription')}
         >
           <Switch
             checked={data.showDate !== false}
-            aria-label="显示日期"
+            aria-label={t('settings.showDate')}
             onCheckedChange={(showDate) => update({ showDate })}
           />
         </SettingsRow>
         <SettingsRow
-          label="显示秒"
-          description="在时间后显示秒数；指针主题会同时显示秒针。"
+          label={t('settings.showSeconds')}
+          description={t('settings.showSecondsDescription')}
         >
           <Switch
             checked={data.showSeconds === true}
-            aria-label="显示秒"
+            aria-label={t('settings.showSeconds')}
             onCheckedChange={(showSeconds) => update({ showSeconds })}
           />
         </SettingsRow>
         <SettingsRow
-          label="12 小时制"
-          description="关闭后使用 24 小时制；指针表盘始终为 12 小时。"
+          label={t('settings.hour12')}
+          description={t('settings.hour12Description')}
         >
           <Switch
             checked={data.hour12 === true}
-            aria-label="使用 12 小时制"
+            aria-label={t('settings.hour12Aria')}
             onCheckedChange={(hour12) => update({ hour12 })}
           />
         </SettingsRow>
       </SettingsSection>
 
       <SettingsSection
-        title="全屏明暗"
-        description="统一控制卡片预览与沉浸式全屏的明暗，不改变应用主题。"
+        title={t('settings.toneSection')}
+        description={t('settings.toneDescription')}
       >
         <SegmentedControl
           value={tone}
-          options={TONE_OPTIONS.map((option) => ({ ...option }))}
+          options={[
+            { value: 'dark', label: t('settings.toneDark') },
+            { value: 'light', label: t('settings.toneLight') },
+          ]}
           onChange={(fullscreenTone) => update({ fullscreenTone })}
         />
       </SettingsSection>

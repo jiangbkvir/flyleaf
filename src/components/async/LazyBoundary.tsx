@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from 'react'
 import { AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 type LazyBoundaryVariant = 'page' | 'dialog'
@@ -21,7 +22,23 @@ interface LazyBoundaryState {
   error: Error | null
 }
 
-class LazyErrorBoundary extends Component<LazyBoundaryProps, LazyBoundaryState> {
+interface LazyBoundaryMessages {
+  opening: string
+  failedTitle: string
+  description: string
+  refreshPage: string
+  closeFailedPrompt: string
+  close: string
+}
+
+type LazyErrorBoundaryProps = LazyBoundaryProps & {
+  messages: LazyBoundaryMessages
+}
+
+class LazyErrorBoundary extends Component<
+  LazyErrorBoundaryProps,
+  LazyBoundaryState
+> {
   state: LazyBoundaryState = { error: null }
 
   static getDerivedStateFromError(error: Error): LazyBoundaryState {
@@ -29,7 +46,7 @@ class LazyErrorBoundary extends Component<LazyBoundaryProps, LazyBoundaryState> 
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`[lazy] ${this.props.label}加载失败`, error, info.componentStack)
+    console.error(`[lazy] failed to load ${this.props.label}`, error, info.componentStack)
   }
 
   componentDidUpdate(previous: LazyBoundaryProps) {
@@ -42,9 +59,9 @@ class LazyErrorBoundary extends Component<LazyBoundaryProps, LazyBoundaryState> 
     if (this.state.error) {
       return (
         <LazyErrorFallback
-          label={this.props.label}
           variant={this.props.variant ?? 'page'}
           onClose={this.props.onClose}
+          messages={this.props.messages}
         />
       )
     }
@@ -53,11 +70,11 @@ class LazyErrorBoundary extends Component<LazyBoundaryProps, LazyBoundaryState> 
 }
 
 function LazyLoadingFallback({
-  label,
   variant,
+  opening,
 }: {
-  label: string
   variant: LazyBoundaryVariant
+  opening: string
 }) {
   if (variant === 'dialog') {
     return (
@@ -68,7 +85,7 @@ function LazyLoadingFallback({
       >
         <span className="glass-panel flex items-center gap-2 rounded-full px-4 py-2 text-xs text-fg-muted shadow-lg">
           <Loader2 className="size-3.5 animate-spin text-accent" />
-          正在打开{label}…
+          {opening}
         </span>
       </div>
     )
@@ -81,19 +98,19 @@ function LazyLoadingFallback({
       className="flex min-h-svh items-center justify-center gap-2.5 px-5 text-sm text-fg-muted"
     >
       <Loader2 className="size-4 animate-spin text-accent" />
-      正在打开{label}…
+      {opening}
     </div>
   )
 }
 
 function LazyErrorFallback({
-  label,
   variant,
   onClose,
+  messages,
 }: {
-  label: string
   variant: LazyBoundaryVariant
   onClose?: () => void
+  messages: LazyBoundaryMessages
 }) {
   const panel = (
     <section
@@ -106,9 +123,9 @@ function LazyErrorFallback({
       <span className="accent-soft mx-auto flex size-10 items-center justify-center rounded-xl text-amber-600 dark:text-amber-300">
         <AlertTriangle className="size-5" />
       </span>
-      <h2 className="mt-3 text-sm font-semibold text-fg">{label}暂时无法打开</h2>
+      <h2 className="mt-3 text-sm font-semibold text-fg">{messages.failedTitle}</h2>
       <p className="mt-1.5 text-xs leading-relaxed text-fg-muted">
-        可能是网络或资源版本发生变化。刷新页面后可以重新加载。
+        {messages.description}
       </p>
       <div className="mt-4 flex items-center justify-center gap-2">
         <button
@@ -117,7 +134,7 @@ function LazyErrorFallback({
           className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-medium text-[var(--accent-fg)] transition hover:brightness-110"
         >
           <RefreshCw className="size-3.5" />
-          刷新页面
+          {messages.refreshPage}
         </button>
         {onClose ? (
           <button
@@ -126,7 +143,7 @@ function LazyErrorFallback({
             className="glass-tile inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs text-fg-muted transition hover:text-fg"
           >
             <X className="size-3.5" />
-            关闭
+            {messages.close}
           </button>
         ) : null}
       </div>
@@ -142,7 +159,7 @@ function LazyErrorFallback({
       {onClose ? (
         <button
           type="button"
-          aria-label="关闭加载失败提示"
+          aria-label={messages.closeFailedPrompt}
           onClick={onClose}
           className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-sm"
         />
@@ -159,14 +176,32 @@ export function LazyBoundary({
   resetKey,
   onClose,
 }: LazyBoundaryProps) {
+  const { t } = useI18n()
+  const messages: LazyBoundaryMessages = {
+    opening: t('app.opening', { label }),
+    failedTitle: t('app.openFailedTitle', { label }),
+    description: t('app.openFailedDescription'),
+    refreshPage: t('app.refreshPage'),
+    closeFailedPrompt: t('app.closeFailedPrompt'),
+    close: t('common.close'),
+  }
+
   return (
     <LazyErrorBoundary
       label={label}
       variant={variant}
       resetKey={resetKey}
       onClose={onClose}
+      messages={messages}
     >
-      <Suspense fallback={<LazyLoadingFallback label={label} variant={variant} />}>
+      <Suspense
+        fallback={
+          <LazyLoadingFallback
+            opening={messages.opening}
+            variant={variant}
+          />
+        }
+      >
         {children}
       </Suspense>
     </LazyErrorBoundary>

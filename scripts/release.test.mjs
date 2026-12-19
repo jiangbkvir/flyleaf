@@ -16,6 +16,7 @@ import {
   shouldDeploy,
   validateProjectVersion,
 } from './release.mjs'
+import { mergeMessageFromGit } from './release-message.mjs'
 
 const temporaryDirectories = []
 const gitLocationVariables = [
@@ -167,6 +168,59 @@ describe('发布变更分类', () => {
     git(directory, 'commit', '--quiet', '-m', 'move feature into docs')
 
     expect(classifyChanges(directory, base)).toBe('deployable')
+  })
+})
+
+describe('发布合并说明与 Git 历史', () => {
+  it('只读取 dev 新增提交，并用生成的多段消息完成 --no-ff 合并', () => {
+    const directory = createProject('3.0.0')
+    const base = initializeRepository(directory)
+    git(directory, 'branch', '-M', 'main')
+    git(directory, 'switch', '-q', '-c', 'dev')
+    writeFileSync(path.join(directory, 'feature.txt'), 'feature\n')
+    git(directory, 'add', 'feature.txt')
+    git(directory, 'commit', '--quiet', '-m', 'feat(home): 增加动态搜索提示')
+    git(directory, 'switch', '-q', '-c', 'feature/widgets')
+    writeFileSync(path.join(directory, 'widget.txt'), 'widget\n')
+    git(directory, 'add', 'widget.txt')
+    git(directory, 'commit', '--quiet', '-m', 'fix(widgets): 修复刷新按钮旋转')
+    git(directory, 'switch', '-q', 'dev')
+    writeFileSync(path.join(directory, 'performance.txt'), 'performance\n')
+    git(directory, 'add', 'performance.txt')
+    git(directory, 'commit', '--quiet', '-m', 'perf(home): 优化首屏加载')
+    git(
+      directory,
+      'merge',
+      '--no-ff',
+      '--quiet',
+      '-m',
+      'chore: 合并小组件刷新分支',
+      'feature/widgets',
+    )
+    writeFileSync(path.join(directory, 'package.json'), '{"version":"3.0.1"}\n')
+    git(directory, 'add', 'package.json')
+    git(directory, 'commit', '--quiet', '-m', 'chore(release): 发布 v3.0.1')
+
+    const message = mergeMessageFromGit(directory, {
+      base,
+      head: 'dev',
+      version: '3.0.1',
+      mode: 'release',
+    })
+    expect(message.split('\n')[0]).toBe(
+      'chore(release): 发布 v3.0.1：增加动态搜索提示、修复刷新按钮旋转等 3 项更新',
+    )
+    expect(message).not.toContain('- chore(release): 发布 v3.0.1')
+    expect(message).not.toContain('合并小组件刷新分支')
+
+    git(directory, 'switch', 'main')
+    git(directory, 'merge', '--no-ff', '--quiet', '-m', message, 'dev')
+    expect(git(directory, 'show', '-s', '--format=%s', 'HEAD')).toBe(
+      'chore(release): 发布 v3.0.1：增加动态搜索提示、修复刷新按钮旋转等 3 项更新',
+    )
+    expect(git(directory, 'show', '-s', '--format=%b', 'HEAD')).toContain(
+      '- feat(home): 增加动态搜索提示',
+    )
   })
 })
 

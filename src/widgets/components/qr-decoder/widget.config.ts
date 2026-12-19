@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'qr-decoder',
-  title: '二维码解析',
-  description: '从图片中识别并解析二维码内容',
   icon: ScanLine,
-  category: '工具',
+  category: 'tools',
   order: 230,
   autoAdd: true,
   size: { w: 4, h: 5 },

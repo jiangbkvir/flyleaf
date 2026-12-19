@@ -35,6 +35,7 @@ function createDatabase({ seedUsers = false } = {}) {
   }
   database.exec(migration('0004_admin_notes.sql'))
   database.exec(migration('0004_admin_notes.sql'))
+  database.exec(migration('0005_admin_notes_style.sql'))
   return database
 }
 
@@ -113,6 +114,44 @@ describe('管理员笔记迁移', () => {
       .all()
 
     expect(admins).toEqual([])
+
+    database.close()
+  })
+
+  it('0005 为既有留言补充可空样式列且保留旧数据', () => {
+    const database = new DatabaseSync(':memory:')
+    database.exec(migration('0001_init.sql'))
+    insertUser(database, EXACT_ADMIN_ID, '管理员')
+    database.exec(migration('0004_admin_notes.sql'))
+    database
+      .prepare(
+        `INSERT INTO admin_notes
+           (id, author_user_id, title, body, version, created_at, updated_at, deleted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+      )
+      .run('legacy_note', EXACT_ADMIN_ID, '旧留言', '旧正文', 1, 1, 1)
+
+    database.exec(migration('0005_admin_notes_style.sql'))
+
+    const columns = database
+      .prepare('PRAGMA table_info(admin_notes)')
+      .all()
+      .map((row) => row.name)
+    expect(columns).toContain('style')
+    expect(
+      database
+        .prepare('SELECT title, style FROM admin_notes WHERE id = ?')
+        .get('legacy_note'),
+    ).toEqual({ title: '旧留言', style: null })
+
+    database
+      .prepare('UPDATE admin_notes SET style = ? WHERE id = ?')
+      .run('{"color":"#ffe98a","x":0.5,"y":0.5}', 'legacy_note')
+    expect(
+      database
+        .prepare('SELECT style FROM admin_notes WHERE id = ?')
+        .get('legacy_note').style,
+    ).toBe('{"color":"#ffe98a","x":0.5,"y":0.5}')
 
     database.close()
   })

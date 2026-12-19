@@ -101,7 +101,7 @@ describe('formatDoubanRatingCount', () => {
     expect(formatDoubanRatingCount(999)).toBe('999')
     expect(formatDoubanRatingCount(10000)).toBe('1万')
     expect(formatDoubanRatingCount(51812)).toBe('5.2万')
-    expect(formatDoubanRatingCount(1234567)).toBe('123万')
+    expect(formatDoubanRatingCount(1234567)).toBe('123.5万')
     expect(formatDoubanRatingCount(undefined)).toBe('')
   })
 })

@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { useI18n } from '@/lib/i18n'
 import type { AdminNote } from '@/types'
 
 interface AdminNoteEditorDialogProps {
@@ -31,6 +32,7 @@ export function AdminNoteEditorDialog({
   onOpenChange,
   onSave,
 }: AdminNoteEditorDialogProps) {
+  const { t } = useI18n()
   const [title, setTitle] = useState(note?.title ?? '')
   const [body, setBody] = useState(note?.body ?? '')
   const [validation, setValidation] = useState<string | null>(null)
@@ -41,11 +43,11 @@ export function AdminNoteEditorDialog({
 
   async function submit() {
     if (!title.trim()) {
-      setValidation('请填写留言标题')
+      setValidation(t('adminNotes.editor.titleRequired'))
       return
     }
     if (!body.trim()) {
-      setValidation('请填写留言正文')
+      setValidation(t('adminNotes.editor.bodyRequired'))
       return
     }
     setValidation(null)
@@ -63,16 +65,20 @@ export function AdminNoteEditorDialog({
     >
       <DialogContent className="max-w-lg p-5" layer={100}>
         <DialogHeader>
-          <DialogTitle>{note ? '编辑留言' : '新建留言'}</DialogTitle>
+          <DialogTitle>
+            {note
+              ? t('adminNotes.editor.editTitle')
+              : t('adminNotes.editor.createTitle')}
+          </DialogTitle>
           <DialogDescription>
-            标题最多 80 字，正文最多 4000 字；发布后所有访客都能看到。
+            {t('adminNotes.editor.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="mt-4 space-y-4">
           <div className="block">
             <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-fg">
-              <label htmlFor={titleId}>标题</label>
+              <label htmlFor={titleId}>{t('adminNotes.editor.title')}</label>
               <span
                 id={titleCountId}
                 className="text-[10px] font-normal tabular text-fg-subtle"
@@ -87,14 +93,14 @@ export function AdminNoteEditorDialog({
               maxLength={80}
               disabled={pending || conflict}
               aria-describedby={titleCountId}
-              placeholder="例如：本周更新说明"
+              placeholder={t('adminNotes.editor.titlePlaceholder')}
               onChange={(event) => setTitle(event.target.value)}
             />
           </div>
 
           <div className="block">
             <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-fg">
-              <label htmlFor={bodyId}>正文</label>
+              <label htmlFor={bodyId}>{t('adminNotes.editor.body')}</label>
               <span
                 id={bodyCountId}
                 className="text-[10px] font-normal tabular text-fg-subtle"
@@ -109,7 +115,7 @@ export function AdminNoteEditorDialog({
               maxLength={4000}
               disabled={pending || conflict}
               aria-describedby={bodyCountId}
-              placeholder="写下公告、维护安排或想对大家说的话…"
+              placeholder={t('adminNotes.editor.bodyPlaceholder')}
               className="min-h-44"
               onChange={(event) => setBody(event.target.value)}
             />
@@ -121,7 +127,7 @@ export function AdminNoteEditorDialog({
               className="rounded-xl border border-red-500/15 bg-red-500/[0.06] px-3 py-2 text-xs leading-5 text-red-600 dark:text-red-300"
             >
               {validation ?? error}
-              {conflict ? ' 请关闭弹窗并重新打开最新版本后再编辑。' : ''}
+              {conflict ? ` ${t('adminNotes.editor.conflict')}` : ''}
             </p>
           ) : null}
         </div>
@@ -133,14 +139,18 @@ export function AdminNoteEditorDialog({
             disabled={pending}
             onClick={() => onOpenChange(false)}
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             type="button"
             disabled={pending || conflict}
             onClick={() => void submit()}
           >
-            {pending ? '保存中…' : note ? '保存修改' : '贴到留言板'}
+            {pending
+              ? t('adminNotes.editor.saving')
+              : note
+                ? t('adminNotes.editor.save')
+                : t('adminNotes.editor.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -8,9 +8,12 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useApp } from '@/store/app-store'
+import { useI18n } from '@/lib/i18n'
+import { engineMatchesKeyword } from '@/lib/model/search/engine-display'
 
 export function useEngineSettings() {
   const { engines, moveEngine, toggleEngine, updateSearch } = useApp()
+  const { t } = useI18n()
   const [filter, setFilter] = useState('')
 
   const sensors = useSensors(
@@ -22,11 +25,8 @@ export function useEngineSettings() {
     () =>
       [...engines]
         .sort((a, b) => a.order - b.order)
-        .filter(
-          (engine) =>
-            !filter.trim() || engine.name.toLowerCase().includes(filter.trim().toLowerCase()),
-        ),
-    [engines, filter],
+        .filter((engine) => engineMatchesKeyword(t, engine, filter)),
+    [engines, filter, t],
   )
 
   const enabled = sorted.filter((engine) => engine.enabled)

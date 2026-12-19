@@ -11,6 +11,8 @@ import {
 } from '@/lib/model/widgets/local-tools'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
 
 function parseNumber(value: string) {
   const parsed = Number.parseFloat(value.replace(',', '.'))
@@ -156,6 +158,7 @@ function ResultTile({
 }
 
 export default function HealthBody() {
+  const { t, formatNumber } = useWidgetI18n<typeof zhCNMessages>('health')
   const { width, height } = useCardViewport()
   const { data, update } = useWidgetCard(HEALTH_DEFAULTS)
   const heightCm = typeof data.heightCm === 'string' ? data.heightCm : HEALTH_DEFAULTS.heightCm
@@ -186,7 +189,7 @@ export default function HealthBody() {
     return { bmi, bodyFat, bmr }
   }, [heightCm, weightKg, age, sex])
 
-  const category = bmiCategory(metrics.bmi)
+  const category = bmiCategory(metrics.bmi, t)
 
   return (
     <div
@@ -198,7 +201,7 @@ export default function HealthBody() {
       <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-1.5">
         <ResultTile
           label="BMI"
-          value={format(metrics.bmi)}
+          value={metrics.bmi > 0 ? formatNumber(metrics.bmi, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}
           unit=""
           caption={category.label}
           tone={TONE_CLASS[category.tone]}
@@ -207,10 +210,10 @@ export default function HealthBody() {
           hideMeta={hideMeta}
         />
         <ResultTile
-          label="体脂率"
+          label={t('bodyFat')}
           value={format(metrics.bodyFat)}
           unit="%"
-          caption="Deurenberg 估算"
+          caption={t('estimate')}
           compact={compact}
           solo={twoRows}
           hideMeta={hideMeta}
@@ -233,7 +236,7 @@ export default function HealthBody() {
             style={{ gridTemplateColumns: `repeat(${inputColumns}, minmax(0, 1fr))` }}
           >
             <MetricField
-              label="身高"
+              label={t('height')}
               value={heightCm}
               unit="cm"
               min={80}
@@ -242,7 +245,7 @@ export default function HealthBody() {
               onChange={(value) => update({ heightCm: value })}
             />
             <MetricField
-              label="体重"
+              label={t('weight')}
               value={weightKg}
               unit="kg"
               min={20}
@@ -251,9 +254,9 @@ export default function HealthBody() {
               onChange={(value) => update({ weightKg: value })}
             />
             <MetricField
-              label="年龄"
+              label={t('age')}
               value={age}
-              unit="岁"
+              unit={t('years')}
               min={10}
               max={120}
               showLabel={showLabels}
@@ -261,11 +264,11 @@ export default function HealthBody() {
             />
             <div className="flex min-w-0 flex-col gap-1">
               {showLabels ? (
-                <span className="truncate text-[10px] tracking-wide text-fg-subtle">性别</span>
+                <span className="truncate text-[10px] tracking-wide text-fg-subtle">{t('sex')}</span>
               ) : null}
               <div
                 role="group"
-                aria-label="性别"
+                aria-label={t('sex')}
                 className={cn(
                   'flex items-center rounded-xl border border-panel-border bg-field p-0.5',
                   'h-8',
@@ -273,8 +276,8 @@ export default function HealthBody() {
               >
                 {(
                   [
-                    ['male', '男'],
-                    ['female', '女'],
+                    ['male', t('male')],
+                    ['female', t('female')],
                   ] as const
                 ).map(([value, label]) => (
                   <button
@@ -298,7 +301,7 @@ export default function HealthBody() {
 
           {showNote ? (
             <p className="shrink-0 text-[10px] leading-relaxed text-fg-subtle">
-              体脂率和 BMR 为公式估算，仅供健康参考，不能替代医学检测。
+              {t('note')}
             </p>
           ) : null}
         </>

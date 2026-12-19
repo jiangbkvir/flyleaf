@@ -9,6 +9,7 @@ src/widgets/components/<id>/
   widget.config.ts   必需，默认导出 defineWidget({...})
   body.tsx           必需，默认导出卡片正文组件
   settings.tsx       可选，默认导出组件设置
+  i18n/              必需，包含 zh-CN、zh-TW、en-US、ja-JP 四份语言包
   ...                仅属于该组件的私有实现
 ```
 
@@ -17,6 +18,8 @@ src/widgets/components/<id>/
 - 文件夹名必须严格等于组件 `id`，注册器会在构建时校验。
 - 一个 `widget.config.ts` 只能默认导出一个组件，不再支持 `widgets` 数组。
 - 正文必须使用 `lazy(() => import('./body'))` 按需加载；设置文件可直接导入。
+- 每个小组件必须独立维护 `i18n/zh-CN.ts`、`i18n/zh-TW.ts`、`i18n/en-US.ts`、`i18n/ja-JP.ts`。`meta.title` 与 `meta.description` 必填，四份语言包的键、插值和复数类别必须一致。
+- `widget.config.ts` 只声明稳定 ID、图标、分类、排序与数据契约，不得硬编码 `title` 或 `description`；界面文案统一从组件语言包读取。
 - 共用 hook、状态和列表正文放在 `src/widgets/kit/`，不要复制到每个组件目录。
 - 新增组件只需要创建目录并补测试，不要修改 `registry.ts`。
 
@@ -25,8 +28,9 @@ src/widgets/components/<id>/
 1. 新建 `src/widgets/components/<id>/`。
 2. 创建 `widget.config.ts`，默认导出 `defineWidget(...)`。
 3. 创建 `body.tsx`，默认导出正文组件。
-4. 需要设置时创建 `settings.tsx`，默认导出设置组件。
-5. 补充测试，运行 `npm test`、`npm run build`、`npm run lint`。
+4. 创建 `i18n/` 下的四份语言包，并让正文、设置与无障碍名称都使用当前语言。
+5. 需要设置时创建 `settings.tsx`，默认导出设置组件。
+6. 补充测试，运行 `npm test`、`npm run build`、`npm run lint`。
 
 ## 目录
 
@@ -53,10 +57,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'demo',
-  title: '示例组件',
-  description: '一句话说明这个组件做什么',
   icon: Sparkles,
-  category: '工具',
+  category: 'tools',
   order: 300,
   size: { w: 4, h: 3 },
   maxRows: 4,
@@ -64,10 +66,26 @@ export default defineWidget({
 })
 ```
 
+`src/widgets/components/demo/i18n/zh-CN.ts`
+
+```ts
+export default {
+  meta: {
+    title: '示例组件',
+    description: '一句话说明这个组件做什么',
+  },
+  placeholder: '试试输入',
+} as const
+```
+
+`zh-TW.ts`、`en-US.ts` 与 `ja-JP.ts` 默认导出同样结构；其他语言不得回退为中文占位。
+
 `src/widgets/components/demo/body.tsx`
 
 ```tsx
+import { useWidgetI18n } from '@/lib/i18n'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import type zhCNMessages from './i18n/zh-CN'
 
 interface DemoData {
   text: string
@@ -76,12 +94,13 @@ interface DemoData {
 const DEFAULTS: DemoData = { text: '' }
 
 export default function DemoBody() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('demo')
   const { data, update } = useWidgetCard(DEFAULTS)
   return (
     <input
       value={data.text}
       onChange={(event) => update({ text: event.target.value })}
-      placeholder="试试输入"
+      placeholder={t('placeholder')}
     />
   )
 }
@@ -91,11 +110,9 @@ export default function DemoBody() {
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `id` | 是 | 全局唯一，小写短横线命名；同时作为默认布局与旧数据识别的键，发布后不要修改 |
-| `title` | 是 | 卡片标题，也是新增菜单中的名称 |
-| `description` | 否 | 新增菜单提示，保持一句话 |
+| `id` | 是 | 全局唯一，小写短横线命名；同时作为默认布局、旧数据识别与语言包键，发布后不要修改 |
 | `icon` | 是 | Lucide 图标组件，直接传组件本身，不要传 JSX |
-| `category` | 否 | `资讯`、`效率`、`生活`、`工具`、`其他`，默认归入“其他” |
+| `category` | 否 | `news`、`productivity`、`life`、`tools`、`other`，默认归入 `other`；显示名称由公共语言包翻译 |
 | `order` | 否 | 排序值，越小越靠前；新增组件建议使用 300 之后的数值 |
 | `autoAdd` | 否 | 新建页面时是否自动放入，默认 `false`；热榜类组件应保持 `false` |
 | `size` | 是 | 默认网格尺寸 `{ w, h }`，12 列布局 |
@@ -109,6 +126,16 @@ export default function DemoBody() {
 | `Body` | 是 | 从 `./body` 默认导出的卡片正文组件，不接收 props |
 | `Settings` | 否 | 从 `./settings` 默认导出的设置组件，提供后卡片菜单显示“组件设置” |
 
+## 国际化
+
+- 小组件不得硬编码任何用户可见文案，包括标题、说明、加载/错误/空状态、按钮、提示、占位符、无障碍名称与 `document.title`。
+- 正文与设置统一使用 `useWidgetI18n<typeof zhCNMessages>('<id>')`。它返回当前语言的小组件 `t`、`locale`、日期格式化方法与公共文案回退；`t()` 的键由组件自己的语言包推导。
+- 组件主动抛出的可展示错误使用 `LocalizedError(t(...))`；捕获未知异常时使用 `localizedErrorMessage(error, t('对应兜底文案'))`，不得把第三方 API 或浏览器原始 `error.message` 直接展示给用户。
+- `meta.title` 是卡片标题与新增菜单名称，`meta.description` 是新增菜单提示；注册表通过组件 ID 读取对应语言包，不读取 `widget.config.ts` 中的硬编码文字。
+- 不翻译持久化值、用户输入、URL、API 原始字段或领域稳定值。需要本地化显示时，保留稳定值并增加显示翻译，例如 `pageLabel()`、`wallpaperItemTitle()` 与 `engineDisplayName()`。
+- 动态拼接日期、数字、星期与相对时间时优先使用 `locale` 配合 `Intl`，不要用中文模板拼英文。
+- 语言包键必须四语一致；占位符名称必须一致；英文等语言的复数规则使用 `Intl.PluralRules` 可识别的 `one`/`other` 等键。
+
 ## 数据读写
 
 - 正文通过 `useWidgetCard(defaults)` 读取自己的实例数据。返回值包括 `data`（已合并默认值）、`stored`（仅已保存字段）与 `update(patch)`。
@@ -120,7 +147,6 @@ export default function DemoBody() {
 ```tsx
 export default defineWidget({
   id: 'demo',
-  title: '示例组件',
   icon: Sparkles,
   size: { w: 4, h: 3 },
   maxRows: 4,
@@ -158,7 +184,7 @@ return (
       <WidgetRefreshButton
         onRefresh={refresh}
         loading={loading || refreshing}
-        label="刷新示例数据"
+        label={t('actions.refresh')}
       />
     </div>
     <div className="min-h-0 flex-1">{/* 正文 */}</div>
@@ -194,9 +220,19 @@ return (
 `Settings` 与正文使用同一个 `WidgetCardProvider`，因此可以直接调用 `useWidgetCard(defaults)` 修改当前实例：
 
 ```tsx
+import { useWidgetI18n } from '@/lib/i18n'
+import type zhCNMessages from './i18n/zh-CN'
+
 function DemoSettings() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('demo')
   const { data, update } = useWidgetCard(DEFAULTS)
-  return <Switch checked={data.enabled} onCheckedChange={(enabled) => update({ enabled })} />
+  return (
+    <Switch
+      aria-label={t('settings.enabled')}
+      checked={data.enabled}
+      onCheckedChange={(enabled) => update({ enabled })}
+    />
+  )
 }
 ```
 
@@ -212,6 +248,7 @@ function DemoSettings() {
 
 - 定义能通过注册表校验（唯一 id、标题、尺寸）。
 - 定义必须满足运行时契约：id 为 kebab-case，尺寸与 `maxRows` 为有限正整数，分类、版本、图标与正文合法。
+- 四份语言包均存在，`meta`、键、插值与复数类别一致，且不存在空文案。
 - 数据版本迁移与非法数据回退。
 - 核心排序、计算或解析函数。
 

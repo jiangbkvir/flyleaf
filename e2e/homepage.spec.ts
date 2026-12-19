@@ -98,7 +98,7 @@ test('设置可以控制主页右上角的快捷全屏时钟入口', async ({ pa
   await page.getByRole('button', { name: '打开设置' }).click()
   await page.getByRole('tab', { name: '通用' }).click()
   const shortcutSwitch = page.getByRole('switch', {
-    name: '显示主页快捷全屏时钟',
+    name: '主页快捷全屏时钟',
   })
   await expect(shortcutSwitch).toBeChecked()
   await shortcutSwitch.click()
@@ -111,9 +111,194 @@ test('设置可以控制主页右上角的快捷全屏时钟入口', async ({ pa
 
   await page.getByRole('button', { name: '打开设置' }).click()
   await page.getByRole('tab', { name: '通用' }).click()
-  await page.getByRole('switch', { name: '显示主页快捷全屏时钟' }).click()
+  await page.getByRole('switch', { name: '主页快捷全屏时钟' }).click()
   await page.getByRole('button', { name: '关闭' }).click()
   await expect(trigger).toBeVisible()
+})
+
+test('管理员可在留言板创建、拖动并删除便利贴', async ({ page }) => {
+  const requests: Array<{ method: string; body?: Record<string, unknown> }> = []
+  let boardNotes: Array<Record<string, unknown>> = []
+
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        user: {
+          id: 'e2e-admin',
+          email: 'admin@example.com',
+          displayName: '测试管理员',
+          createdAt: 1_700_000_000_000,
+          isAdmin: true,
+        },
+        profile: null,
+      }),
+    }),
+  )
+  await page.route('**/api/me/profile', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ profile: null }),
+    }),
+  )
+  await page.route(
+    (url) =>
+      url.pathname === '/api/admin-notes' ||
+      url.pathname.startsWith('/api/admin-notes/'),
+    async (route) => {
+      const request = route.request()
+      const method = request.method()
+      const body =
+        method === 'POST' || method === 'PATCH'
+          ? (request.postDataJSON() as Record<string, unknown>)
+          : undefined
+      requests.push({ method, body })
+
+      if (method === 'GET') {
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({ notes: boardNotes, revision: requests.length }),
+        })
+        return
+      }
+
+      if (method === 'POST' && body) {
+        const created = {
+          id: 'e2e-note',
+          title: body.title,
+          body: body.body,
+          style: body.style,
+          version: 1,
+          createdAt: 1_700_000_000_000,
+          updatedAt: 1_700_000_000_000,
+        }
+        boardNotes = [created]
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ note: created, revision: 1 }),
+        })
+        return
+      }
+
+      if (method === 'PATCH' && body) {
+        const current = boardNotes[0]
+        const style = {
+          ...(current?.style as Record<string, unknown> | undefined),
+          ...(body.style as Record<string, unknown> | undefined),
+        }
+        const updated = {
+          ...current,
+          style,
+          version: Number(current?.version ?? 1) + 1,
+          updatedAt: 1_700_000_000_001,
+        }
+        boardNotes = [updated]
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({ note: updated, revision: 2 }),
+        })
+        return
+      }
+
+      if (method === 'DELETE') {
+        const removed = boardNotes.length > 0
+        boardNotes = []
+        await route.fulfill({
+          status: removed ? 200 : 404,
+          contentType: 'application/json',
+          body: JSON.stringify(
+            removed
+              ? { ok: true, revision: 3 }
+              : { error: '笔记不存在', code: 'not_found' },
+          ),
+        })
+        return
+      }
+
+      await route.fulfill({ status: 405, body: 'Method not allowed' })
+    },
+  )
+
+  await page.addInitScript((userId: string) => {
+    window.localStorage.setItem(
+      `flyleaf.v1.cloud.${userId}`,
+      JSON.stringify({ syncedAt: Date.now(), signature: 'e2e' }),
+    )
+  }, 'e2e-admin')
+
+  await page.goto('/')
+  await page.getByRole('button', { name: '打开设置' }).click()
+  await expect(page.getByRole('dialog', { name: '设置' })).toBeVisible()
+  await page.getByRole('tab', { name: '通用' }).click()
+  await page.getByRole('button', { name: '打开管理员留言板' }).click()
+  await expect(page.getByRole('dialog', { name: '管理员留言板' })).toBeVisible()
+
+  await page.getByLabel('便利贴内容').fill('公告：今晚维护')
+  await page.getByRole('button', { name: '颜色 #9ad0ff' }).click()
+  const fontSize = page.getByRole('slider', { name: '字号' })
+  await fontSize.evaluate((element) => {
+    const input = element as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )?.set
+    setter?.call(input, '22')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await page.getByRole('button', { name: '贴到黑板' }).click()
+
+  const sticky = page.locator('[data-admin-note-id="e2e-note"]')
+  await expect(sticky).toContainText('公告：今晚维护')
+  expect(requests.find((request) => request.method === 'POST')?.body).toMatchObject({
+    title: '公告：今晚维护',
+    body: '公告：今晚维护',
+    style: {
+      color: '#9ad0ff',
+      fontSize: 22,
+    },
+  })
+
+  const box = await sticky.boundingBox()
+  expect(box).not.toBeNull()
+  if (!box) return
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 60)
+  await page.mouse.up()
+
+  await expect
+    .poll(() => requests.filter((request) => request.method === 'PATCH').length)
+    .toBe(1)
+  const patch = requests.find((request) => request.method === 'PATCH')?.body
+  expect(patch?.version).toBe(1)
+  expect(patch?.style).toEqual({
+    x: expect.any(Number),
+    y: expect.any(Number),
+  })
+  await expect(
+    page.getByText('留言已在其他设备更新，请刷新后重试'),
+  ).toHaveCount(0)
+
+  boardNotes = []
+  await sticky.hover()
+  await page.getByRole('button', { name: '删除留言「公告：今晚维护」' }).click()
+  await expect(
+    page.getByRole('dialog', { name: '删除这条留言？' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: '确认删除' }).click()
+
+  await expect(sticky).toHaveCount(0)
+  await expect(
+    page.getByRole('dialog', { name: '删除这条留言？' }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByText('这条留言不存在或已被删除'),
+  ).toHaveCount(0)
+  await expect
+    .poll(() => requests.filter((request) => request.method === 'DELETE').length)
+    .toBe(1)
 })
 
 test('主页快捷入口复用当前时钟配置并进入沉浸式全屏', async ({ page }) => {
@@ -200,6 +385,7 @@ test('浏览器拒绝原生全屏时使用页面内全屏并保持焦点隔离',
 })
 
 test('时间展示卡片提供快捷设置、全屏和弹窗设置入口', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/tools')
 
   const card = page.locator('[data-tool-card-id="clock-display"]')
@@ -217,6 +403,51 @@ test('时间展示卡片提供快捷设置、全屏和弹窗设置入口', async
   await expect(hourButton).toHaveAttribute('aria-pressed', 'false')
   await expect(secondsButton).toHaveAttribute('aria-pressed', 'false')
   await expect(themeButton).toBeVisible()
+
+  const compactLayout = await page.evaluate(() => {
+    const stage = document.querySelector<HTMLElement>(
+      '[data-tool-card-id="clock-display"] .clock-display-stage',
+    )
+    const scene = stage?.querySelector<HTMLElement>('.clock-display-scene')
+    const timeRow = scene?.querySelector<HTMLElement>('.clock-default-time-row')
+    const dateLabel = scene?.querySelector<HTMLElement>('.clock-date-label')
+    const actions = stage?.querySelector<HTMLElement>('.clock-card-actions')
+    const action = actions?.querySelector<HTMLElement>('.clock-card-action')
+    if (!stage || !scene || !timeRow || !dateLabel || !actions || !action) {
+      return null
+    }
+
+    const stageStyle = getComputedStyle(stage)
+    const sceneBox = scene.getBoundingClientRect()
+    const timeBox = timeRow.getBoundingClientRect()
+    const dateBox = dateLabel.getBoundingClientRect()
+    const actionsBox = actions.getBoundingClientRect()
+    const contentTop = Math.min(timeBox.top, dateBox.top)
+    const contentBottom = Math.max(timeBox.bottom, dateBox.bottom)
+    return {
+      display: stageStyle.display,
+      backgroundColor: stageStyle.backgroundColor,
+      actionsDisplay: getComputedStyle(actions).display,
+      actionHeight: Math.round(action.getBoundingClientRect().height),
+      actionsBelowScene: actionsBox.top >= sceneBox.bottom - 1,
+      timeCenteredX: Math.abs(
+        timeBox.left + timeBox.width / 2 - (sceneBox.left + sceneBox.width / 2),
+      ),
+      timeCenteredY: Math.abs(
+        (contentTop + contentBottom) / 2 - (sceneBox.top + sceneBox.height / 2),
+      ),
+    }
+  })
+  expect(compactLayout).not.toBeNull()
+  expect(compactLayout).toMatchObject({
+    display: 'grid',
+    backgroundColor: 'rgb(9, 11, 14)',
+    actionsDisplay: 'flex',
+    actionHeight: 30,
+    actionsBelowScene: true,
+  })
+  expect(compactLayout!.timeCenteredX).toBeLessThan(2)
+  expect(compactLayout!.timeCenteredY).toBeLessThan(2)
 
   await toneButton.click()
   await expect(toneButton).toHaveText('浅色模式')
@@ -376,6 +607,101 @@ test('时钟预览不受全局明暗影响并与全屏样式一致', async ({ pa
     if (document.fullscreenElement) await document.exitFullscreen()
   })
   await expect(fullscreenStage).toHaveCount(0)
+})
+
+test('IP 查询组件展示当前出口 IP 并支持手动查询归属地', async ({ page }) => {
+  const lookedUp: string[] = []
+
+  await page.route('https://api.diaomao.icu/v2/ip', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { ip: '8.8.8.8' } }),
+    }),
+  )
+  await page.route('https://ipwho.is/**', async (route) => {
+    const url = new URL(route.request().url())
+    const ip = decodeURIComponent(url.pathname.slice(1))
+    lookedUp.push(ip)
+    const details =
+      ip === '1.1.1.1'
+        ? {
+            ip,
+            success: true,
+            type: 'IPv4',
+            continent: '大洋洲',
+            country: '澳大利亚',
+            region: '昆士兰州',
+            city: '南布里斯班',
+            postal: '4101',
+            connection: {
+              asn: 13335,
+              org: 'Cloudflare, Inc.',
+              isp: 'Cloudflare',
+            },
+            timezone: { id: 'Australia/Brisbane' },
+          }
+        : {
+            ip,
+            success: true,
+            type: 'IPv4',
+            continent: '北美洲',
+            country: '美国',
+            region: '加利福尼亚州',
+            city: '山景城',
+            postal: '94043',
+            connection: {
+              asn: 15169,
+              org: 'Google LLC',
+              isp: 'Google LLC',
+            },
+            timezone: { id: 'America/Los_Angeles' },
+          }
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify(details),
+    })
+  })
+
+  await page.goto('/tools')
+  const card = page.locator('[data-tool-card-id="ip-lookup"]')
+  await card.scrollIntoViewIfNeeded()
+
+  await expect(card.getByText('当前 IP · 8.8.8.8')).toBeVisible()
+  await expect(card.getByText('美国', { exact: true })).toBeVisible()
+  await expect(card.getByText('山景城', { exact: true })).toBeVisible()
+
+  await card
+    .getByRole('textbox', { name: 'IP 地址', exact: true })
+    .fill('1.1.1.1')
+  await card.getByRole('button', { name: '查询', exact: true }).click()
+
+  await expect(card.getByText('指定 IP · 1.1.1.1')).toBeVisible()
+  await expect(card.getByText('澳大利亚', { exact: true })).toBeVisible()
+  await expect(card.getByText('Cloudflare', { exact: true })).toBeVisible()
+  expect(lookedUp).toEqual(expect.arrayContaining(['8.8.8.8', '1.1.1.1']))
+})
+
+test('手机号归属地组件仅在本机解析且不上传号码', async ({ page }) => {
+  const requestedUrls: string[] = []
+  page.on('request', (request) => requestedUrls.push(request.url()))
+
+  await page.goto('/tools')
+  const card = page.locator('[data-tool-card-id="phone-lookup"]')
+  await card.scrollIntoViewIfNeeded()
+  await expect(card.getByText('离线查询', { exact: true })).toBeVisible()
+
+  await card
+    .getByRole('textbox', { name: '手机号', exact: true })
+    .fill('13800138000')
+  await card.getByRole('button', { name: '查询', exact: true }).click()
+
+  await expect(card.getByText('138****8000', { exact: true })).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(card.getByText('中国移动', { exact: true })).toBeVisible()
+  await expect(card.getByText('北京', { exact: true })).toHaveCount(2)
+  await expect(card.getByText('010', { exact: true })).toBeVisible()
+  expect(requestedUrls.some((url) => url.includes('13800138000'))).toBe(false)
 })
 
 test('工具卡片支持标题拖动和八个方向缩放', async ({ page }) => {

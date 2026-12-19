@@ -2,6 +2,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export const Dialog = DialogPrimitive.Root
@@ -15,6 +16,8 @@ export function DialogContent({
   layer = 50,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean; layer?: number }) {
+  const { t } = useI18n()
+
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -38,7 +41,7 @@ export function DialogContent({
               className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-tile hover:text-fg"
               icon={<X className="size-4" />}
             >
-              <span className="sr-only">关闭</span>
+              <span className="sr-only">{t('common.close')}</span>
             </MotionIconButton>
           </DialogPrimitive.Close>
         ) : null}

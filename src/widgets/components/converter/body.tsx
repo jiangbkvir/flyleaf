@@ -24,6 +24,8 @@ import {
 } from '@/lib/model/widgets/local-tools'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
 
 type ConvertCategory = 'length' | 'weight' | 'area' | 'data' | 'temp'
 
@@ -33,58 +35,10 @@ const AREA_UNITS: AreaUnit[] = ['sqm', 'mu', 'hectare', 'sqkm', 'sqft']
 const DATA_UNITS: DataUnit[] = ['b', 'kb', 'mb', 'gb', 'tb']
 const TEMP_UNITS: TempUnit[] = ['c', 'f', 'k']
 
-const LENGTH_LABELS: Record<string, string> = {
-  m: '米',
-  km: '千米',
-  cm: '厘米',
-  mm: '毫米',
-  inch: '英寸',
-  foot: '英尺',
-  mile: '英里',
-  chi: '市尺',
-}
-
-const WEIGHT_LABELS: Record<string, string> = {
-  kg: '千克',
-  g: '克',
-  jin: '斤',
-  liang: '两',
-  ton: '吨',
-  lb: '磅',
-  oz: '盎司',
-}
-
-const AREA_LABELS: Record<string, string> = {
-  sqm: '平方米',
-  mu: '亩',
-  hectare: '公顷',
-  sqkm: '平方千米',
-  sqft: '平方英尺',
-}
-
-const DATA_LABELS: Record<string, string> = {
-  b: 'B',
-  kb: 'KB',
-  mb: 'MB',
-  gb: 'GB',
-  tb: 'TB',
-}
-
-const TEMP_LABELS: Record<string, string> = {
-  c: '摄氏度',
-  f: '华氏度',
-  k: '开尔文',
-}
-
-const CATEGORY_OPTIONS: Array<{ value: ConvertCategory; label: string }> = [
-  { value: 'length', label: '长度' },
-  { value: 'weight', label: '重量' },
-  { value: 'area', label: '面积' },
-  { value: 'data', label: '数据' },
-  { value: 'temp', label: '温度' },
-]
+const CATEGORIES: ConvertCategory[] = ['length', 'weight', 'area', 'data', 'temp']
 
 export default function ConverterBody() {
+  const { t, locale } = useWidgetI18n<typeof zhCNMessages>('converter')
   const { height } = useCardViewport()
   const { data: config, update } = useWidgetCard({
     category: 'length' as ConvertCategory,
@@ -118,16 +72,7 @@ export default function ConverterBody() {
           : category === 'data'
             ? DATA_UNITS
             : TEMP_UNITS
-  const labels: Record<string, string> =
-    category === 'length'
-      ? LENGTH_LABELS
-      : category === 'weight'
-        ? WEIGHT_LABELS
-        : category === 'area'
-          ? AREA_LABELS
-          : category === 'data'
-            ? DATA_LABELS
-            : TEMP_LABELS
+  const labels = Object.fromEntries(units.map((unit) => [unit, t(`units.${unit as keyof typeof zhCNMessages.units}`)]))
   const numeric = Number.parseFloat(value)
 
   const result = useMemo(() => {
@@ -153,7 +98,7 @@ export default function ConverterBody() {
     <div className="flex h-full min-h-0 flex-col">
       <SegmentedControl
         value={category}
-        options={CATEGORY_OPTIONS}
+        options={CATEGORIES.map((value) => ({ value, label: t(`categories.${value}`) }))}
         onChange={changeCategory}
         className="shrink-0"
         size="compact"
@@ -168,6 +113,7 @@ export default function ConverterBody() {
         <div className="flex items-center gap-2">
           <Input
             type="number"
+            aria-label={t('value')}
             value={value}
             onChange={(event) => update({ value: event.target.value })}
             className={cn('flex-1 text-xs', compact ? 'h-8' : 'h-9')}
@@ -175,7 +121,7 @@ export default function ConverterBody() {
           <Select value={from} onValueChange={(next) => update({ from: next })}>
             <SelectTrigger
               className={cn('w-24 text-xs', compact ? 'h-8' : 'h-9')}
-              aria-label="从"
+              aria-label={t('from')}
             >
               <SelectValue />
             </SelectTrigger>
@@ -195,12 +141,12 @@ export default function ConverterBody() {
               compact ? 'h-8 py-1.5' : 'h-9 py-2',
             )}
           >
-            {formatConvertedValue(result)}
+            {formatConvertedValue(result, locale)}
           </div>
           <Select value={to} onValueChange={(next) => update({ to: next })}>
             <SelectTrigger
               className={cn('w-24 text-xs', compact ? 'h-8' : 'h-9')}
-              aria-label="到"
+              aria-label={t('to')}
             >
               <SelectValue />
             </SelectTrigger>

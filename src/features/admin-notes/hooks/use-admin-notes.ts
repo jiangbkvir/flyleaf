@@ -33,6 +33,7 @@ export function useAdminNotes({ open, accountKey, isAdmin }: UseAdminNotesOption
     refresh: feed.refresh,
     create: mutations.create,
     update: mutations.update,
+    move: mutations.move,
     remove: mutations.remove,
     clearWriteError: mutations.clearWriteError,
   }

@@ -17,36 +17,46 @@ import {
   isHttpUrl,
   qrImageFileError,
 } from '@/lib/model/widgets/qrcode'
+import {
+  LocalizedError,
+  localizedErrorMessage,
+  useWidgetI18n,
+} from '@/lib/i18n'
 import { useCardViewport } from '@/widgets/kit/viewport'
+import zhCNMessages from './i18n/zh-CN'
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+type Translate = ReturnType<typeof useWidgetI18n<typeof zhCNMessages>>['t']
+
+function loadImage(src: string, t: Translate): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('图片加载失败，请换一张图片'))
+    image.onerror = () => reject(new LocalizedError(t('states.imageLoad')))
     image.src = src
   })
 }
 
-async function decodeQrFile(file: File): Promise<string> {
+async function decodeQrFile(file: File, t: Translate): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
-    const image = await loadImage(url)
+    const image = await loadImage(url, t)
     const fitted = fitQrDecodeSize(image.naturalWidth, image.naturalHeight)
-    if (!fitted.width || !fitted.height) throw new Error('无法读取图片尺寸')
+    if (!fitted.width || !fitted.height) {
+      throw new LocalizedError(t('states.dimensions'))
+    }
 
     const canvas = document.createElement('canvas')
     canvas.width = fitted.width
     canvas.height = fitted.height
     const context = canvas.getContext('2d', { willReadFrequently: true })
-    if (!context) throw new Error('当前浏览器不支持图片解析')
+    if (!context) throw new LocalizedError(t('states.unsupported'))
 
     context.fillStyle = '#ffffff'
     context.fillRect(0, 0, fitted.width, fitted.height)
     context.drawImage(image, 0, 0, fitted.width, fitted.height)
     const pixels = context.getImageData(0, 0, fitted.width, fitted.height)
     const value = decodeQrPixels(pixels.data, fitted.width, fitted.height)
-    if (!value) throw new Error('没有识别到二维码，请换一张更清晰的图片')
+    if (!value) throw new LocalizedError(t('states.notFound'))
     return value
   } finally {
     URL.revokeObjectURL(url)
@@ -54,6 +64,7 @@ async function decodeQrFile(file: File): Promise<string> {
 }
 
 export default function QrDecoderBody() {
+  const { t, formatNumber } = useWidgetI18n<typeof zhCNMessages>('qr-decoder')
   const { height } = useCardViewport()
   const inputRef = useRef<HTMLInputElement>(null)
   const objectUrlRef = useRef('')
@@ -75,7 +86,9 @@ export default function QrDecoderBody() {
   }, [])
 
   async function handleFile(file: File) {
-    const fileError = qrImageFileError(file)
+    const fileError = qrImageFileError(file, (key, params) =>
+      t(`states.${key}`, params ? { count: params.count } : undefined),
+    )
     if (fileError) {
       setError(fileError)
       toast.error(fileError)
@@ -91,11 +104,11 @@ export default function QrDecoderBody() {
     setLoading(true)
 
     try {
-      const value = await decodeQrFile(file)
+      const value = await decodeQrFile(file, t)
       setResult(value)
-      toast.success('二维码解析成功')
+      toast.success(t('states.success'))
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : '解析失败，请重试'
+      const message = localizedErrorMessage(reason, t('states.error'))
       setError(message)
       toast.error(message)
     } finally {
@@ -138,19 +151,19 @@ export default function QrDecoderBody() {
     if (!result) return
     void navigator.clipboard?.writeText(result).then(() => {
       setCopied(true)
-      toast.success('已复制解析结果')
+      toast.success(t('states.copied'))
       window.setTimeout(() => setCopied(false), 1200)
     })
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={onPick} />
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={onPick} />
 
       <div
         role="button"
         tabIndex={0}
-        aria-label="选择或拖入二维码图片"
+        aria-label={t('states.choose')}
         onClick={() => {
           if (!loading) inputRef.current?.click()
         }}
@@ -175,7 +188,7 @@ export default function QrDecoderBody() {
         {previewUrl ? (
           <img
             src={previewUrl}
-            alt="待解析二维码"
+            alt={t('states.pending')}
             className="max-h-full max-w-full rounded-lg object-contain"
           />
         ) : (
@@ -186,9 +199,9 @@ export default function QrDecoderBody() {
             />
             {tiny ? null : (
               <p className="text-[11px] leading-relaxed text-fg-subtle">
-                点击或拖入二维码图片
+                {t('states.prompt')}
                 <br />
-                图片只在本地解析，不会上传
+                {t('states.local')}
               </p>
             )}
           </>
@@ -197,14 +210,14 @@ export default function QrDecoderBody() {
         {dragging ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-accent/15 text-accent backdrop-blur-[1px]">
             <ImagePlus className="size-5" />
-            <span className="text-[11px] font-medium">松开即可解析</span>
+            <span className="text-[11px] font-medium">{t('states.drop')}</span>
           </div>
         ) : null}
 
         {loading ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/35 text-white backdrop-blur-[1px]">
             <LoaderCircle className="size-5 animate-spin" />
-            <span className="text-[11px]">正在识别二维码…</span>
+            <span className="text-[11px]">{t('states.loading')}</span>
           </div>
         ) : null}
       </div>
@@ -217,17 +230,17 @@ export default function QrDecoderBody() {
           disabled={loading}
         >
           <Upload className="size-3.5" />
-          选择图片
+          {t('actions.choose')}
         </Button>
         {previewUrl ? (
           <Button variant="ghost" size="sm" onClick={reset}>
             <X className="size-3.5" />
-            清除
+            {t('actions.clear')}
           </Button>
         ) : null}
         {showHint ? (
           <span className="ml-auto text-[10px] text-fg-subtle">
-            最大 {QR_IMAGE_MAX_BYTES / 1024 / 1024} MB
+            {t('states.max', { count: formatNumber(QR_IMAGE_MAX_BYTES / 1024 / 1024) })}
           </span>
         ) : null}
       </div>
@@ -237,13 +250,13 @@ export default function QrDecoderBody() {
       {result ? (
         <div className="flex shrink-0 flex-col gap-1 border-t border-[var(--line)] pt-2">
           <div className="flex items-center gap-1">
-            <span className="text-[10px] font-medium tracking-wide text-fg-subtle">解析结果</span>
+            <span className="text-[10px] font-medium tracking-wide text-fg-subtle">{t('states.result')}</span>
             <div className="ml-auto flex items-center gap-0.5">
               <Button
                 variant="ghost"
                 size="icon-sm"
                 onClick={copyResult}
-                aria-label="复制解析结果"
+                aria-label={t('actions.copy')}
               >
                 {copied ? (
                   <Check className="size-3.5 text-accent" />
@@ -257,7 +270,7 @@ export default function QrDecoderBody() {
                     href={result.trim()}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label="打开解析出的链接"
+                    aria-label={t('actions.open')}
                   >
                     <ExternalLink className="size-3.5" />
                   </a>

@@ -5,11 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { isValidSlug } from '@/lib/model/share/share'
+import { SITE } from '@/config/site'
+import { localizedErrorMessage, useI18n } from '@/lib/i18n'
+import { isValidSlug, publicProfileUrl } from '@/lib/model/share/share'
+import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
 import { useAccount } from '@/store/account-store'
 
 export function AccountShareSection() {
   const { meta, saveShare } = useAccount()
+  const { t } = useI18n()
   const [slug, setSlug] = useState(meta?.slug ?? '')
   const [isPublic, setIsPublic] = useState(meta?.isPublic ?? false)
   const [shareBusy, setShareBusy] = useState(false)
@@ -21,18 +25,19 @@ export function AccountShareSection() {
     }
   }, [meta])
 
-  const publicUrl = `${window.location.origin}/u/${slug}`
+  const publicOrigin = IS_EXTENSION_BUILD ? SITE.webUrl : window.location.origin
+  const publicUrl = publicProfileUrl(publicOrigin, slug)
 
   async function onSaveShare() {
     if (isPublic && !isValidSlug(slug)) {
-      toast.error('分享地址需为 3–24 位小写字母、数字或连字符')
+      toast.error(t('account.share.invalidSlug'))
       return
     }
     setShareBusy(true)
     try {
       await saveShare({ isPublic, slug })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '保存失败')
+      toast.error(localizedErrorMessage(error, t('account.share.saveFailed')))
     } finally {
       setShareBusy(false)
     }
@@ -46,22 +51,28 @@ export function AccountShareSection() {
         ) : (
           <CloudOff className="size-4 text-fg-subtle" />
         )}
-        <h3 className="text-sm font-semibold text-fg">公开主页</h3>
+        <h3 className="text-sm font-semibold text-fg">
+          {t('account.share.title')}
+        </h3>
         <span className="ml-auto text-[10px] text-fg-subtle">
-          版本 v{meta?.version ?? 0}
+          {t('account.share.version', { version: meta?.version ?? 0 })}
         </span>
       </div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[12px] text-fg">开启分享</p>
+          <p className="text-[12px] text-fg">{t('account.share.enable')}</p>
           <p className="text-[10px] leading-relaxed text-fg-subtle">
-            访问者看到的是实时最新数据；隐藏的网址、收藏夹与邮箱不会公开。
+            {t('account.share.description')}
           </p>
         </div>
-        <Switch checked={isPublic} onCheckedChange={setIsPublic} aria-label="开启公开主页" />
+        <Switch
+          checked={isPublic}
+          onCheckedChange={setIsPublic}
+          aria-label={t('account.share.enableLabel')}
+        />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="share-slug">分享地址</Label>
+        <Label htmlFor="share-slug">{t('account.share.slug')}</Label>
         <div className="flex items-center gap-2">
           <span className="shrink-0 text-[11px] text-fg-subtle">/u/</span>
           <Input
@@ -87,10 +98,10 @@ export function AccountShareSection() {
             type="button"
             onClick={() => {
               void navigator.clipboard?.writeText(publicUrl)
-              toast.success('分享链接已复制')
+              toast.success(t('account.share.copied'))
             }}
             className="flex size-7 items-center justify-center rounded-full text-fg-subtle hover:bg-tile-hover hover:text-fg"
-            aria-label="复制分享链接"
+            aria-label={t('account.share.copyLabel')}
           >
             <Copy className="size-3.5" />
           </button>
@@ -99,7 +110,7 @@ export function AccountShareSection() {
             target="_blank"
             rel="noreferrer"
             className="flex size-7 items-center justify-center rounded-full text-fg-subtle hover:bg-tile-hover hover:text-fg"
-            aria-label="打开公开主页"
+            aria-label={t('account.share.openLabel')}
           >
             <ExternalLink className="size-3.5" />
           </a>
@@ -107,7 +118,7 @@ export function AccountShareSection() {
       ) : null}
       <Button size="sm" className="w-full" onClick={onSaveShare} disabled={shareBusy}>
         {shareBusy ? <Loader2 className="size-3.5 animate-spin" /> : null}
-        保存分享设置
+        {t('account.share.save')}
       </Button>
     </section>
   )

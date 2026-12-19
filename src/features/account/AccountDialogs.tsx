@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { LazyBoundary } from '@/components/async/LazyBoundary'
+import { useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 import { AccountDialog, PendingDialog, preloadPendingDialog } from './lazy'
 
 export function AccountDialogs() {
   const { accountOpen, pending, setAccountOpen } = useAccount()
+  const { t } = useI18n()
   const [accountMounted, setAccountMounted] = useState(false)
   const [pendingMounted, setPendingMounted] = useState(false)
 
@@ -22,7 +24,7 @@ export function AccountDialogs() {
     <>
       {accountMounted || accountOpen ? (
         <LazyBoundary
-          label="账户面板"
+          label={t('account.lazy.panel')}
           variant="dialog"
           resetKey={accountOpen}
           onClose={() => {
@@ -35,7 +37,7 @@ export function AccountDialogs() {
       ) : null}
       {pendingMounted || pending ? (
         <LazyBoundary
-          label="同步选择"
+          label={t('account.lazy.pending')}
           variant="dialog"
           resetKey={pending?.reason ?? 'pending'}
         >

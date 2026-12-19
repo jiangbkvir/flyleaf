@@ -8,12 +8,18 @@ import { buildSearchUrl } from '@/config/search-engines'
 import { useIsMobile } from '@/lib/ui/use-media-query'
 import { useApp } from '@/store/app-store'
 import { buildSearchSuggestions, type SearchSuggestion } from '@/lib/model/bookmarks/search-suggestions'
+import {
+  siteCategoryLabel,
+  siteLinkTitle,
+} from '@/lib/model/bookmarks/site-display'
 import { openExternalUrl } from '@/lib/platform/navigation'
 import { cn, parseDirectUrl } from '@/lib/utils'
 import { toast } from 'sonner'
 import { useDailyQuote, useTypewriter } from './use-daily-quote'
 import { EnginePanel } from './EnginePanel'
 import { SearchSuggestions } from './SearchSuggestions'
+import { useI18n } from '@/lib/i18n'
+import { engineDisplayName } from '@/lib/model/search/engine-display'
 
 export function SearchBar({
   onManageEngines,
@@ -25,6 +31,7 @@ export function SearchBar({
   readOnly?: boolean
 }) {
   const { activeEngine, settings, updateSearch, visibleCategories, recordLinkVisit } = useApp()
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -40,8 +47,16 @@ export function SearchBar({
   const quoteVisible =
     !query && !focused && settings.quote?.showInSearch !== false && dailyQuote
   const suggestions = useMemo(
-    () => buildSearchSuggestions(visibleCategories, query),
-    [query, visibleCategories],
+    () =>
+      buildSearchSuggestions(visibleCategories, query, undefined, {
+        title: (link) => siteLinkTitle(t, link),
+        description: (link) =>
+          link.description
+            ? link.description
+            : siteLinkTitle(t, link),
+        category: (category) => siteCategoryLabel(t, category),
+      }),
+    [query, t, visibleCategories],
   )
   const suggestionsVisible = showSuggestions && suggestions.length > 0
 
@@ -92,7 +107,7 @@ export function SearchBar({
     }
     const directUrl = parseDirectUrl(trimmed)
     if (!directUrl && !activeEngine) {
-      toast.error('请先启用一个搜索引擎')
+      toast.error(t('search.enableEngine'))
       return
     }
     const url = directUrl ?? buildSearchUrl(activeEngine!, trimmed)
@@ -106,14 +121,14 @@ export function SearchBar({
         'group flex h-full shrink-0 items-center rounded-l-full text-sm font-medium text-fg transition-colors duration-200',
         showEngineName ? 'gap-2 px-3 md:px-4' : 'w-10 justify-center px-0',
       )}
-      aria-label="选择搜索引擎"
+      aria-label={t('search.selectEngine')}
     >
       {activeEngine ? (
         <span className="flex transition-transform duration-300 ease-out group-hover:-rotate-3 group-hover:scale-110">
           <span key={activeEngine.id} className="animate-pop flex">
             <EngineIcon
               host={activeEngine.host}
-              name={activeEngine.name}
+              name={engineDisplayName(t, activeEngine)}
               color={activeEngine.color}
               className="size-6"
             />
@@ -122,7 +137,9 @@ export function SearchBar({
       ) : null}
       {showEngineName ? (
         <span className="hidden max-w-24 truncate sm:inline">
-          {activeEngine?.name ?? '搜索引擎'}
+          {activeEngine
+            ? engineDisplayName(t, activeEngine)
+            : t('search.enginePlaceholder')}
         </span>
       ) : null}
     </button>
@@ -143,14 +160,14 @@ export function SearchBar({
                 'group flex h-full shrink-0 items-center rounded-l-full text-sm font-medium text-fg transition-colors duration-200',
                 showEngineName ? 'gap-1.5 px-3.5' : 'w-10 justify-center px-0',
               )}
-              aria-label="选择搜索引擎"
+              aria-label={t('search.selectEngine')}
             >
               {activeEngine ? (
                 <span className="flex transition-transform duration-300 ease-out group-hover:-rotate-3 group-hover:scale-110">
                   <span key={activeEngine.id} className="animate-pop flex">
                     <EngineIcon
                       host={activeEngine.host}
-                      name={activeEngine.name}
+                      name={engineDisplayName(t, activeEngine)}
                       color={activeEngine.color}
                       className="size-6"
                     />
@@ -159,7 +176,9 @@ export function SearchBar({
               ) : null}
               {showEngineName ? (
                 <span className="hidden max-w-20 truncate sm:inline">
-                  {activeEngine?.name ?? '搜索引擎'}
+                  {activeEngine
+                    ? engineDisplayName(t, activeEngine)
+                    : t('search.enginePlaceholder')}
                 </span>
               ) : null}
             </button>
@@ -262,7 +281,7 @@ export function SearchBar({
             aria-activedescendant={
               suggestionsVisible ? `search-suggestion-${highlightedIndex}` : undefined
             }
-            placeholder={quoteVisible ? ' ' : '/ 聚焦搜索 · Enter 搜索'}
+            placeholder={quoteVisible ? ' ' : t('search.focusPlaceholder')}
             className="search-input h-full w-full min-w-0 bg-transparent px-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle md:text-base"
             spellCheck={false}
             autoComplete="off"
@@ -292,7 +311,7 @@ export function SearchBar({
             effect="pop"
             interaction="pop"
             className="mr-1 hidden size-8 shrink-0 items-center justify-center rounded-full text-fg-subtle transition-colors hover:text-fg sm:flex"
-            aria-label="清空"
+            aria-label={t('search.clear')}
             icon={<X className="size-4" />}
           />
         ) : null}
@@ -302,7 +321,7 @@ export function SearchBar({
           effect="pop"
           interaction="pop"
           className="search-submit mr-2 my-auto flex size-6 shrink-0 items-center justify-center rounded-full text-accent"
-          aria-label="搜索"
+          aria-label={t('search.submit')}
           icon={<Search className="size-6" strokeWidth={1.8} />}
         />
       </div>

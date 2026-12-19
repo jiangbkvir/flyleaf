@@ -60,6 +60,18 @@ describe('必应壁纸 IndexedDB 缓存', () => {
     expect(documents.write).not.toHaveBeenCalled()
   })
 
+  it('保留缓存所属语言', async () => {
+    const localizedCache: BingCache = { ...cache, locale: 'ja-JP' }
+    documents.read.mockResolvedValue({
+      status: 'ok',
+      data: localizedCache,
+      updatedAt: 1_700_000_000_100,
+    })
+
+    await expect(readBingCache()).resolves.toEqual(localizedCache)
+    expect(documents.write).not.toHaveBeenCalled()
+  })
+
   it('IndexedDB 缓存更新时清理较早的回退缓存', async () => {
     documents.read.mockResolvedValue({
       status: 'ok',
@@ -81,6 +93,20 @@ describe('必应壁纸 IndexedDB 缓存', () => {
 
     await expect(readBingCache()).resolves.toEqual(cache)
     expect(documents.write).toHaveBeenCalledWith('bing', cache, {
+      expectedRevision: 0,
+    })
+    expect(window.localStorage.getItem(STORAGE_KEYS.bing)).toBeNull()
+  })
+
+  it('迁移旧 localStorage 缓存时保留语言标记', async () => {
+    const localizedCache: BingCache = { ...cache, locale: 'en-US' }
+    window.localStorage.setItem(
+      STORAGE_KEYS.bing,
+      legacyRaw(localizedCache),
+    )
+
+    await expect(readBingCache()).resolves.toEqual(localizedCache)
+    expect(documents.write).toHaveBeenCalledWith('bing', localizedCache, {
       expectedRevision: 0,
     })
     expect(window.localStorage.getItem(STORAGE_KEYS.bing)).toBeNull()

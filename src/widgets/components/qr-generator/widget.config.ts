@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'qr-generator',
-  title: '二维码生成',
-  description: '把文本或链接生成二维码并下载',
   icon: QrCode,
-  category: '工具',
+  category: 'tools',
   order: 220,
   autoAdd: true,
   size: { w: 4, h: 5 },

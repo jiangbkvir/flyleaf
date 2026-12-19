@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { loadBingWallpapers } from '@/lib/api/bing'
+import { useI18n } from '@/lib/i18n'
 import type { BingWallpaper } from '@/types'
 
 export function useBingWallpapers(active: boolean) {
+  const { locale } = useI18n()
   const [items, setItems] = useState<BingWallpaper[]>([])
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [source, setSource] = useState<'remote' | 'cache' | 'snapshot' | 'none'>('none')
@@ -14,7 +16,7 @@ export function useBingWallpapers(active: boolean) {
     if (!active) return
     let cancelled = false
     setStatus('loading')
-    loadBingWallpapers({ forceRefresh: version > 0 })
+    loadBingWallpapers({ forceRefresh: version > 0, locale })
       .then((result) => {
         if (cancelled) return
         setItems(result.items)
@@ -27,7 +29,7 @@ export function useBingWallpapers(active: boolean) {
     return () => {
       cancelled = true
     }
-  }, [active, version])
+  }, [active, locale, version])
 
   return { items, status, source, refresh }
 }

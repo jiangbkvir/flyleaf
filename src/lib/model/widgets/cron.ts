@@ -1,3 +1,5 @@
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
+
 export interface CronFields {
   minute: number[]
   hour: number[]
@@ -14,10 +16,15 @@ export interface ParsedCron {
   fields?: CronFields
 }
 
+export type CronTranslator = (
+  key: string,
+  params?: Record<string, string | number | undefined>,
+) => string
+
 interface FieldSpec {
   min: number
   max: number
-  label: string
+  key: string
   aliases?: Record<string, number>
 }
 
@@ -47,11 +54,11 @@ const WEEKDAY_ALIASES: Record<string, number> = {
 }
 
 const FIELD_SPECS: FieldSpec[] = [
-  { min: 0, max: 59, label: '分钟' },
-  { min: 0, max: 23, label: '小时' },
-  { min: 1, max: 31, label: '日期' },
-  { min: 1, max: 12, label: '月份', aliases: MONTH_ALIASES },
-  { min: 0, max: 7, label: '星期', aliases: WEEKDAY_ALIASES },
+  { min: 0, max: 59, key: 'minute' },
+  { min: 0, max: 23, key: 'hour' },
+  { min: 1, max: 31, key: 'day' },
+  { min: 1, max: 12, key: 'month', aliases: MONTH_ALIASES },
+  { min: 0, max: 7, key: 'weekday', aliases: WEEKDAY_ALIASES },
 ]
 
 const EXPRESSION_ALIASES: Record<string, string> = {
@@ -64,7 +71,8 @@ const EXPRESSION_ALIASES: Record<string, string> = {
   '@hourly': '0 * * * *',
 }
 
-const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六']
+const DEFAULT_CRON_TRANSLATOR: CronTranslator = (key, params) =>
+  translateCurrentWidgetMessage('cron', key, params)
 
 function normalizeExpression(expression: string) {
   const trimmed = expression.trim().replace(/\s+/g, ' ')
@@ -79,24 +87,29 @@ function resolveValue(text: string, spec: FieldSpec) {
   return value
 }
 
-function parseField(raw: string, spec: FieldSpec): { values?: number[]; error?: string } {
+function parseField(
+  raw: string,
+  spec: FieldSpec,
+  translate: CronTranslator,
+): { values?: number[]; error?: string } {
   const text = raw.trim()
-  if (!text) return { error: `${spec.label}不能为空` }
+  const field = translate(`fields.${spec.key}.label`)
+  if (!text) return { error: translate('errors.fieldEmpty', { field }) }
 
   const values = new Set<number>()
   for (const item of text.split(',')) {
     const part = item.trim()
-    if (!part) return { error: `${spec.label}格式不正确` }
+    if (!part) return { error: translate('errors.fieldFormat', { field }) }
 
     const segments = part.split('/')
-    if (segments.length > 2) return { error: `${spec.label}步长格式不正确` }
+    if (segments.length > 2) return { error: translate('errors.stepFormat', { field }) }
     const [rangeText, stepText] = segments
 
     let step = 1
     if (stepText !== undefined) {
-      if (!/^\d+$/.test(stepText)) return { error: `${spec.label}步长应为正整数` }
+      if (!/^\d+$/.test(stepText)) return { error: translate('errors.stepPositive', { field }) }
       step = Number(stepText)
-      if (step < 1) return { error: `${spec.label}步长应大于 0` }
+      if (step < 1) return { error: translate('errors.stepGreater', { field }) }
     }
 
     let start: number
@@ -106,16 +119,16 @@ function parseField(raw: string, spec: FieldSpec): { values?: number[]; error?: 
       end = spec.max
     } else if (rangeText.includes('-')) {
       const range = rangeText.split('-')
-      if (range.length !== 2) return { error: `${spec.label}范围格式不正确` }
+      if (range.length !== 2) return { error: translate('errors.rangeFormat', { field }) }
       const from = resolveValue(range[0], spec)
       const to = resolveValue(range[1], spec)
-      if (from === null || to === null) return { error: `${spec.label}包含超出范围的值` }
-      if (from > to) return { error: `${spec.label}范围起始值不能大于结束值` }
+      if (from === null || to === null) return { error: translate('errors.outOfRange', { field }) }
+      if (from > to) return { error: translate('errors.rangeOrder', { field }) }
       start = from
       end = to
     } else {
       const single = resolveValue(rangeText, spec)
-      if (single === null) return { error: `${spec.label}包含超出范围的值` }
+      if (single === null) return { error: translate('errors.outOfRange', { field }) }
       start = single
       end = stepText === undefined ? single : spec.max
     }
@@ -123,7 +136,7 @@ function parseField(raw: string, spec: FieldSpec): { values?: number[]; error?: 
     for (let value = start; value <= end; value += step) values.add(value)
   }
 
-  if (values.size === 0) return { error: `${spec.label}没有有效取值` }
+  if (values.size === 0) return { error: translate('errors.noValues', { field }) }
   return { values: [...values].sort((a, b) => a - b) }
 }
 
@@ -131,16 +144,19 @@ function invalid(expression: string, error: string): ParsedCron {
   return { expression, valid: false, error, parts: expression ? expression.split(' ') : [] }
 }
 
-export function parseCron(input: string): ParsedCron {
+export function parseCron(
+  input: string,
+  translate: CronTranslator = DEFAULT_CRON_TRANSLATOR,
+): ParsedCron {
   const expression = normalizeExpression(input)
-  if (!expression) return invalid(expression, '请输入 Cron 表达式')
+  if (!expression) return invalid(expression, translate('errors.emptyExpression'))
 
   const parts = expression.split(' ')
   if (parts.length !== 5) {
-    return invalid(expression, `需要 5 段（分 时 日 月 周），当前为 ${parts.length} 段`)
+    return invalid(expression, translate('errors.segmentCount', { count: parts.length }))
   }
 
-  const results = parts.map((part, index) => parseField(part, FIELD_SPECS[index]))
+  const results = parts.map((part, index) => parseField(part, FIELD_SPECS[index], translate))
   const failed = results.find((result) => result.error)
   if (failed?.error) return invalid(expression, failed.error)
 
@@ -161,19 +177,28 @@ function pad(value: number) {
   return String(value).padStart(2, '0')
 }
 
-function weekdayText(part: string): string | null {
-  if (part === '1-5') return '工作日'
-  if (part === '0,6' || part === '6,0') return '周末'
-  if (/^\d$/.test(part)) return `每周${WEEKDAY_LABELS[Number(part) % 7]}`
+function weekdayText(part: string, translate: CronTranslator): string | null {
+  if (part === '1-5') return translate('weekday.workday')
+  if (part === '0,6' || part === '6,0') return translate('weekday.weekend')
+  if (/^\d$/.test(part)) {
+    const day = Number(part) % 7
+    return translate('weekday.single', { day: translate(`weekdayNames.${day}`) })
+  }
   if (/^\d-\d$/.test(part)) {
     const [from, to] = part.split('-').map(Number)
-    return `每周${WEEKDAY_LABELS[from % 7]}至周${WEEKDAY_LABELS[to % 7]}`
+    return translate('weekday.range', {
+      from: translate(`weekdayNames.${from % 7}`),
+      to: translate(`weekdayNames.${to % 7}`),
+    })
   }
   return null
 }
 
-export function describeCron(input: string): string {
-  const parsed = parseCron(input)
+export function describeCron(
+  input: string,
+  translate: CronTranslator = DEFAULT_CRON_TRANSLATOR,
+): string {
+  const parsed = parseCron(input, translate)
   if (!parsed.valid) return ''
 
   const [minute, hour, day, month, weekday] = parsed.parts
@@ -184,51 +209,74 @@ export function describeCron(input: string): string {
   const hourStep = hour.match(/^\*\/(\d+)$/)
 
   if (star(minute) && star(hour) && star(day) && star(month) && star(weekday)) {
-    return '每分钟执行'
+    return translate('description.everyMinute')
   }
   if (minuteStep && star(hour) && star(day) && star(month) && star(weekday)) {
-    return `每 ${minuteStep[1]} 分钟执行`
+    return translate('description.everyMinutes', { count: minuteStep[1] })
   }
   if (simpleMinute && star(hour) && star(day) && star(month) && star(weekday)) {
-    return Number(minute) === 0 ? '每小时整点执行' : `每小时第 ${Number(minute)} 分执行`
+    return Number(minute) === 0
+      ? translate('description.hourly')
+      : translate('description.hourlyMinute', { minute: Number(minute) })
   }
   if (simpleMinute && hourStep && star(day) && star(month) && star(weekday)) {
     return Number(minute) === 0
-      ? `每 ${hourStep[1]} 小时整点执行`
-      : `每 ${hourStep[1]} 小时的第 ${Number(minute)} 分执行`
+      ? translate('description.everyHours', { count: hourStep[1] })
+      : translate('description.everyHoursMinute', {
+          hours: hourStep[1],
+          minute: Number(minute),
+        })
   }
 
   if (simpleMinute && simpleHour) {
     const time = `${pad(Number(hour))}:${pad(Number(minute))}`
-    const weekdayLabel = weekday === '*' ? null : weekdayText(weekday)
-    if (star(day) && star(month) && star(weekday)) return `每天 ${time} 执行`
-    if (star(day) && star(month) && weekdayLabel) return `${weekdayLabel} ${time} 执行`
+    const weekdayLabel = weekday === '*' ? null : weekdayText(weekday, translate)
+    if (star(day) && star(month) && star(weekday)) {
+      return translate('description.daily', { time })
+    }
+    if (star(day) && star(month) && weekdayLabel) {
+      return translate('description.weekday', { weekday: weekdayLabel, time })
+    }
     if (star(month) && star(weekday) && /^\d+$/.test(day)) {
-      return `每月 ${Number(day)} 日 ${time} 执行`
+      return translate('description.monthly', { day: Number(day), time })
     }
     if (/^\d+$/.test(month) && /^\d+$/.test(day) && star(weekday)) {
-      return `每年 ${Number(month)} 月 ${Number(day)} 日 ${time} 执行`
+      return translate('description.yearly', {
+        month: Number(month),
+        day: Number(day),
+        time,
+      })
     }
   }
 
   const dateBits: string[] = []
-  if (month !== '*') dateBits.push(`${month} 月`)
-  if (day !== '*') dateBits.push(`${day} 日`)
-  if (weekday !== '*') dateBits.push(weekdayText(weekday) ?? `星期 ${weekday}`)
+  if (month !== '*') dateBits.push(translate('description.month', { month }))
+  if (day !== '*') dateBits.push(translate('description.day', { day }))
+  if (weekday !== '*') {
+    dateBits.push(
+      weekdayText(weekday, translate) ??
+        translate('description.weekdayFallback', { weekday }),
+    )
+  }
 
   let clock: string
   if (simpleMinute && simpleHour) {
     clock = `${pad(Number(hour))}:${pad(Number(minute))}`
   } else if (simpleMinute) {
-    clock = `每小时第 ${Number(minute)} 分`
+    clock = translate('description.everyHourMinute', { minute: Number(minute) })
   } else if (minuteStep) {
-    clock = `每 ${minuteStep[1]} 分钟`
+    clock = translate('description.minuteStep', { count: minuteStep[1] })
   } else {
-    clock = `第 ${minute} 分`
+    clock = translate('description.minuteOnly', { minute })
   }
-  if (!simpleHour && hourStep) clock = `每 ${hourStep[1]} 小时 ${clock}`
+  if (!simpleHour && hourStep) {
+    clock = translate('description.hoursWithClock', { count: hourStep[1], clock })
+  }
 
-  return `${dateBits.length > 0 ? dateBits.join('') : '每天'} ${clock} 执行`
+  return translate('description.generic', {
+    date: dateBits.length > 0 ? dateBits.join('') : translate('description.everyDay'),
+    clock,
+  })
 }
 
 export function nextCronRuns(input: string, count = 3, from = new Date()): Date[] {

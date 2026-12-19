@@ -2,6 +2,11 @@ import { useEffect, useRef } from 'react'
 import { Crepe } from '@milkdown/crepe'
 import '@milkdown/crepe/theme/common/style.css'
 import '@milkdown/crepe/theme/frame.css'
+import {
+  useI18n,
+  type I18nRuntime,
+  type MessageTranslator,
+} from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface MarkdownEditorProps {
@@ -10,54 +15,57 @@ interface MarkdownEditorProps {
   onSubmit?: () => void
   onBlur?: () => void
   className?: string
+  translate?: MessageTranslator
 }
 
-const FEATURE_CONFIGS = {
-  [Crepe.Feature.Placeholder]: {
-    text: '开始记录… 输入 / 可以插入标题、列表、表格、代码块',
-    mode: 'doc' as const,
-  },
-  [Crepe.Feature.Toolbar]: {
-    boldLabel: '加粗',
-    italicLabel: '斜体',
-    strikethroughLabel: '删除线',
-    codeLabel: '行内代码',
-    linkLabel: '链接',
-    latexLabel: '公式',
-  },
-  [Crepe.Feature.LinkTooltip]: {
-    inputPlaceholder: '输入链接地址…',
-    editButton: '编辑',
-    removeButton: '移除',
-    confirmButton: '确定',
-  },
-  [Crepe.Feature.BlockEdit]: {
-    textGroup: {
-      label: '文本',
-      text: { label: '正文' },
-      h1: { label: '标题 1' },
-      h2: { label: '标题 2' },
-      h3: { label: '标题 3' },
-      h4: { label: '标题 4' },
-      h5: { label: '标题 5' },
-      h6: { label: '标题 6' },
-      quote: { label: '引用' },
-      divider: { label: '分割线' },
+function createFeatureConfigs(t: I18nRuntime['t']) {
+  return {
+    [Crepe.Feature.Placeholder]: {
+      text: t('widgets.board.editor.placeholder'),
+      mode: 'doc' as const,
     },
-    listGroup: {
-      label: '列表',
-      bulletList: { label: '无序列表' },
-      orderedList: { label: '有序列表' },
-      taskList: { label: '任务列表' },
+    [Crepe.Feature.Toolbar]: {
+      boldLabel: t('widgets.board.editor.bold'),
+      italicLabel: t('widgets.board.editor.italic'),
+      strikethroughLabel: t('widgets.board.editor.strikethrough'),
+      codeLabel: t('widgets.board.editor.inlineCode'),
+      linkLabel: t('widgets.board.editor.link'),
+      latexLabel: t('widgets.board.editor.formula'),
     },
-    advancedGroup: {
-      label: '插入',
-      image: null,
-      codeBlock: { label: '代码块' },
-      table: { label: '表格' },
-      math: { label: '公式块' },
+    [Crepe.Feature.LinkTooltip]: {
+      inputPlaceholder: t('widgets.board.editor.linkPlaceholder'),
+      editButton: t('widgets.board.editor.edit'),
+      removeButton: t('widgets.board.editor.remove'),
+      confirmButton: t('widgets.board.editor.confirm'),
     },
-  },
+    [Crepe.Feature.BlockEdit]: {
+      textGroup: {
+        label: t('widgets.board.editor.textGroup'),
+        text: { label: t('widgets.board.editor.paragraph') },
+        h1: { label: t('widgets.board.editor.heading1') },
+        h2: { label: t('widgets.board.editor.heading2') },
+        h3: { label: t('widgets.board.editor.heading3') },
+        h4: { label: t('widgets.board.editor.heading4') },
+        h5: { label: t('widgets.board.editor.heading5') },
+        h6: { label: t('widgets.board.editor.heading6') },
+        quote: { label: t('widgets.board.editor.quote') },
+        divider: { label: t('widgets.board.editor.divider') },
+      },
+      listGroup: {
+        label: t('widgets.board.editor.listGroup'),
+        bulletList: { label: t('widgets.board.editor.bulletList') },
+        orderedList: { label: t('widgets.board.editor.orderedList') },
+        taskList: { label: t('widgets.board.editor.taskList') },
+      },
+      advancedGroup: {
+        label: t('widgets.board.editor.insertGroup'),
+        image: null,
+        codeBlock: { label: t('widgets.board.editor.codeBlock') },
+        table: { label: t('widgets.board.editor.table') },
+        math: { label: t('widgets.board.editor.mathBlock') },
+      },
+    },
+  }
 }
 
 export default function MarkdownEditor({
@@ -66,12 +74,17 @@ export default function MarkdownEditor({
   onSubmit,
   onBlur,
   className,
+  translate,
 }: MarkdownEditorProps) {
+  const i18n = useI18n()
+  const { locale } = i18n
+  const t = translate ?? i18n.t
   const rootRef = useRef<HTMLDivElement>(null)
-  const initialValueRef = useRef(value)
+  const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
   const onSubmitRef = useRef(onSubmit)
   const onBlurRef = useRef(onBlur)
+  valueRef.current = value
   onChangeRef.current = onChange
   onSubmitRef.current = onSubmit
   onBlurRef.current = onBlur
@@ -84,13 +97,13 @@ export default function MarkdownEditor({
     let ready = false
     const crepe = new Crepe({
       root,
-      defaultValue: initialValueRef.current,
+      defaultValue: valueRef.current,
       features: {
         [Crepe.Feature.ImageBlock]: false,
         [Crepe.Feature.TopBar]: false,
         [Crepe.Feature.AI]: false,
       },
-      featureConfigs: FEATURE_CONFIGS,
+      featureConfigs: createFeatureConfigs(t),
     })
 
     crepe.on((listener) => {
@@ -131,7 +144,7 @@ export default function MarkdownEditor({
       disposed = true
       if (ready) crepe.destroy()
     }
-  }, [])
+  }, [locale, t])
 
   return (
     <div

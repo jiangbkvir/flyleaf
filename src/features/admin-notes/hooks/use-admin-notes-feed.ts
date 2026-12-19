@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAdminNotes } from '@/lib/api/admin-notes'
+import { useI18n } from '@/lib/i18n'
 import {
   getAdminNotesCache,
   setAdminNotesCache,
@@ -15,6 +16,7 @@ interface UseAdminNotesFeedOptions {
 }
 
 export function useAdminNotesFeed({ open, accountKey }: UseAdminNotesFeedOptions) {
+  const { t } = useI18n()
   const [snapshot, setSnapshot] = useState<AdminNotesSnapshot | null>(null)
   const [phase, setPhase] = useState<AdminNotesPhase>('idle')
   const [refreshing, setRefreshing] = useState(false)
@@ -26,17 +28,32 @@ export function useAdminNotesFeed({ open, accountKey }: UseAdminNotesFeedOptions
   const [error, setError] = useState<string | null>(null)
   const snapshotRef = useRef<AdminNotesSnapshot | null>(null)
   const requestRef = useRef(0)
+  const commitSequenceRef = useRef(0)
   const mountedRef = useRef(true)
 
   const commitSnapshot = useCallback(
-    (next: AdminNotesSnapshot, fetchedAt = Date.now(), persist = true) => {
+    (
+      next: AdminNotesSnapshot,
+      fetchedAt = Date.now(),
+      persist = true,
+      allowRevisionRollback = false,
+    ) => {
       if (!mountedRef.current) return false
       const current = snapshotRef.current
-      if (current && next.revision < current.revision) return false
+      if (
+        !allowRevisionRollback &&
+        current &&
+        next.revision < current.revision
+      ) {
+        return false
+      }
+      commitSequenceRef.current += 1
       snapshotRef.current = next
       setSnapshot(next)
       setLastFetchedAt(fetchedAt)
-      if (persist) void setAdminNotesCache(next, fetchedAt)
+      if (persist) {
+        void setAdminNotesCache(next, fetchedAt, { allowRevisionRollback })
+      }
       return true
     },
     [],
@@ -45,23 +62,32 @@ export function useAdminNotesFeed({ open, accountKey }: UseAdminNotesFeedOptions
   const refresh = useCallback(async () => {
     if (!open) return
     const request = ++requestRef.current
+    const commitSequence = commitSequenceRef.current
     setRefreshing(true)
     setError(null)
     try {
       const next = await getAdminNotes()
       if (!mountedRef.current || request !== requestRef.current) return
-      commitSnapshot(next)
+      if (commitSequenceRef.current === commitSequence) {
+        commitSnapshot(next, Date.now(), true, true)
+      }
       setStale(false)
       setPhase('ready')
     } catch (reason) {
       if (!mountedRef.current || request !== requestRef.current) return
-      setError(adminNotesErrorMessage(reason, '留言板暂时无法加载，请稍后重试'))
+      setError(
+        adminNotesErrorMessage(
+          reason,
+          t('adminNotes.errors.load'),
+          t,
+        ),
+      )
       setStale(Boolean(snapshotRef.current))
       setPhase(snapshotRef.current ? 'ready' : 'error')
     } finally {
       if (mountedRef.current && request === requestRef.current) setRefreshing(false)
     }
-  }, [commitSnapshot, open])
+  }, [commitSnapshot, open, t])
 
   useEffect(() => {
     mountedRef.current = true

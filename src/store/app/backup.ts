@@ -9,6 +9,7 @@ import { applyBackup, applyFullProfile } from '@/lib/storage/backup'
 import { clearAppDocuments } from '@/lib/storage/app-data'
 import { localizeDynamicWallpapers, resetLocalData } from '@/lib/storage/storage'
 import { clearDynamicWallpaperCache } from '@/lib/storage/dynamic-wallpaper-cache'
+import { translateCurrent } from '@/lib/i18n/current'
 import type {
   BackupFile,
   BoardData,
@@ -80,13 +81,13 @@ export function useBackupActions(
     const documentResult = await clearAppDocuments()
     if (!documentResult.ok) {
       if (pausePersistenceRef) pausePersistenceRef.current = false
-      toast.error('本地数据清理失败，现有数据已保留，请重试')
+      toast.error(translateCurrent('storage.clearFailed'))
       return
     }
     try {
       await clearDynamicWallpaperCache()
     } catch {
-      toast.warning('动态壁纸缓存清理失败，其他数据已恢复默认')
+      toast.warning(translateCurrent('storage.cacheClearFailed'))
     }
     resetLocalData()
     setters.setSettings(DEFAULT_SETTINGS)

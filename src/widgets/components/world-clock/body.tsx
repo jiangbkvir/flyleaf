@@ -13,14 +13,39 @@ import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import { useWidgetI18n } from '@/lib/i18n'
 import { CityClockCard } from './city-card'
+import zhCNMessages from './i18n/zh-CN'
 
 type WorldClockView = 'focus' | 'list'
+type WorldClockTranslate = ReturnType<
+  typeof useWidgetI18n<typeof zhCNMessages>
+>['t']
 
-const VIEW_OPTIONS: Array<{ value: WorldClockView; label: string }> = [
-  { value: 'focus', label: '聚焦' },
-  { value: 'list', label: '列表' },
-]
+function cityDayLabel(
+  now: Date,
+  timeZone: string,
+  t: WorldClockTranslate,
+): string {
+  return formatDayOffset(
+    getCalendarDayOffset(now, timeZone),
+    (key, params) =>
+      t(`status.${key}` as Parameters<typeof t>[0], params),
+  )
+}
+
+function cityOffsetLabel(
+  now: Date,
+  timeZone: string,
+  t: WorldClockTranslate,
+): string {
+  return formatOffsetFromLocal(
+    now,
+    timeZone,
+    undefined,
+    t('status.local'),
+  )
+}
 
 const WORLD_CLOCK_DEFAULTS: { view: WorldClockView; selectedId: string } = {
   view: 'focus',
@@ -30,6 +55,7 @@ const WORLD_CLOCK_DEFAULTS: { view: WorldClockView; selectedId: string } = {
 export default function WorldClockBody() {
   const { settings } = useApp()
   const { width, height } = useCardViewport()
+  const { t, locale, formatDate } = useWidgetI18n<typeof zhCNMessages>('world-clock')
   const now = useClock(settings.clock.showSeconds)
   const { data, update } = useWidgetCard(WORLD_CLOCK_DEFAULTS)
   const view: WorldClockView = data.view === 'list' ? 'list' : 'focus'
@@ -52,17 +78,29 @@ export default function WorldClockBody() {
     0,
     WORLD_CLOCK_CITIES.findIndex((city) => city.id === selectedId),
   )
-  const selected = WORLD_CLOCK_CITIES[selectedIndex]
+  const translatedCities = WORLD_CLOCK_CITIES.map((city) => ({
+    ...city,
+    name: t(`cities.${city.id}.name` as Parameters<typeof t>[0]),
+    country: t(`cities.${city.id}.country` as Parameters<typeof t>[0]),
+  }))
+  const selected = translatedCities[selectedIndex]
+  const viewOptions: Array<{ value: WorldClockView; label: string }> = [
+    { value: 'focus', label: t('views.focus') },
+    { value: 'list', label: t('views.list') },
+  ]
   const selectedParts = getZonedTimeParts(now, selected.timeZone)
   const selectedTime = selectedParts
-    ? formatTimeParts(selectedParts, option)
+    ? formatTimeParts(selectedParts, option, locale, t)
     : { time: '--:--', period: '' }
-  const selectedOffset = formatOffsetFromLocal(now, selected.timeZone)
-  const selectedDay = formatDayOffset(getCalendarDayOffset(now, selected.timeZone))
+  const selectedOffset = cityOffsetLabel(now, selected.timeZone, t)
+  const selectedDay = cityDayLabel(now, selected.timeZone, t)
   const selectedDate = selectedParts
-    ? `${selectedParts.month} 月 ${selectedParts.day} 日`
-    : '时间不可用'
-  const otherCities = WORLD_CLOCK_CITIES.filter((city) => city.id !== selected.id)
+    ? formatDate(
+        new Date(selectedParts.year, selectedParts.month - 1, selectedParts.day),
+        { month: 'short', day: 'numeric' },
+      )
+    : t('status.unavailable')
+  const otherCities = translatedCities.filter((city) => city.id !== selected.id)
 
   function moveCity(step: number) {
     const next =
@@ -75,14 +113,14 @@ export default function WorldClockBody() {
       <div className={cn('flex shrink-0 items-center gap-2', roomy && 'justify-between')}>
         <SegmentedControl
           value={view}
-          options={VIEW_OPTIONS}
+          options={viewOptions}
           onChange={(nextView) => update({ view: nextView })}
           size="compact"
           className={cn(roomy && 'w-[190px] shrink-0')}
         />
         {roomy ? (
           <span className="shrink-0 text-[10px] tracking-wide text-fg-subtle">
-            {WORLD_CLOCK_CITIES.length} 个城市 · 实时
+            {t('status.cities', { count: WORLD_CLOCK_CITIES.length })}
           </span>
         ) : null}
       </div>
@@ -116,7 +154,7 @@ export default function WorldClockBody() {
                 <button
                   type="button"
                   onClick={() => moveCity(-1)}
-                  aria-label="上一个城市"
+                  aria-label={t('actions.previous')}
                   className="flex size-6 items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg"
                 >
                   <ChevronLeft className="size-4" />
@@ -124,7 +162,7 @@ export default function WorldClockBody() {
                 <button
                   type="button"
                   onClick={() => moveCity(1)}
-                  aria-label="下一个城市"
+                  aria-label={t('actions.next')}
                   className="flex size-6 items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg"
                 >
                   <ChevronRight className="size-4" />
@@ -147,13 +185,13 @@ export default function WorldClockBody() {
             </div>
 
             <div className="flex items-center justify-between gap-2 text-[10px] text-fg-subtle">
-              <span>{WORLD_CLOCK_CITIES.length} 个城市 · 实时更新</span>
+              <span>{t('status.updated', { count: WORLD_CLOCK_CITIES.length })}</span>
               <button
                 type="button"
                 onClick={() => update({ view: 'list' })}
                 className="shrink-0 rounded-md px-1 py-0.5 transition hover:bg-tile hover:text-fg"
               >
-                全部城市
+                {t('actions.all')}
               </button>
             </div>
           </div>
@@ -165,6 +203,10 @@ export default function WorldClockBody() {
                 city={city}
                 now={now}
                 option={option}
+                locale={locale}
+                translatePeriod={t}
+                dayLabel={cityDayLabel(now, city.timeZone, t)}
+                offsetLabel={cityOffsetLabel(now, city.timeZone, t)}
                 onClick={() => update({ selectedId: city.id })}
                 wide={
                   otherCities.length % 2 === 1 &&
@@ -211,7 +253,7 @@ export default function WorldClockBody() {
               <button
                 type="button"
                 onClick={() => moveCity(-1)}
-                aria-label="上一个城市"
+                aria-label={t('actions.previous')}
                 className="flex size-5 items-center justify-center rounded-md text-fg-subtle transition hover:bg-tile hover:text-fg"
               >
                 <ChevronLeft className="size-3.5" />
@@ -219,7 +261,7 @@ export default function WorldClockBody() {
               <button
                 type="button"
                 onClick={() => moveCity(1)}
-                aria-label="下一个城市"
+                aria-label={t('actions.next')}
                 className="flex size-5 items-center justify-center rounded-md text-fg-subtle transition hover:bg-tile hover:text-fg"
               >
                 <ChevronRight className="size-3.5" />
@@ -254,7 +296,7 @@ export default function WorldClockBody() {
                 onClick={() => update({ view: 'list' })}
                 className="ml-auto shrink-0 rounded-md px-1 py-0.5 transition hover:bg-tile hover:text-fg"
               >
-                全部城市
+                {t('actions.all')}
               </button>
             </div>
           ) : null}
@@ -276,22 +318,25 @@ export default function WorldClockBody() {
           }
         >
           {listColumns > 1
-            ? WORLD_CLOCK_CITIES.map((city) => (
+            ? translatedCities.map((city) => (
                 <CityClockCard
                   key={city.id}
                   city={city}
                   now={now}
                   option={option}
+                  locale={locale}
+                  dayLabel={cityDayLabel(now, city.timeZone, t)}
+                  offsetLabel={cityOffsetLabel(now, city.timeZone, t)}
                   active={city.id === selected.id}
                   onClick={() => update({ selectedId: city.id, view: 'focus' })}
                 />
               ))
-            : WORLD_CLOCK_CITIES.map((city, index) => {
+            : translatedCities.map((city, index) => {
                 const parts = getZonedTimeParts(now, city.timeZone)
                 const time = parts
-                  ? formatTimeParts(parts, option)
+                  ? formatTimeParts(parts, option, locale, t)
                   : { time: '--:--', period: '' }
-                const day = formatDayOffset(getCalendarDayOffset(now, city.timeZone))
+                const day = cityDayLabel(now, city.timeZone, t)
                 const active = city.id === selected.id
                 return (
                   <button
@@ -334,7 +379,7 @@ export default function WorldClockBody() {
                       </span>
                       {!small ? (
                         <span className="w-8 text-right text-[9px] tabular-nums text-fg-subtle">
-                          {formatOffsetFromLocal(now, city.timeZone)}
+                          {cityOffsetLabel(now, city.timeZone, t)}
                         </span>
                       ) : null}
                     </span>

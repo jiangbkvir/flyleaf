@@ -5,6 +5,25 @@ const W = 1920
 const H = 1080
 const outDir = join(process.cwd(), 'public/wallpapers/official')
 
+const titles = {
+  'dawn-ridge': 'Misty Ridge',
+  'alpine-lake': 'Alpine Lake',
+  'coast-dusk': 'Coastal Dusk',
+  'forest-mist': 'Pine Mist',
+  'desert-dune': 'Dune Lines',
+  'snow-field': 'Snowfield Glow',
+  'autumn-lane': 'Autumn Path',
+  'star-hill': 'Starry Hill',
+  'aurora-veil': 'Aurora Veil',
+  'dusk-mesh': 'Dusk Mesh',
+  'tide-line': 'Tide Line',
+  'ember': 'Ember',
+  'paper-moon': 'Paper Moon',
+  'glass-garden': 'Glass Garden',
+  'ink-flow': 'Ink Flow',
+  'lime-haze': 'Lime Haze',
+}
+
 const grain = `
   <filter id="grain" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" stitchTiles="stitch"/>
@@ -54,7 +73,7 @@ function pineLine(baseY, height, step, color, opacity) {
 const files = {}
 
 files['dawn-ridge'] = svg(
-  '晨雾山脊',
+  titles['dawn-ridge'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse">
     <stop stop-color="#F8D3B2"/><stop offset=".38" stop-color="#EFA985"/><stop offset=".7" stop-color="#8A7289"/><stop offset="1" stop-color="#334357"/>
   </linearGradient>
@@ -74,7 +93,7 @@ files['dawn-ridge'] = svg(
 )
 
 files['alpine-lake'] = svg(
-  '高山湖泊',
+  titles['alpine-lake'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1080" gradientUnits="userSpaceOnUse">
     <stop stop-color="#D9EEF1"/><stop offset=".45" stop-color="#9FC6D3"/><stop offset=".62" stop-color="#6B95A6"/><stop offset="1" stop-color="#244A5C"/>
   </linearGradient>
@@ -102,7 +121,7 @@ files['alpine-lake'] = svg(
 )
 
 files['coast-dusk'] = svg(
-  '海岸暮色',
+  titles['coast-dusk'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#F8B46D"/><stop offset=".34" stop-color="#EE7D63"/><stop offset=".64" stop-color="#9A5B76"/><stop offset="1" stop-color="#322C49"/>
   </linearGradient>
@@ -132,7 +151,7 @@ files['coast-dusk'] = svg(
 )
 
 files['forest-mist'] = svg(
-  '松林晨雾',
+  titles['forest-mist'],
   `<linearGradient id="air" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#DDE7DC"/><stop offset=".4" stop-color="#A9C0B2"/><stop offset=".75" stop-color="#68897D"/><stop offset="1" stop-color="#2D4B43"/>
   </linearGradient>
@@ -153,7 +172,7 @@ files['forest-mist'] = svg(
 )
 
 files['desert-dune'] = svg(
-  '沙丘曲线',
+  titles['desert-dune'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#F8D9A8"/><stop offset=".55" stop-color="#E7A873"/><stop offset="1" stop-color="#A7614C"/>
   </linearGradient>
@@ -176,7 +195,7 @@ files['desert-dune'] = svg(
 )
 
 files['snow-field'] = svg(
-  '雪原微光',
+  titles['snow-field'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#DDEFF5"/><stop offset=".5" stop-color="#B9D5E2"/><stop offset="1" stop-color="#789EB2"/>
   </linearGradient>
@@ -211,7 +230,7 @@ files['snow-field'] = svg(
 )
 
 files['autumn-lane'] = svg(
-  '秋日小径',
+  titles['autumn-lane'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#F4D3A5"/><stop offset=".55" stop-color="#DAA473"/><stop offset="1" stop-color="#8E5E45"/>
   </linearGradient>
@@ -248,7 +267,7 @@ files['autumn-lane'] = svg(
 )
 
 files['star-hill'] = svg(
-  '星野山丘',
+  titles['star-hill'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#050A16"/><stop offset=".55" stop-color="#0A1B31"/><stop offset="1" stop-color="#1B3344"/>
   </linearGradient>
@@ -276,7 +295,7 @@ files['star-hill'] = svg(
 )
 
 files['aurora-veil'] = svg(
-  '极光薄纱',
+  titles['aurora-veil'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#031019"/><stop offset=".6" stop-color="#06202A"/><stop offset="1" stop-color="#0A2A2C"/>
   </linearGradient>
@@ -297,7 +316,7 @@ files['aurora-veil'] = svg(
 )
 
 files['dusk-mesh'] = svg(
-  '暮色网格',
+  titles['dusk-mesh'],
   `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
     <stop stop-color="#10141D"/><stop offset=".55" stop-color="#1A1C2B"/><stop offset="1" stop-color="#251C2B"/>
   </linearGradient>
@@ -326,7 +345,7 @@ files['dusk-mesh'] = svg(
 )
 
 files['tide-line'] = svg(
-  '潮汐线',
+  titles['tide-line'],
   `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#EAF1EF"/><stop offset=".55" stop-color="#C3D8D7"/><stop offset="1" stop-color="#7FA6A8"/>
   </linearGradient>
@@ -353,7 +372,7 @@ files['tide-line'] = svg(
 )
 
 files['ember'] = svg(
-  '余烬',
+  titles.ember,
   `<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#0B0A09"/><stop offset=".6" stop-color="#1A0F0A"/><stop offset="1" stop-color="#2A130B"/>
   </linearGradient>
@@ -388,7 +407,7 @@ files['ember'] = svg(
 )
 
 files['paper-moon'] = svg(
-  '纸月',
+  titles['paper-moon'],
   `<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
     <stop stop-color="#F7F2E7"/><stop offset=".5" stop-color="#EFE8DA"/><stop offset="1" stop-color="#E2DACB"/>
   </linearGradient>
@@ -414,7 +433,7 @@ files['paper-moon'] = svg(
 )
 
 files['glass-garden'] = svg(
-  '玻璃花园',
+  titles['glass-garden'],
   `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
     <stop stop-color="#071715"/><stop offset=".55" stop-color="#0C2522"/><stop offset="1" stop-color="#09201F"/>
   </linearGradient>
@@ -448,7 +467,7 @@ files['glass-garden'] = svg(
 )
 
 files['ink-flow'] = svg(
-  '墨流',
+  titles['ink-flow'],
   `<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
     <stop stop-color="#F8F5ED"/><stop offset=".55" stop-color="#F0ECE2"/><stop offset="1" stop-color="#E5E0D4"/>
   </linearGradient>
@@ -474,7 +493,7 @@ files['ink-flow'] = svg(
 )
 
 files['lime-haze'] = svg(
-  '青柠薄雾',
+  titles['lime-haze'],
   `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
     <stop stop-color="#D9EE9A"/><stop offset=".45" stop-color="#A9D45C"/><stop offset="1" stop-color="#5E9E35"/>
   </linearGradient>

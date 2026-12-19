@@ -16,6 +16,7 @@ import {
 } from '@/lib/ui/panel-drag'
 import { cn } from '@/lib/utils'
 import type { BoardTab } from '@/types'
+import { useI18n } from '@/lib/i18n'
 import { BoardBody, BoardTabs } from './BoardContent'
 import { readPanelState, writePanelState } from './panel-state'
 
@@ -35,6 +36,7 @@ interface DragState {
 }
 
 export function BoardPanel({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
   const [initial] = useState(() => readPanelState())
   const [rect, setRect] = useState<PanelRect>(() =>
     initial.rect
@@ -131,7 +133,7 @@ export function BoardPanel({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="dialog"
-      aria-label="备忘录与待办"
+      aria-label={t('boardPanel.label')}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       className="glass-panel animate-board-in fixed z-[45] flex flex-col overflow-hidden rounded-[24px] text-fg"
     >
@@ -146,7 +148,9 @@ export function BoardPanel({ onClose }: { onClose: () => void }) {
         <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-tile text-fg-muted">
           <StickyNote className="size-3.5" strokeWidth={1.9} />
         </span>
-        <span className="text-[13px] font-semibold tracking-wide text-fg">备忘板</span>
+        <span className="text-[13px] font-semibold tracking-wide text-fg">
+          {t('boardPanel.title')}
+        </span>
         <div data-panel-control>
           <BoardTabs tab={tab} onChange={setTab} />
         </div>
@@ -155,7 +159,7 @@ export function BoardPanel({ onClose }: { onClose: () => void }) {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label="更多操作"
+                aria-label={t('boardPanel.more')}
                 className="flex size-8 items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg"
               >
                 <MoreHorizontal className="size-4" />
@@ -164,19 +168,19 @@ export function BoardPanel({ onClose }: { onClose: () => void }) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={resetPosition}>
                 <RotateCcw className="size-3.5" />
-                重置位置
+                {t('boardPanel.resetPosition')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onClose}>
                 <X className="size-3.5" />
-                关闭
+                {t('boardPanel.close')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭备忘录"
+            aria-label={t('boardPanel.closeLabel')}
             className="flex size-8 items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg"
           >
             <X className="size-4" />

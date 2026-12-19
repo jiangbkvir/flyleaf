@@ -1,3 +1,11 @@
+export interface AdminNoteStyle {
+  color?: string
+  fontSize?: number
+  x?: number
+  y?: number
+  rotation?: number
+}
+
 export interface AdminNote {
   id: string
   title: string
@@ -5,6 +13,7 @@ export interface AdminNote {
   version: number
   createdAt: number
   updatedAt: number
+  style?: AdminNoteStyle
 }
 
 export interface AdminNotesSnapshot {

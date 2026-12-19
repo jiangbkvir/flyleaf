@@ -6,9 +6,11 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useI18n } from '@/lib/i18n'
 import { WidgetMenuItems } from './AddWidgetMenu'
 
 export function ToolEmptyState({ onAdd }: { onAdd: (id: string) => void }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <div className="glass-panel glass-card animate-tab-panel-in flex min-h-[340px] flex-col items-center justify-center rounded-[20px] px-6 py-16 text-center">
@@ -22,13 +24,13 @@ export function ToolEmptyState({ onAdd }: { onAdd: (id: string) => void }) {
         className="animate-stagger-item mt-4 text-base font-semibold text-fg"
         style={{ animationDelay: '120ms' }}
       >
-        快来添加你的第一张卡片吧
+        {t('tools.emptyTitle')}
       </h2>
       <p
         className="animate-stagger-item mt-1.5 max-w-sm text-xs leading-relaxed text-fg-subtle"
         style={{ animationDelay: '170ms' }}
       >
-        从天气、待办、热榜或时钟开始，把这一页变成你的每日工作台。
+        {t('tools.emptyDescription')}
       </p>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
@@ -38,7 +40,7 @@ export function ToolEmptyState({ onAdd }: { onAdd: (id: string) => void }) {
             style={{ animationDelay: '220ms' }}
           >
             <Plus className="size-4 transition-transform duration-300 group-hover:rotate-90" />
-            添加卡片
+            {t('tools.emptyAction')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="max-h-80 w-56 overflow-y-auto">

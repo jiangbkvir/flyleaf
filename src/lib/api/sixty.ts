@@ -122,7 +122,11 @@ function rowMeta(item: Record<string, unknown>): string | undefined {
   return undefined
 }
 
-export function normalizeFeed(feedId: string, data: unknown): FeedResult {
+export function normalizeFeed(
+  feedId: string,
+  data: unknown,
+  translate?: (key: string, params?: Record<string, string | number>) => string,
+): FeedResult {
   if (feedId === '60s') {
     const daily = normalizeDaily(data)
     return {
@@ -137,12 +141,19 @@ export function normalizeFeed(feedId: string, data: unknown): FeedResult {
 
   if (feedId === 'history') {
     const history = data as TodayInHistory
+    const yearLabel =
+      translate?.('widgets.feeds.year', { year: '' }) ===
+      'widgets.feeds.year'
+        ? undefined
+        : translate
     return {
       rows: (history?.items ?? []).map((item, index) => ({
         id: String(index),
         title: item.title,
         link: item.link,
-        meta: `${item.year} 年`,
+        meta: yearLabel
+          ? yearLabel('widgets.feeds.year', { year: item.year })
+          : String(item.year),
       })),
     }
   }

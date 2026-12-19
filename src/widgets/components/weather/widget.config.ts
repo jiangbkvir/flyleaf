@@ -6,9 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'weather',
-  title: '天气',
   icon: CloudSun,
-  category: '生活',
+  category: 'life',
   order: 130,
   autoAdd: true,
   size: { w: 4, h: 4 },

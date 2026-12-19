@@ -229,7 +229,7 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
 
       - name: Upload Cloudflare build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-cloudflare-dist
           path: dist
@@ -339,7 +339,7 @@ jobs:
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
 
       - name: Upload extension package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-extension
           path: release-assets/*.zip
@@ -429,7 +429,7 @@ jobs:
         run: npm ci
 
       - name: Download Cloudflare build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-cloudflare-dist
           path: dist
@@ -522,7 +522,7 @@ jobs:
 
     steps:
       - name: Download extension package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-extension
           path: release-assets
@@ -610,7 +610,7 @@ jobs:
 
     steps:
       - name: Download extension package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-extension
           path: release-assets

@@ -16,6 +16,8 @@ import {
   updateAccount,
   updateShare,
 } from '@/lib/api/cloud'
+import { localizedErrorMessage } from '@/lib/i18n'
+import { translateCurrent } from '@/lib/i18n/current'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { readMarker } from './marker'
 import { payloadOf } from './signature'
@@ -61,7 +63,7 @@ export function useAccountActions(options: AccountActionsOptions) {
 
   const ensureDataReady = useCallback(() => {
     if (dataReady) return true
-    toast.info('本地数据正在加载，请稍候')
+    toast.info(translateCurrent('account.toast.dataLoading'))
     return false
   }, [dataReady])
 
@@ -130,7 +132,12 @@ export function useAccountActions(options: AccountActionsOptions) {
     try {
       await apiLogout()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '退出登录失败，请重试')
+      toast.error(
+        localizedErrorMessage(
+          error,
+          translateCurrent('account.toast.logoutFailed'),
+        ),
+      )
       return
     }
     setUser(null)
@@ -142,7 +149,7 @@ export function useAccountActions(options: AccountActionsOptions) {
     setSyncState('idle')
     setSyncError(null)
     lastSyncedSignatureRef.current = ''
-    toast.success('已退出登录')
+    toast.success(translateCurrent('account.toast.loggedOut'))
   }, [
     lastSyncedSignatureRef,
     setPending,
@@ -206,7 +213,11 @@ export function useAccountActions(options: AccountActionsOptions) {
       if (response.profile) {
         updateMeta(response.profile)
         toast.success(
-          response.profile.isPublic ? '公开主页已更新' : '公开主页已关闭',
+          translateCurrent(
+            response.profile.isPublic
+              ? 'account.toast.shareEnabled'
+              : 'account.toast.shareDisabled',
+          ),
         )
       }
       return response.profile
@@ -223,7 +234,7 @@ export function useAccountActions(options: AccountActionsOptions) {
       const response = await updateAccount(input)
       setUser(response.user)
       userRef.current = response.user
-      toast.success('账户信息已更新')
+      toast.success(translateCurrent('account.toast.accountUpdated'))
     },
     [setUser, userRef],
   )

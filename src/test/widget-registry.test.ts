@@ -25,6 +25,8 @@ const EXPECTED_IDS = [
   'qr-generator',
   'qr-decoder',
   'qq-avatar',
+  'ip-lookup',
+  'phone-lookup',
   'memos',
   'todos',
 ]
@@ -34,10 +36,9 @@ describe('小组件注册表', () => {
     expect(WIDGETS.map((definition) => definition.id)).toEqual(EXPECTED_IDS)
   })
 
-  it('组件 id 唯一且都有标题与可用尺寸', () => {
+  it('组件 id 唯一且都有可用尺寸', () => {
     expect(new Set(WIDGETS.map((definition) => definition.id)).size).toBe(WIDGETS.length)
     for (const definition of WIDGETS) {
-      expect(definition.title.trim(), definition.id).not.toBe('')
       expect(definition.maxRows, definition.id).toBeGreaterThanOrEqual(definition.size.h)
       expect(definition.size.w, definition.id).toBeGreaterThan(0)
       expect(definition.size.h, definition.id).toBeGreaterThan(0)
@@ -51,19 +52,22 @@ describe('小组件注册表', () => {
     }
   })
 
-  it('只有热榜与时间展示组件不自动添加', () => {
+  it('只有热榜、时间展示与查询组件不自动添加', () => {
     const hotIds = SIXTY_FEEDS.filter((feed) => feed.kind === 'hot').map(
       (feed) => feed.id,
     )
+    const manualIds = ['clock-display', 'ip-lookup', 'phone-lookup']
     expect(AUTO_ADD_WIDGET_IDS).toEqual(
       EXPECTED_IDS.filter(
-        (id) => !hotIds.includes(id) && id !== 'clock-display',
+        (id) => !hotIds.includes(id) && !manualIds.includes(id),
       ),
     )
     for (const hotId of hotIds) {
       expect(getWidget(hotId)?.autoAdd).toBe(false)
     }
-    expect(getWidget('clock-display')?.autoAdd).toBe(false)
+    for (const id of manualIds) {
+      expect(getWidget(id)?.autoAdd).toBe(false)
+    }
   })
 
   it('组件分类菜单覆盖全部组件且不重复', () => {

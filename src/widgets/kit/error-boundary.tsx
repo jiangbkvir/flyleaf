@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { useI18n } from '@/lib/i18n'
 import { WidgetError } from './states'
 
 interface WidgetErrorBoundaryProps {
@@ -10,8 +11,12 @@ interface WidgetErrorBoundaryState {
   error: Error | null
 }
 
-export class WidgetErrorBoundary extends Component<
-  WidgetErrorBoundaryProps,
+interface InnerProps extends WidgetErrorBoundaryProps {
+  message: string
+}
+
+class WidgetErrorBoundaryInner extends Component<
+  InnerProps,
   WidgetErrorBoundaryState
 > {
   state: WidgetErrorBoundaryState = { error: null }
@@ -24,7 +29,7 @@ export class WidgetErrorBoundary extends Component<
     console.error('[widget] render failed', error, info.componentStack)
   }
 
-  componentDidUpdate(previous: WidgetErrorBoundaryProps) {
+  componentDidUpdate(previous: InnerProps) {
     if (this.state.error && previous.resetKey !== this.props.resetKey) {
       this.setState({ error: null })
     }
@@ -34,11 +39,21 @@ export class WidgetErrorBoundary extends Component<
     if (this.state.error) {
       return (
         <WidgetError
-          message="组件出错了，可以重试或删除该卡片"
+          message={this.props.message}
           onRetry={() => this.setState({ error: null })}
         />
       )
     }
     return this.props.children
   }
+}
+
+export function WidgetErrorBoundary(props: WidgetErrorBoundaryProps) {
+  const { t } = useI18n()
+  return (
+    <WidgetErrorBoundaryInner
+      {...props}
+      message={t('widgets.kit.renderError')}
+    />
+  )
 }

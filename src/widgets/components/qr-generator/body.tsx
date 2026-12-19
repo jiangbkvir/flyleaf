@@ -18,13 +18,10 @@ import {
 } from '@/lib/model/widgets/qrcode'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
 
-const LEVELS: Array<{ value: QrErrorCorrection; label: string; hint: string }> = [
-  { value: 'L', label: 'L', hint: '容错 7%' },
-  { value: 'M', label: 'M', hint: '容错 15%' },
-  { value: 'Q', label: 'Q', hint: '容错 25%' },
-  { value: 'H', label: 'H', hint: '容错 30%' },
-]
+const LEVELS: QrErrorCorrection[] = ['L', 'M', 'Q', 'H']
 
 const QR_DEFAULTS: { text: string; level: QrErrorCorrection } = {
   text: '',
@@ -36,6 +33,7 @@ function isQrLevel(value: unknown): value is QrErrorCorrection {
 }
 
 export default function QrGeneratorBody() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('qr-generator')
   const { width, height } = useCardViewport()
   const { data: config, update } = useWidgetCard(QR_DEFAULTS)
   const text = typeof config.text === 'string' ? config.text : ''
@@ -60,7 +58,7 @@ export default function QrGeneratorBody() {
     }
     if (content.length > QR_MAX_TEXT_LENGTH) {
       setDataUrl('')
-      setError(`内容不能超过 ${QR_MAX_TEXT_LENGTH} 个字符`)
+      setError(t('states.tooLong', { count: QR_MAX_TEXT_LENGTH }))
       setGenerating(false)
       return
     }
@@ -78,7 +76,7 @@ export default function QrGeneratorBody() {
         .catch(() => {
           if (cancelled) return
           setDataUrl('')
-          setError('内容过长或无法编码，请缩短后重试')
+          setError(t('states.invalid'))
           setGenerating(false)
         })
     }, 160)
@@ -87,13 +85,13 @@ export default function QrGeneratorBody() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [content, level])
+  }, [content, level, t])
 
   function copyContent() {
     if (!content) return
     void navigator.clipboard?.writeText(content).then(() => {
       setCopied(true)
-      toast.success('二维码内容已复制')
+      toast.success(t('states.copied'))
       window.setTimeout(() => setCopied(false), 1200)
     })
   }
@@ -104,15 +102,15 @@ export default function QrGeneratorBody() {
       onValueChange={(value) => update({ level: value as QrErrorCorrection })}
     >
       <SelectTrigger
-        aria-label="二维码容错级别"
+        aria-label={t('fields.level')}
         className={cn('px-2', tiny ? 'h-7 text-[10px]' : 'h-8 text-[11px]')}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {LEVELS.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label} · {item.hint}
+          <SelectItem key={item} value={item}>
+            {item} · {t(`levels.${item}`)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -126,18 +124,18 @@ export default function QrGeneratorBody() {
         size="icon-sm"
         onClick={copyContent}
         disabled={!content}
-        aria-label="复制二维码内容"
+        aria-label={t('actions.copy')}
       >
         {copied ? <Check className="size-3.5 text-accent" /> : <Copy className="size-3.5" />}
       </Button>
       {dataUrl ? (
         <Button asChild variant="ghost" size="icon-sm">
-          <a href={dataUrl} download="flyleaf-qrcode.png" aria-label="下载二维码">
+          <a href={dataUrl} download="flyleaf-qrcode.png" aria-label={t('actions.download')}>
             <Download className="size-3.5" />
           </a>
         </Button>
       ) : (
-        <Button variant="ghost" size="icon-sm" disabled aria-label="下载二维码">
+        <Button variant="ghost" size="icon-sm" disabled aria-label={t('actions.download')}>
           <Download className="size-3.5" />
         </Button>
       )}
@@ -146,7 +144,7 @@ export default function QrGeneratorBody() {
         size="icon-sm"
         onClick={() => update({ text: '' })}
         disabled={!text}
-        aria-label="清空内容"
+        aria-label={t('actions.clear')}
       >
         <X className="size-3.5" />
       </Button>
@@ -161,8 +159,8 @@ export default function QrGeneratorBody() {
             <Textarea
               value={text}
               onChange={(event) => update({ text: event.target.value })}
-              placeholder="输入文字或链接"
-              aria-label="二维码内容"
+              placeholder={t('placeholders.input')}
+              aria-label={t('fields.content')}
               rows={1}
               className="h-9 min-h-0 flex-1 resize-none py-1.5 text-[11px] leading-relaxed"
             />
@@ -170,7 +168,7 @@ export default function QrGeneratorBody() {
               {dataUrl ? (
                 <img
                   src={dataUrl}
-                  alt="二维码缩略图"
+                  alt={t('states.thumbnail')}
                   className="size-full object-contain p-0.5"
                 />
               ) : (
@@ -191,8 +189,8 @@ export default function QrGeneratorBody() {
           <Textarea
             value={text}
             onChange={(event) => update({ text: event.target.value })}
-            placeholder="输入文字或链接，实时生成二维码"
-            aria-label="二维码内容"
+            placeholder={t('placeholders.realtime')}
+            aria-label={t('fields.content')}
             rows={1}
             className={cn(
               'min-h-0 w-full resize-none py-1.5 leading-relaxed',
@@ -209,8 +207,8 @@ export default function QrGeneratorBody() {
           <Textarea
             value={text}
             onChange={(event) => update({ text: event.target.value })}
-            placeholder="输入文字或链接，实时生成二维码"
-            aria-label="二维码内容"
+            placeholder={t('placeholders.realtime')}
+            aria-label={t('fields.content')}
             rows={2}
             className={cn(
               'min-h-0 flex-1 resize-none py-2 leading-relaxed',
@@ -229,14 +227,14 @@ export default function QrGeneratorBody() {
           {dataUrl ? (
             <img
               src={dataUrl}
-              alt="二维码预览"
+              alt={t('states.preview')}
               className="max-h-full max-w-full rounded-lg bg-white p-1.5 shadow-sm"
             />
           ) : (
             <div className="flex flex-col items-center gap-1.5 text-center text-fg-subtle">
               <QrCode className="size-8" strokeWidth={1.5} />
               <p className="text-[11px] leading-relaxed">
-                {error ? error : '输入内容后自动生成二维码'}
+                {error ? error : t('states.empty')}
               </p>
             </div>
           )}
@@ -251,7 +249,7 @@ export default function QrGeneratorBody() {
       {error && dataUrl ? <p className="shrink-0 text-[11px] text-red-500">{error}</p> : null}
       {!tiny && dataUrl ? (
         <p className="shrink-0 text-center text-[10px] text-fg-subtle">
-          已生成 · 可下载 PNG 或复制原文
+          {t('states.generated')}
         </p>
       ) : null}
     </div>

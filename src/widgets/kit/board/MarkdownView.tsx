@@ -1,11 +1,21 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { useI18n, type MessageTranslator } from '@/lib/i18n'
 
-export function MarkdownView({ content }: { content: string }) {
+export function MarkdownView({
+  content,
+  translate,
+}: {
+  content: string
+  translate?: MessageTranslator
+}) {
+  const i18n = useI18n()
+  const t = translate ?? i18n.t
+
   if (!content.trim()) {
     return (
       <p className="px-1 py-6 text-center text-xs text-fg-subtle">
-        暂无内容，点击「编辑」开始记录。
+        {t('widgets.board.markdownEmpty')}
       </p>
     )
   }

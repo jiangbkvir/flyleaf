@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
 import { SEED_SITES } from '@/config/seed-sites'
+import { LocalizedError } from '@/lib/i18n'
 import { emptyToolsData } from '@/lib/model/tools/data'
 import { PublicPage } from '@/features/public'
 import type { PublicProfile } from '@/types'
@@ -88,7 +89,7 @@ describe('PublicPage 数据加载与视图', () => {
   })
 
   it('加载失败时展示可返回扉页的错误状态', async () => {
-    getPublicProfileMock.mockRejectedValue(new Error('主页未公开'))
+    getPublicProfileMock.mockRejectedValue(new LocalizedError('主页未公开'))
 
     render(<PublicPage slug="tester" />)
 
@@ -97,5 +98,16 @@ describe('PublicPage 数据加载与视图', () => {
     })
     expect(screen.getByText('主页未公开')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '回到扉页' })).toHaveAttribute('href', '/')
+  })
+
+  it('加载失败遇到未知异常时只展示本地兜底文案', async () => {
+    getPublicProfileMock.mockRejectedValue(new Error('upstream profile failure'))
+
+    render(<PublicPage slug="tester" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('主页加载失败')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('upstream profile failure')).not.toBeInTheDocument()
   })
 })

@@ -38,6 +38,8 @@ function isolatedGitEnvironment(): NodeJS.ProcessEnv {
     'GIT_PREFIX',
     'GIT_QUARANTINE_PATH',
     'GIT_WORK_TREE',
+    'PUSS_COMMAND_ALLOW_MAIN_COMMIT',
+    'PUSS_COMMAND_ALLOW_PUSH',
   ]) {
     delete env[key]
   }
@@ -192,10 +194,11 @@ function pushLine(
 function runPrePush(
   repository: ReturnType<typeof createPrePushRepository>,
   lines: string[],
+  options: { allowRelease?: boolean } = {},
 ) {
-  const env = {
-    ...isolatedGitEnvironment(),
-    PUSS_COMMAND_ALLOW_PUSH: '1',
+  const env = isolatedGitEnvironment()
+  if (options.allowRelease !== false) {
+    env.PUSS_COMMAND_ALLOW_PUSH = '1'
   }
   return spawnSync('bash', [repository.hook, 'origin', 'https://example.invalid/flyleaf.git'], {
     cwd: repository.cwd,
@@ -269,6 +272,13 @@ describe('工程版本与测试命令契约', () => {
       'git push --atomic "$REMOTE" "$MAIN" "$DEV" "refs/tags/$RELEASE_TAG"',
     )
     expect(source).toContain('git push --atomic "$REMOTE" "$MAIN" "$DEV"')
+  })
+
+  it('合并提交标题与正文根据 dev 历史动态生成', () => {
+    const source = read('puss.command')
+    expect(source).not.toContain('合并 dev 分支（v')
+    expect(source).toContain('node scripts/release-message.mjs')
+    expect(source).toContain('-m "$RELEASE_MERGE_MESSAGE" "$DEV"')
   })
 
   it('Vitest 收集前端、Worker 与脚本测试', () => {
@@ -528,5 +538,116 @@ describe('发布 Tag 推送门禁', { timeout: gitIntegrationTimeout }, () => {
 
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain('不匹配')
+  })
+})
+
+describe('日常 dev 推送门禁', { timeout: gitIntegrationTimeout }, () => {
+  it('允许在 dev 分支快进推送到 origin/dev', () => {
+    const repository = createPrePushRepository()
+    git(repository.cwd, 'switch', 'dev')
+    const result = runPrePush(
+      repository,
+      [
+        pushLine(
+          'refs/heads/dev',
+          repository.headOid,
+          'refs/heads/dev',
+          repository.baseOid,
+        ),
+      ],
+      { allowRelease: false },
+    )
+
+    expect(result.status, result.stderr).toBe(0)
+  })
+
+  it('拒绝从 main 分支直接推送 main', () => {
+    const repository = createPrePushRepository('3.0.0', '3.0.0')
+    const result = runPrePush(
+      repository,
+      [
+        pushLine(
+          'refs/heads/main',
+          repository.headOid,
+          'refs/heads/main',
+          repository.baseOid,
+        ),
+      ],
+      { allowRelease: false },
+    )
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('dev')
+  })
+
+  it('拒绝从 dev 把本地分支推送到远程 main', () => {
+    const repository = createPrePushRepository()
+    git(repository.cwd, 'switch', 'dev')
+    const result = runPrePush(
+      repository,
+      [
+        pushLine(
+          'refs/heads/dev',
+          repository.headOid,
+          'refs/heads/main',
+          repository.baseOid,
+        ),
+      ],
+      { allowRelease: false },
+    )
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('origin/dev')
+  })
+
+  it('拒绝普通 dev 推送夹带 Tag', () => {
+    const repository = createPrePushRepository()
+    git(repository.cwd, 'switch', 'dev')
+    execFileSync(
+      'git',
+      ['tag', '-a', 'v3.0.1', '-m', '发布 v3.0.1', repository.headOid],
+      {
+        cwd: repository.cwd,
+        env: isolatedGitEnvironment(),
+        stdio: 'pipe',
+      },
+    )
+    const tagOid = git(repository.cwd, 'rev-parse', 'v3.0.1')
+    const result = runPrePush(
+      repository,
+      [
+        pushLine(
+          'refs/heads/dev',
+          repository.headOid,
+          'refs/heads/dev',
+          repository.baseOid,
+        ),
+        pushLine('refs/tags/v3.0.1', tagOid, 'refs/tags/v3.0.1', zeroOid),
+      ],
+      { allowRelease: false },
+    )
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('origin/dev')
+  })
+
+  it('拒绝非快进覆盖远程 dev', () => {
+    const repository = createPrePushRepository()
+    git(repository.cwd, 'switch', 'dev')
+    const result = runPrePush(
+      repository,
+      [
+        pushLine(
+          'refs/heads/dev',
+          repository.baseOid,
+          'refs/heads/dev',
+          repository.headOid,
+        ),
+      ],
+      { allowRelease: false },
+    )
+
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('快进')
   })
 })

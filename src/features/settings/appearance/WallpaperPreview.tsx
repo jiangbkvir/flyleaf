@@ -1,8 +1,11 @@
 import { Image } from 'lucide-react'
 import { useApp } from '@/store/app-store'
+import { useI18n } from '@/lib/i18n'
+import { wallpaperTitle } from '@/features/wallpaper'
 
 export function WallpaperPreview() {
   const { settings } = useApp()
+  const { t } = useI18n()
   const { appearance } = settings
   const { wallpaper } = appearance
   const isColor = wallpaper.kind === 'color'
@@ -40,19 +43,23 @@ export function WallpaperPreview() {
       <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-white">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-white/60">当前壁纸</p>
-          <p className="mt-0.5 text-sm font-medium">{wallpaper.title || '自定义背景'}</p>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-white/60">
+            {t('settingsWallpaperPreview.current')}
+          </p>
+          <p className="mt-0.5 text-sm font-medium">
+            {wallpaperTitle(t, wallpaper)}
+          </p>
         </div>
         <span className="rounded-full border border-white/20 bg-black/25 px-2.5 py-1 text-[10px] backdrop-blur-md">
           {wallpaper.kind === 'dynamic'
-            ? '动态'
+            ? t('settingsWallpaperPreview.kinds.dynamic')
             : wallpaper.kind === 'color'
-              ? '纯色'
+              ? t('settingsWallpaperPreview.kinds.color')
               : wallpaper.kind === 'bing'
-                ? '必应'
+                ? t('settingsWallpaperPreview.kinds.bing')
                 : wallpaper.kind.startsWith('custom')
-                  ? '本机'
-                  : '官方'}
+                  ? t('settingsWallpaperPreview.kinds.local')
+                  : t('settingsWallpaperPreview.kinds.official')}
         </span>
       </div>
     </div>

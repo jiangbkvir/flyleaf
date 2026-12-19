@@ -1,3 +1,5 @@
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
+
 export interface WorldClockCity {
   id: string
   name: string
@@ -18,6 +20,10 @@ export interface FormatTimeOptions {
   hour12?: boolean
   showSeconds?: boolean
 }
+
+type WorldClockPeriodTranslate = (
+  key: 'status.am' | 'status.pm',
+) => string
 
 export const WORLD_CLOCK_CITIES: WorldClockCity[] = [
   { id: 'beijing', name: '北京', country: '中国', timeZone: 'Asia/Shanghai' },
@@ -79,6 +85,8 @@ function pad(value: number) {
 export function formatTimeParts(
   parts: ZonedTimeParts,
   { hour12 = false, showSeconds = true }: FormatTimeOptions = {},
+  locale = 'zh-CN',
+  translate?: WorldClockPeriodTranslate,
 ) {
   const minute = `${pad(parts.minute)}${showSeconds ? `:${pad(parts.second)}` : ''}`
   if (!hour12) {
@@ -86,7 +94,15 @@ export function formatTimeParts(
   }
   return {
     time: `${parts.hour % 12 || 12}:${minute}`,
-    period: parts.hour < 12 ? '上午' : '下午',
+    period:
+      new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true })
+        .formatToParts(new Date(2000, 0, 1, parts.hour))
+        .find((part) => part.type === 'dayPeriod')?.value ??
+      translate?.(parts.hour < 12 ? 'status.am' : 'status.pm') ??
+      translateCurrentWidgetMessage(
+        'world-clock',
+        parts.hour < 12 ? 'status.am' : 'status.pm',
+      ),
   }
 }
 
@@ -94,10 +110,12 @@ export function formatClockTime(
   date: Date,
   timeZone: string,
   options: FormatTimeOptions = {},
+  locale = 'zh-CN',
+  translate?: WorldClockPeriodTranslate,
 ) {
   const parts = getZonedTimeParts(date, timeZone)
   if (!parts) return '--:--'
-  const { time, period } = formatTimeParts(parts, options)
+  const { time, period } = formatTimeParts(parts, options, locale, translate)
   return period ? `${period} ${time}` : time
 }
 
@@ -120,11 +138,12 @@ export function formatOffsetFromLocal(
   date: Date,
   timeZone: string,
   localOffsetMinutes = -date.getTimezoneOffset(),
+  localLabel = translateCurrentWidgetMessage('world-clock', 'status.local'),
 ) {
   const offset = getTimeZoneOffsetMinutes(date, timeZone)
   if (offset === null) return '—'
   const diff = offset - localOffsetMinutes
-  if (diff === 0) return '本地'
+  if (diff === 0) return localLabel
   const abs = Math.abs(diff)
   const hours = (abs / 60).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
   return `${diff > 0 ? '+' : '-'}${hours}h`
@@ -150,10 +169,22 @@ export function getCalendarDayOffset(
   return Math.round((targetDay - referenceDay) / 86_400_000)
 }
 
-export function formatDayOffset(offset: number | null) {
+type DayOffsetTranslate = (
+  key: 'today' | 'tomorrow' | 'yesterday' | 'day' | 'dayPositive',
+  params?: Record<string, string | number>,
+) => string
+
+export function formatDayOffset(
+  offset: number | null,
+  translate?: DayOffsetTranslate,
+) {
   if (offset === null) return '—'
-  if (offset === 0) return '今天'
-  if (offset === 1) return '明天'
-  if (offset === -1) return '昨天'
-  return offset > 0 ? `+${offset} 天` : `${offset} 天`
+  const t =
+    translate ??
+    ((key, params) =>
+      translateCurrentWidgetMessage('world-clock', `status.${key}`, params))
+  if (offset === 0) return t('today')
+  if (offset === 1) return t('tomorrow')
+  if (offset === -1) return t('yesterday')
+  return t(offset > 0 ? 'dayPositive' : 'day', { count: offset })
 }

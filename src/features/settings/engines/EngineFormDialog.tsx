@@ -17,6 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ENGINE_CATEGORIES } from '@/config/search-engines'
+import { useI18n } from '@/lib/i18n'
+import { engineCategoryLabel } from '@/lib/model/search/engine-display'
 import type { SearchEngine, SearchEngineCategory } from '@/types'
 
 export interface EngineFormValues {
@@ -54,6 +56,7 @@ export function EngineFormDialog({
   editing: SearchEngine | null
   onSubmit: (values: EngineFormValues) => void
 }) {
+  const { t } = useI18n()
   const [form, setForm] = useState<EngineFormValues>(() => formFromEngine(editing))
 
   useEffect(() => {
@@ -64,24 +67,27 @@ export function EngineFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-6" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{editing ? '编辑搜索引擎' : '添加自定义搜索引擎'}</DialogTitle>
+          <DialogTitle>
+            {editing
+              ? t('settingsEngine.editTitle')
+              : t('settingsEngine.addTitle')}
+          </DialogTitle>
           <DialogDescription>
-            在搜索地址中使用 <code className="rounded bg-tile px-1">{"{q}"}</code>{' '}
-            代表搜索词，例如 https://example.com/search?q={'{q}'}
+            {t('settingsEngine.description')}
           </DialogDescription>
         </DialogHeader>
         <div className="mt-5 space-y-3.5">
           <div>
-            <Label htmlFor="engine-name">名称</Label>
+            <Label htmlFor="engine-name">{t('settingsEngine.name')}</Label>
             <Input
               id="engine-name"
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-              placeholder="例如：站内搜索"
+              placeholder={t('settingsEngine.namePlaceholder')}
             />
           </div>
           <div>
-            <Label htmlFor="engine-category">分类</Label>
+            <Label htmlFor="engine-category">{t('settingsEngine.category')}</Label>
             <Select
               value={form.category}
               onValueChange={(value) =>
@@ -94,14 +100,14 @@ export function EngineFormDialog({
               <SelectContent>
                 {ENGINE_CATEGORIES.map((category) => (
                   <SelectItem key={category} value={category}>
-                    {category}
+                    {engineCategoryLabel(t, category)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label htmlFor="engine-url">搜索地址</Label>
+            <Label htmlFor="engine-url">{t('settingsEngine.searchUrl')}</Label>
             <Input
               id="engine-url"
               value={form.urlTemplate}
@@ -113,7 +119,7 @@ export function EngineFormDialog({
             />
           </div>
           <div>
-            <Label htmlFor="engine-host">图标域名（可选）</Label>
+            <Label htmlFor="engine-host">{t('settingsEngine.iconHost')}</Label>
             <Input
               id="engine-host"
               value={form.host}
@@ -125,10 +131,10 @@ export function EngineFormDialog({
         </div>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
-            取消
+            {t('common.cancel')}
           </Button>
           <Button size="sm" onClick={() => onSubmit(form)}>
-            {editing ? '保存' : '添加'}
+            {editing ? t('common.save') : t('common.add')}
           </Button>
         </div>
       </DialogContent>

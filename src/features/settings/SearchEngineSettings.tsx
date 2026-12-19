@@ -19,9 +19,12 @@ import { SortableEngineRow } from './engines/SortableEngineRow'
 import { useEngineSettings } from './engines/use-engine-settings'
 import { useApp } from '@/store/app-store'
 import type { SearchEngine } from '@/types'
+import { useI18n } from '@/lib/i18n'
+import { engineDisplayName } from '@/lib/model/search/engine-display'
 
 export function SearchEngineSettings() {
   const { engines, settings, addEngine, updateEngine, deleteEngine, restoreEngines } = useApp()
+  const { t } = useI18n()
   const {
     filter,
     setFilter,
@@ -49,11 +52,11 @@ export function SearchEngineSettings() {
 
   function saveEngine(form: EngineFormValues) {
     if (!form.name.trim()) {
-      toast.error('请填写引擎名称')
+      toast.error(t('settingsPanels.fillEngineName'))
       return
     }
     if (!form.urlTemplate.includes('{q}')) {
-      toast.error('搜索地址必须包含 {q} 占位符')
+      toast.error(t('settingsPanels.engineTemplate'))
       return
     }
     const duplicate = engines.some(
@@ -62,7 +65,7 @@ export function SearchEngineSettings() {
         engine.name.trim().toLowerCase() === form.name.trim().toLowerCase(),
     )
     if (duplicate) {
-      toast.error('已存在同名搜索引擎')
+      toast.error(t('settingsPanels.duplicateEngine'))
       return
     }
     if (editing) {
@@ -72,7 +75,7 @@ export function SearchEngineSettings() {
         urlTemplate: form.urlTemplate.trim(),
         host: form.host.trim() || undefined,
       })
-      toast.success('搜索引擎已更新')
+      toast.success(t('settingsPanels.engineUpdated'))
     } else {
       addEngine({
         name: form.name,
@@ -80,7 +83,7 @@ export function SearchEngineSettings() {
         urlTemplate: form.urlTemplate,
         host: form.host,
       })
-      toast.success('已添加自定义搜索引擎')
+      toast.success(t('settingsPanels.engineAdded'))
     }
     setDialogOpen(false)
   }
@@ -88,17 +91,17 @@ export function SearchEngineSettings() {
   return (
     <div className="space-y-7">
       <SettingsSection
-        title="搜索引擎"
-        description="拖动排序、开关显隐；点击名称可设为当前默认引擎。"
+        title={t('settingsPanels.searchEngines')}
+        description={t('settingsPanels.searchEnginesDescription')}
       >
         <SettingsCard>
-          <SettingsField label="搜索引擎" htmlFor="settings-engine-filter">
+          <SettingsField label={t('settingsPanels.searchEngines')} htmlFor="settings-engine-filter">
             <div className="flex gap-2">
               <Input
                 id="settings-engine-filter"
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
-                placeholder="搜索引擎"
+                placeholder={t('search.enginePlaceholder')}
                 className="h-11 rounded-xl sm:h-9"
               />
               <Button
@@ -107,7 +110,7 @@ export function SearchEngineSettings() {
                 onClick={openAdd}
               >
                 <Plus className="size-3.5" />
-                添加
+                {t('settingsPanels.addEngine')}
               </Button>
             </div>
           </SettingsField>
@@ -134,7 +137,7 @@ export function SearchEngineSettings() {
               </SortableContext>
               {enabled.length === 0 ? (
                 <p className="px-3.5 py-6 text-center text-xs text-fg-subtle">
-                  至少启用一个搜索引擎
+                  {t('settingsPanels.atLeastOneEngine')}
                 </p>
               ) : null}
             </SettingsRowList>
@@ -143,7 +146,7 @@ export function SearchEngineSettings() {
       </SettingsSection>
 
       {hidden.length > 0 ? (
-        <SettingsSection title={`已隐藏 · ${hidden.length}`} description="开关即可恢复到搜索框。">
+        <SettingsSection title={t('settingsPanels.hiddenEngines', { count: hidden.length })} description={t('settingsPanels.hiddenEnginesDescription')}>
           <SettingsCard>
             <HiddenEngineList engines={hidden} onRestore={toggleEngine} />
           </SettingsCard>
@@ -153,7 +156,7 @@ export function SearchEngineSettings() {
       <SettingsCard>
         <SettingsActionRow
           icon={<RotateCcw />}
-          label="恢复默认搜索引擎"
+          label={t('settingsPanels.restoreEngines')}
           onClick={() => setConfirmRestore(true)}
         />
       </SettingsCard>
@@ -170,8 +173,10 @@ export function SearchEngineSettings() {
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-        title={`删除「${deleting?.name ?? ''}」？`}
-        description="自定义搜索引擎删除后无法恢复。"
+        title={t('settingsPanels.deleteEngineTitle', {
+          name: deleting ? engineDisplayName(t, deleting) : '',
+        })}
+        description={t('settingsPanels.deleteEngineDescription')}
         onConfirm={() => {
           if (deleting) deleteEngine(deleting.id)
           setDeleting(null)
@@ -181,9 +186,9 @@ export function SearchEngineSettings() {
       <ConfirmDialog
         open={confirmRestore}
         onOpenChange={setConfirmRestore}
-        title="恢复默认搜索引擎？"
-        description="自定义引擎与隐藏状态将被清除，恢复为 51 个内置引擎。"
-        confirmLabel="恢复默认"
+        title={t('settingsPanels.restoreEnginesTitle')}
+        description={t('settingsPanels.restoreEnginesDescription')}
+        confirmLabel={t('settingsPanels.restore')}
         onConfirm={restoreEngines}
       />
     </div>

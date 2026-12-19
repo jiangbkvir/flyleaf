@@ -8,6 +8,7 @@ import {
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
 import { SettingsActionRow } from '@/components/settings/SettingsSection'
+import { useI18n } from '@/lib/i18n'
 import type { LinkItem } from '@/types'
 import { SortableLinkRow } from './SortableLinkRow'
 
@@ -30,6 +31,8 @@ export function LinkListCard({
   onToggle,
   onAdd,
 }: LinkListCardProps) {
+  const { t } = useI18n()
+
   return (
     <>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -50,10 +53,14 @@ export function LinkListCard({
       </DndContext>
       {links.length === 0 ? (
         <div className="flex min-h-11 items-center justify-center px-3.5 text-[11px] text-fg-subtle">
-          这个分类还没有网址
+          {t('settingsSite.emptyLinks')}
         </div>
       ) : null}
-      <SettingsActionRow icon={<Plus />} label="添加网址" onClick={onAdd} />
+      <SettingsActionRow
+        icon={<Plus />}
+        label={t('settingsSite.addLink')}
+        onClick={onAdd}
+      />
     </>
   )
 }

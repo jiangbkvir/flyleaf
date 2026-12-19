@@ -73,12 +73,13 @@ GitHub Pages 版把首屏设置、搜索引擎与书签保存在当前浏览器�
 
 日常开发遵循 [AI Coding 规范](AI_CODING.md) 与根目录 [AGENTS.md](AGENTS.md)：
 
-- 所有开发都在 `dev` 分支完成。AI 可以创建清晰的本地提交，但不得推送、合并 `main`、创建 Tag/Release 或发布 Chrome 扩展。
+- 所有开发都在 `dev` 分支完成。AI 可以创建清晰的本地提交，并且只允许快进推送到 `origin/dev`；不得直接修改或推送 `main`、主动合并 `dev → main`、推送其他分支或 Tag、创建 Release 或发布 Chrome 扩展。
 - 提交标题必须使用中文 Conventional Commits，格式为 `<type>(<scope>)!: 中文描述`，例如 `feat(settings): 重新设计关于模块`。`commit-msg` hook 会拒绝英文描述、未知类型和格式错误的提交。
-- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): 发布 vX.Y.Z` 提交，再以中文提交信息合并 `dev → main`。
+- 仓库所有者检查改动后运行 `./puss.command`。脚本要求工作树干净并同步 `origin/main`，交互选择 `patch`、`minor`、`major` 或自定义 `X.Y.Z`，自动同步 `package.json` 与 `package-lock.json` 版本，执行完整验证和扩展构建，创建 `chore(release): 发布 vX.Y.Z` 提交，再根据本次提交提炼中文合并标题与完整变更清单，以 `--no-ff` 合并 `dev → main`。
 - 版本提升时，脚本会先让本地 `dev` 与本次 `main` 合并提交保持一致，再创建指向该提交的 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；纯文档选择 `skip` 时原子推送 `main` 与 `dev`，不创建 Tag。
 - `package.json` 的 `version` 是唯一版本源。GitHub Actions 只会在 `main` 上的版本严格高于推送前版本时执行统一 Release：创建或校验 Tag、分别打包，再发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店；纯文档合并不会触发发布。
-- 首次克隆可执行 `npm run hooks:install`（直接运行 `./puss.command` 也会自动安装）。hooks 会阻止向 `main` 日常提交以及绕过发布脚本的 `git push`。
+- 首次克隆可执行 `npm run hooks:install`（直接运行 `./puss.command` 也会自动安装）。hooks 只放行 `dev → origin/dev` 的普通快进推送，阻止向 `main`、Tag 或其他分支推送，以及绕过发布脚本的原子发布。
+- GitHub 仓库对 `main` 的分支保护应与本地 hooks 同时启用：非管理员只能通过 PR 合并，禁止强推和删除，仓库管理员保留手动运行 `./puss.command` 所需的绕过权限。配置与限制见 [GitHub 主分支保护](docs/github-main-protection.md)。
 - 发布成功后，GitHub Release 的 `flyleaf-extension-v<版本>.zip` 可用于手动加载；Chrome 应用商店上架仍取决于 Google 审核。
 
 `Frontend CI` 在 `dev` 推送和面向 `main` 的 PR 中分别展示“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”Job；它不访问生产、不部署。预算阈值、安全响应头的平台限制和本地复现命令见[开发质量门禁](docs/quality-gates.md)。
@@ -305,7 +306,7 @@ migrations/
 .githooks/
   pre-commit         阻止在非 dev 分支提交
   commit-msg         校验中文 Conventional Commits
-  pre-push           阻止绕过发布脚本的推送
+  pre-push           普通只允许 dev；发布只允许脚本授权
 scripts/
   commit-message.mjs 提交信息格式与中文校验
   release.mjs        版本校验、递增与部署判定
@@ -313,6 +314,8 @@ scripts/
   build-extension.mjs 构建扩展并注入统一版本
 puss.command         手动发布入口（dev → main）
 AI_CODING.md         AI 编码、验证与发布规范
+docs/
+  github-main-protection.md  GitHub 服务端 main 分支保护
 .github/workflows/
   ci.yml             dev 与 PR 的多 Job 质量检查与构建，不部署
   release.yml        Tag 门禁、打包与 Cloudflare / Pages / Release / Chrome 商店发布

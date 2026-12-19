@@ -6,6 +6,7 @@ import {
   SettingsNotice,
   SettingsRowList,
 } from '@/components/settings/SettingsSection'
+import { useI18n } from '@/lib/i18n'
 import { STATIC_MODE } from '@/lib/platform/runtime'
 
 interface DataManagementSectionProps {
@@ -25,24 +26,26 @@ export function DataManagementSection({
   onChromeFileChange,
   onDownloadBackup,
 }: DataManagementSectionProps) {
+  const { t } = useI18n()
+
   return (
     <SettingsCard>
       <SettingsRowList>
         <SettingsActionRow
           icon={<Download />}
-          label="导出备份"
+          label={t('settingsData.exportBackup')}
           disabled={disabled}
           onClick={onDownloadBackup}
         />
         <SettingsActionRow
           icon={<Upload />}
-          label="导入备份"
+          label={t('settingsData.importBackup')}
           disabled={disabled}
           onClick={() => fileRef.current?.click()}
         />
         <SettingsActionRow
           icon={<Bookmark />}
-          label="导入 Chrome 书签"
+          label={t('settingsData.importChrome')}
           disabled={disabled}
           onClick={() => chromeFileRef.current?.click()}
         />
@@ -72,17 +75,14 @@ export function DataManagementSection({
       <div className="space-y-2 p-3.5">
         <SettingsNotice>
           {STATIC_MODE
-            ? '设置、搜索引擎与网址保存在 localStorage；备忘录、待办、工具布局与必应缓存保存在 IndexedDB，不需要登录。'
-            : '设置、搜索引擎与网址保存在 localStorage；备忘录、待办、工具布局与必应缓存保存在 IndexedDB。登录后才会额外同步到云端。'}
+            ? t('settingsData.storageStatic')
+            : t('settingsData.storageCloud')}
         </SettingsNotice>
         <SettingsNotice icon={<Bookmark className="size-3.5" />}>
-          支持 Chrome 导出的书签 HTML：Chrome 菜单 → 书签和清单 → 导出书签。
-          导入后文件夹会转换为分类与分组，只新增书签，不覆盖当前主题、搜索引擎和布局设置。
+          {t('settingsData.chromeHelp')}
         </SettingsNotice>
         <SettingsNotice icon={<HardDrive className="size-3.5" />}>
-          备份会按工具拆分卡片配置，某个文件损坏时只跳过对应卡片，并兼容导入旧版 JSON
-          备份。备份包含设置、搜索引擎、全部网址、备忘录、待办与工具布局，不包含 IndexedDB
-          中的本机图片/视频壁纸，导入后需重新选择。
+          {t('settingsData.backupHelp')}
         </SettingsNotice>
       </div>
     </SettingsCard>

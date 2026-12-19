@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { LinkItem } from '@/types'
 import { normalizeUrl } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import { toast } from 'sonner'
 
 export function LinkFormDialog({
@@ -29,6 +30,7 @@ export function LinkFormDialog({
   onSubmit: (data: { title: string; url: string; icon?: string; description?: string }, groupId: string) => void
   mode?: 'add' | 'edit'
 }) {
+  const { t } = useI18n()
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [icon, setIcon] = useState('')
@@ -46,22 +48,22 @@ export function LinkFormDialog({
 
   function submit() {
     if (!title.trim()) {
-      toast.error('请填写网址名称')
+      toast.error(t('components.linkForm.nameRequired'))
       return
     }
     const normalized = normalizeUrl(url)
     if (!normalized) {
-      toast.error('请填写网址')
+      toast.error(t('components.linkForm.urlRequired'))
       return
     }
     try {
       new URL(normalized)
     } catch {
-      toast.error('网址格式不正确')
+      toast.error(t('components.linkForm.urlInvalid'))
       return
     }
     if (!groupId) {
-      toast.error('当前分类还没有可保存的分组')
+      toast.error(t('components.linkForm.groupMissing'))
       return
     }
     onSubmit(
@@ -80,35 +82,37 @@ export function LinkFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-6" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{mode === 'add' ? '添加网址' : '编辑网址'}</DialogTitle>
-          <DialogDescription>
-            图标留空时会自动尝试获取站点 favicon，失败后使用名称首字。
-          </DialogDescription>
+          <DialogTitle>
+            {mode === 'add'
+              ? t('components.linkForm.addTitle')
+              : t('components.linkForm.editTitle')}
+          </DialogTitle>
+          <DialogDescription>{t('components.linkForm.description')}</DialogDescription>
         </DialogHeader>
 
         <div className="mt-5 space-y-3.5">
           <div>
-            <Label htmlFor="link-title">名称</Label>
+            <Label htmlFor="link-title">{t('components.linkForm.name')}</Label>
             <Input
               id="link-title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="例如：GitHub"
+              placeholder={t('components.linkForm.namePlaceholder')}
               autoFocus
             />
           </div>
           <div>
-            <Label htmlFor="link-url">网址</Label>
+            <Label htmlFor="link-url">{t('components.linkForm.url')}</Label>
             <Input
               id="link-url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="github.com"
+              placeholder={t('components.linkForm.urlPlaceholder')}
               spellCheck={false}
             />
           </div>
           <div>
-            <Label htmlFor="link-icon">图标 URL（可选）</Label>
+            <Label htmlFor="link-icon">{t('components.linkForm.icon')}</Label>
             <Input
               id="link-icon"
               value={icon}
@@ -118,12 +122,12 @@ export function LinkFormDialog({
             />
           </div>
           <div>
-            <Label htmlFor="link-desc">描述（可选）</Label>
+            <Label htmlFor="link-desc">{t('components.linkForm.descriptionLabel')}</Label>
             <Textarea
               id="link-desc"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="一句话说明这个站点"
+              placeholder={t('components.linkForm.descriptionPlaceholder')}
               className="min-h-16"
             />
           </div>
@@ -131,10 +135,10 @@ export function LinkFormDialog({
 
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
-            取消
+            {t('common.cancel')}
           </Button>
           <Button size="sm" onClick={submit}>
-            {mode === 'add' ? '添加' : '保存'}
+            {mode === 'add' ? t('common.add') : t('common.save')}
           </Button>
         </div>
       </DialogContent>

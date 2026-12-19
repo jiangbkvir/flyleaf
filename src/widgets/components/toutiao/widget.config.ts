@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'toutiao',
-  title: '头条热搜',
-  description: '60s API 实时资讯',
   icon: Flame,
-  category: '资讯',
+  category: 'news',
   order: 80,
   autoAdd: false,
   size: { w: 4, h: 3 },

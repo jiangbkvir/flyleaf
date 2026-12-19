@@ -1,3 +1,6 @@
+import type { MessageTranslator } from '@/lib/i18n'
+import type { SupportedLocale } from '@/types'
+
 export const LUNAR_MONTH_NAMES = [
   '正月',
   '二月',
@@ -53,6 +56,7 @@ const MONTH_LOOKUP = new Map<string, number>([
 ])
 
 export interface LunarDateParts {
+  relatedYear: number
   month: number
   day: number
   leap: boolean
@@ -88,9 +92,19 @@ export function getLunarDateParts(date: Date): LunarDateParts | null {
     const findPart = (type: string) =>
       parts.find((part) => (part.type as string) === type)?.value
     const yearName = findPart('yearName')
+    const relatedYear = Number(
+      findPart('relatedYear') ?? findPart('year') ?? date.getFullYear(),
+    )
     const rawMonth = findPart('month')
     const rawDay = findPart('day')
-    if (!rawMonth || !rawDay) return null
+    if (
+      !rawMonth ||
+      !rawDay ||
+      !Number.isInteger(relatedYear) ||
+      relatedYear <= 0
+    ) {
+      return null
+    }
     const leap = rawMonth.startsWith('闰')
     const monthName = leap ? rawMonth.slice(1) : rawMonth
     const month = MONTH_LOOKUP.get(monthName)
@@ -103,6 +117,7 @@ export function getLunarDateParts(date: Date): LunarDateParts | null {
         ? LUNAR_DAY_NAMES[dayNumber - 1]
         : rawDay
     return {
+      relatedYear,
       month,
       day: dayNumber,
       leap,
@@ -119,6 +134,24 @@ export function lunarDateText(date: Date): string {
   const parts = getLunarDateParts(date)
   if (!parts) return ''
   return `${parts.yearName ? `${parts.yearName}年 ` : ''}${parts.monthName}${parts.dayName}`
+}
+
+export function formatLunarDate(
+  parts: LunarDateParts,
+  locale: SupportedLocale,
+  translate: MessageTranslator,
+  keys: { named: string; numeric: string },
+): string {
+  const useNamed =
+    (locale === 'zh-CN' || locale === 'zh-TW') && Boolean(parts.yearName)
+  return translate(useNamed ? keys.named : keys.numeric, {
+    year: parts.relatedYear,
+    yearName: parts.yearName ?? '',
+    month: parts.month,
+    monthName: parts.monthName,
+    day: parts.day,
+    dayName: parts.dayName,
+  })
 }
 
 export function nextLunarOccurrence(

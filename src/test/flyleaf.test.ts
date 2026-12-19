@@ -18,6 +18,7 @@ import {
 import { reindexSiteData } from '@/lib/model/bookmarks/site-data'
 import { formatClockDate } from '@/lib/format/date-format'
 import { lunarDateText } from '@/lib/model/widgets/lunar'
+import { publicProfileUrl } from '@/lib/model/share/share'
 import { effectStyle } from '@/config/themes'
 import { hostnameOf, initialsOf, normalizeUrl, parseDirectUrl } from '@/lib/utils'
 import { isHttpUrl, isSafeIconUrl } from '../../worker/sanitize'
@@ -76,6 +77,15 @@ describe('公开主页 URL 安全过滤', () => {
     expect(isHttpUrl('https://user:password@example.com')).toBe(false)
     expect(isHttpUrl('https://bad host.example/path')).toBe(false)
     expect(isHttpUrl('https://example.com/\nheader')).toBe(false)
+  })
+
+  it('生成公开主页地址时不会重复末尾斜杠', () => {
+    expect(publicProfileUrl('https://nav.diaomao.icu/', 'alice')).toBe(
+      'https://nav.diaomao.icu/u/alice',
+    )
+    expect(publicProfileUrl('https://example.com/base', 'alice')).toBe(
+      'https://example.com/base/u/alice',
+    )
   })
 
   it('备份 schema 拒绝非 HTTP(S) 网址和搜索模板', () => {

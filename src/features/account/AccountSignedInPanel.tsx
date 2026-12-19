@@ -1,6 +1,7 @@
 import { Check, Loader2, LogOut, UserRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAccount } from '@/store/account-store'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { AccountProfileSection } from './AccountProfileSection'
 import { AccountShareSection } from './AccountShareSection'
@@ -8,11 +9,16 @@ import { AccountSyncSection } from './AccountSyncSection'
 
 export function AccountSignedInPanel() {
   const { user, syncState, syncError, logout, setAccountOpen } = useAccount()
+  const { t } = useI18n()
 
   if (!user) return null
 
   const syncLabel =
-    syncState === 'syncing' ? '同步中' : syncState === 'error' ? '同步失败' : '已同步'
+    syncState === 'syncing'
+      ? t('account.sync.statusSyncing')
+      : syncState === 'error'
+        ? t('account.sync.statusError')
+        : t('account.sync.statusSynced')
 
   return (
     <div className="space-y-5">
@@ -62,7 +68,7 @@ export function AccountSignedInPanel() {
           }}
         >
           <LogOut className="size-3.5" />
-          退出登录
+          {t('account.sync.logout')}
         </Button>
       </div>
     </div>

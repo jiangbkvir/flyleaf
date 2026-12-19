@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, LoaderCircle, Timer } from 'lucide-react'
 import { useContainerWidth } from 'react-grid-layout'
 import { Toaster } from 'sonner'
-import { SITE } from '@/config/site'
 import { STATIC_MODE } from '@/lib/platform/runtime'
 import { Header } from '@/features/header'
 import {
@@ -28,8 +27,10 @@ import { ToolPageSwitcher } from './components/ToolPageSwitcher'
 import { useToolCards } from './hooks/use-tool-cards'
 import { useToolDragMerge } from './hooks/use-tool-drag-merge'
 import { useToolPages } from './hooks/use-tool-pages'
+import { useDocumentMetadata, useI18n } from '@/lib/i18n'
 
 function ToolsPageLoading() {
+  const { t } = useI18n()
   return (
     <div
       className="flex min-h-svh items-center justify-center text-fg-subtle"
@@ -37,12 +38,13 @@ function ToolsPageLoading() {
       aria-live="polite"
     >
       <LoaderCircle className="mr-2 size-4 animate-spin" />
-      <span className="text-xs tracking-wide">正在载入工具页</span>
+      <span className="text-xs tracking-wide">{t('toolsPage.loading')}</span>
     </div>
   )
 }
 
 function ToolsPageContent() {
+  const { t } = useI18n()
   const { width, containerRef, mounted } = useContainerWidth()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
@@ -90,11 +92,11 @@ function ToolsPageContent() {
       />
 
       {store.pages.length > 1 ? (
-        <nav aria-label="工具页切换">
+        <nav aria-label={t('toolsPage.navigation')}>
           <div className="fixed left-1 top-1/2 z-40 -translate-y-1/2 sm:left-4">
             <MotionIconButton
-              aria-label="上一页"
-              title="上一页（←）"
+              aria-label={t('toolsPage.previous')}
+              title={t('toolsPage.previousWithShortcut')}
               onClick={() => stepPage(-1)}
               effect="tilt"
               className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition-colors hover:text-fg sm:size-10"
@@ -103,8 +105,8 @@ function ToolsPageContent() {
           </div>
           <div className="fixed right-1 top-1/2 z-40 -translate-y-1/2 sm:right-4">
             <MotionIconButton
-              aria-label="下一页"
-              title="下一页（→）"
+              aria-label={t('toolsPage.next')}
+              title={t('toolsPage.nextWithShortcut')}
               onClick={() => stepPage(1)}
               effect="tilt"
               className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition-colors hover:text-fg sm:size-10"
@@ -152,7 +154,7 @@ function ToolsPageContent() {
 
         <footer className="mt-10 pb-4 text-center text-[10px] tracking-[0.18em] text-fg-subtle">
           <Timer className="mr-1 inline size-3" />
-          资讯来源：60s API（{SITE.name}） · 本地优先，数据只属于你
+          {t('toolsPage.footer', { name: t('common.appName') })}
         </footer>
       </main>
 
@@ -181,7 +183,7 @@ function ToolsPageContent() {
 
       {settingsMounted || settingsOpen ? (
         <LazyBoundary
-          label="设置"
+          label={t('settings.title')}
           variant="dialog"
           resetKey={settingsOpen}
           onClose={() => {
@@ -201,7 +203,7 @@ function ToolsPageContent() {
       ) : null}
       {wallpaperMounted || wallpaperOpen ? (
         <LazyBoundary
-          label="壁纸库"
+          label={t('home.wallpaperLibrary')}
           variant="dialog"
           resetKey={wallpaperOpen}
           onClose={() => {
@@ -231,6 +233,8 @@ function ToolsPageContent() {
 }
 
 export default function ToolsPage() {
+  const { t } = useI18n()
+  useDocumentMetadata(t('toolsPage.metaTitle'), t('toolsPage.metaDescription'))
   const { dataReady } = useApp()
   return dataReady ? <ToolsPageContent /> : <ToolsPageLoading />
 }

@@ -5,23 +5,28 @@ import {
 } from '@/components/settings/SettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { useApp } from '@/store/app-store'
+import { useI18n } from '@/lib/i18n'
 
 export function SearchBehaviourSection() {
   const { settings, updateSearch } = useApp()
+  const { t } = useI18n()
 
   return (
     <SettingsCard>
       <SettingsRowList>
         <SettingsRow
-          label="搜索框显示引擎名称"
-          description="关闭后搜索框前只显示当前搜索引擎图标。"
+          label={t('settingsPanels.showEngineName')}
+          description={t('settingsPanels.showEngineNameDescription')}
         >
           <Switch
             checked={settings.search.showEngineName === true}
             onCheckedChange={(checked) => updateSearch({ showEngineName: checked })}
           />
         </SettingsRow>
-        <SettingsRow label="新标签页打开结果" description="关闭后在当前页跳转到搜索结果。">
+        <SettingsRow
+          label={t('settingsPanels.openInNewTab')}
+          description={t('settingsPanels.openInNewTabDescription')}
+        >
           <Switch
             checked={settings.search.openInNewTab}
             onCheckedChange={(checked) => updateSearch({ openInNewTab: checked })}

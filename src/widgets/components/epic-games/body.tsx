@@ -12,13 +12,10 @@ import {
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { CardTabs } from '@/components/CardTabs'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
 
 type EpicTabId = 'free' | 'upcoming'
-
-const EPIC_TABS: { id: EpicTabId; label: string }[] = [
-  { id: 'free', label: '本周免费' },
-  { id: 'upcoming', label: '即将免费' },
-]
 
 function GameCover({ game, dense }: { game: EpicGame; dense: boolean }) {
   const [failed, setFailed] = useState(false)
@@ -70,10 +67,14 @@ function GameRow({
   game,
   dense,
   showDescription,
+  t,
+  locale,
 }: {
   game: EpicGame
   dense: boolean
   showDescription: boolean
+  t: ReturnType<typeof useWidgetI18n<typeof zhCNMessages>>['t']
+  locale: string
 }) {
   const content = (
     <>
@@ -96,7 +97,7 @@ function GameRow({
                 : 'bg-accent/15 text-accent',
             )}
           >
-            {game.isFreeNow ? '免费中' : '预告'}
+            {game.isFreeNow ? t('states.free') : t('states.announced')}
           </span>
         </span>
         {!dense && game.seller ? (
@@ -110,7 +111,9 @@ function GameRow({
           </span>
         ) : null}
         <span className="mt-1 flex min-w-0 items-center gap-2 text-[10px] text-fg-subtle">
-          <span className="shrink-0 truncate">{epicDeadlineLabel(game)}</span>
+          <span className="shrink-0 truncate">
+            {epicDeadlineLabel(game, locale, (key, params) => t(`deadline.${key}`, params))}
+          </span>
           {game.originalPriceDesc ? (
             <span className="shrink-0 text-fg-subtle line-through decoration-fg-subtle/60">
               {game.originalPriceDesc}
@@ -148,6 +151,7 @@ function GameRow({
 }
 
 export default function EpicGamesBody() {
+  const { t, locale } = useWidgetI18n<typeof zhCNMessages>('epic-games')
   const { settings } = useApp()
   const api = settings.quote?.api
   const { width, height } = useCardViewport()
@@ -202,19 +206,19 @@ export default function EpicGamesBody() {
       <div className="flex shrink-0 items-center gap-1.5">
         <CardTabs
           value={activeTab}
-          options={EPIC_TABS.map((tab) => ({
-            value: tab.id,
-            label: tab.label,
-            hint: !loading && !error ? String(counts[tab.id]) : undefined,
+          options={(['free', 'upcoming'] as const).map((id) => ({
+            value: id,
+            label: t(`tabs.${id}`),
+            hint: !loading && !error ? String(counts[id]) : undefined,
           }))}
           onChange={setActiveTab}
-          label="Epic 免费游戏分类"
+          label={t('meta.title')}
           className="min-w-0 shrink"
         />
         <WidgetRefreshButton
           onRefresh={() => setReloadKey((key) => key + 1)}
           loading={loading}
-          label="刷新 Epic 免费游戏"
+          label={t('actions.refresh')}
           className="ml-auto"
         />
       </div>
@@ -224,21 +228,21 @@ export default function EpicGamesBody() {
           <EpicSkeleton />
         ) : error && games.length === 0 ? (
           <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 text-center">
-            <p className="text-xs text-fg-subtle">Epic 免费游戏加载失败</p>
+            <p className="text-xs text-fg-subtle">{t('states.error')}</p>
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
               className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-tile/60 px-2.5 py-1 text-[11px] text-fg-muted transition hover:text-fg"
             >
               <RefreshCw className="size-3" />
-              重试
+              {t('states.retry')}
             </button>
           </div>
         ) : visibleGames.length === 0 ? (
           <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-1.5 text-center">
             <Gamepad2 className="size-4 text-fg-subtle" />
             <p className="text-xs text-fg-subtle">
-              {activeTab === 'free' ? '本周暂无免费游戏' : '暂无即将免费的游戏'}
+              {activeTab === 'free' ? t('states.noFree') : t('states.noUpcoming')}
             </p>
           </div>
         ) : (
@@ -253,6 +257,8 @@ export default function EpicGamesBody() {
                   game={game}
                   dense={dense || narrow}
                   showDescription={roomy && !narrow && !dense}
+                  t={t}
+                  locale={locale}
                 />
               </li>
             ))}

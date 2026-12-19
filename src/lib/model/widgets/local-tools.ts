@@ -1,3 +1,5 @@
+import { currentLocale, translateCurrentWidgetMessage } from '@/lib/i18n/current'
+
 export interface PasswordOptions {
   length: number
   lowercase: boolean
@@ -113,14 +115,17 @@ export function convertTemperature(value: number, from: TempUnit, to: TempUnit):
   return celsius + 273.15
 }
 
-export function formatConvertedValue(value: number): string {
+export function formatConvertedValue(
+  value: number,
+  locale = currentLocale(),
+): string {
   if (!Number.isFinite(value)) return '—'
   if (value === 0) return '0'
   const absolute = Math.abs(value)
   if (absolute >= 1e12 || absolute < 1e-6) {
     return value.toExponential(6).replace(/\.?0+e/, 'e')
   }
-  return value.toLocaleString('zh-CN', { maximumSignificantDigits: 10 })
+  return value.toLocaleString(locale, { maximumSignificantDigits: 10 })
 }
 
 export type HealthSex = 'male' | 'female'
@@ -151,10 +156,21 @@ export function calculateBmr(input: HealthInput): number {
 
 export type BmiTone = 'low' | 'normal' | 'high' | 'obese' | 'muted'
 
-export function bmiCategory(bmi: number): { label: string; tone: BmiTone } {
-  if (bmi <= 0) return { label: '请输入数据', tone: 'muted' }
-  if (bmi < 18.5) return { label: '偏瘦', tone: 'low' }
-  if (bmi < 24) return { label: '正常', tone: 'normal' }
-  if (bmi < 28) return { label: '偏胖', tone: 'high' }
-  return { label: '肥胖', tone: 'obese' }
+type BmiTranslate = (key: `category.${BmiTone}`) => string
+
+export function bmiCategory(
+  bmi: number,
+  translate?: BmiTranslate,
+): { label: string; tone: BmiTone } {
+  const category = (tone: BmiTone) => ({
+    label:
+      translate?.(`category.${tone}`) ??
+      translateCurrentWidgetMessage('health', `category.${tone}`),
+    tone,
+  })
+  if (bmi <= 0) return category('muted')
+  if (bmi < 18.5) return category('low')
+  if (bmi < 24) return category('normal')
+  if (bmi < 28) return category('high')
+  return category('obese')
 }

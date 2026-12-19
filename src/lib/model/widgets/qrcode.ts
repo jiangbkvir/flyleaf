@@ -1,5 +1,6 @@
 import jsQR from 'jsqr'
 import * as QRCode from 'qrcode'
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
 
 export const QR_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 export const QR_DECODE_MAX_EDGE = 1600
@@ -18,11 +19,15 @@ export interface QrDecodeSize {
   scale: number
 }
 
-export function qrImageFileError(file: QrImageFile): string | null {
-  if (!file.type.startsWith('image/')) return '请选择图片文件'
-  if (!Number.isFinite(file.size) || file.size <= 0) return '图片文件无效'
+export function qrImageFileError(
+  file: QrImageFile,
+  translate: (key: 'invalidType' | 'invalidFile' | 'tooLarge', params?: { count: number }) => string = (key, params) =>
+    translateCurrentWidgetMessage('qr-decoder', `states.${key}`, params),
+): string | null {
+  if (!file.type.startsWith('image/')) return translate('invalidType')
+  if (!Number.isFinite(file.size) || file.size <= 0) return translate('invalidFile')
   if (file.size > QR_IMAGE_MAX_BYTES) {
-    return `图片不能超过 ${QR_IMAGE_MAX_BYTES / 1024 / 1024} MB`
+    return translate('tooLarge', { count: QR_IMAGE_MAX_BYTES / 1024 / 1024 })
   }
   return null
 }

@@ -7,6 +7,7 @@ import { AppearanceSettings } from './AppearanceSettings'
 import { GeneralSettings } from './GeneralSettings'
 import { SearchEngineSettings } from './SearchEngineSettings'
 import { SiteSettings } from './SiteSettings'
+import { useI18n } from '@/lib/i18n'
 
 export type SettingsTab = 'appearance' | 'search' | 'sites' | 'general'
 
@@ -26,6 +27,7 @@ export function SettingsSheet({
   onPrefetchWallpaper?: () => void
 }) {
   const isMobile = useIsMobile()
+  const { t } = useI18n()
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -34,9 +36,9 @@ export function SettingsSheet({
         className="z-[60]"
         aria-describedby="settings-description"
       >
-        <SheetTitle className="sr-only">设置</SheetTitle>
+        <SheetTitle className="sr-only">{t('settings.title')}</SheetTitle>
         <SheetDescription id="settings-description" className="sr-only">
-          管理扉页的外观、壁纸、搜索引擎、网址与通用选项。
+          {t('settings.description')}
         </SheetDescription>
 
         {isMobile ? (
@@ -51,9 +53,9 @@ export function SettingsSheet({
               <Settings2 className="size-4" />
             </span>
             <div>
-              <h2 className="text-base font-semibold leading-tight text-fg">设置</h2>
+              <h2 className="text-base font-semibold leading-tight text-fg">{t('settings.title')}</h2>
               <p className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">
-                {SITE.latin} Preferences
+                {t('common.brandLatin')} {t('settings.title')}
               </p>
             </div>
           </div>
@@ -68,19 +70,19 @@ export function SettingsSheet({
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="appearance">
                 <Palette className="size-3.5 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-data-[state=active]:rotate-6 group-data-[state=active]:scale-110" />
-                外观
+                {t('settings.appearance')}
               </TabsTrigger>
               <TabsTrigger value="search">
                 <Search className="size-3.5 transition-transform duration-300 ease-out group-hover:scale-110 group-data-[state=active]:rotate-6 group-data-[state=active]:scale-110" />
-                搜索
+                {t('settings.search')}
               </TabsTrigger>
               <TabsTrigger value="sites">
                 <Globe2 className="size-3.5 transition-transform duration-300 ease-out group-hover:rotate-6 group-hover:scale-110 group-data-[state=active]:-rotate-6 group-data-[state=active]:scale-110" />
-                网址
+                {t('settings.sites')}
               </TabsTrigger>
               <TabsTrigger value="general">
                 <SlidersHorizontal className="size-3.5 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110 group-data-[state=active]:rotate-6 group-data-[state=active]:scale-110" />
-                通用
+                {t('settings.general')}
               </TabsTrigger>
             </TabsList>
 
@@ -105,8 +107,8 @@ export function SettingsSheet({
         </div>
 
         <div className="mt-auto flex items-center justify-between border-t border-[var(--line)] px-5 py-3 text-[10px] text-fg-subtle">
-          <span>{SITE.name} · {SITE.latin}</span>
-          <span>v{SITE.version} · 本地优先 · 可选云同步</span>
+          <span>{t('common.appName')} · {t('common.brandLatin')}</span>
+          <span>{t('settings.footer', { version: SITE.version })}</span>
         </div>
       </SheetContent>
     </Sheet>

@@ -8,7 +8,6 @@ function fakeWidget(
 ): WidgetDefinition {
   return {
     id: 'demo',
-    title: '示例',
     icon: (() => null) as unknown as WidgetDefinition['icon'],
     size: { w: 4, h: 3 },
     maxRows: 4,

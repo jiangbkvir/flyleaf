@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { AdminNoteStyle } from '../src/types'
 import { publicUser, sha256 } from './auth'
 import app from './index'
 import type { AdminNoteRow, UserRow } from './types'
@@ -6,6 +7,7 @@ import type { AdminNoteRow, UserRow } from './types'
 const SITE_ORIGIN = 'https://nav.diaomao.icu'
 const ADMIN_COOKIE = 'admin-cookie-token'
 const MEMBER_COOKIE = 'member-cookie-token'
+const ADMIN_NOTE_MUTATION_WITH_TRIGGER_CHANGES = 2
 
 interface StoredSession {
   user_id: string
@@ -24,6 +26,7 @@ interface PublicNote {
   version: number
   createdAt: number
   updatedAt: number
+  style?: AdminNoteStyle
 }
 
 interface NoteResponse {
@@ -47,6 +50,7 @@ class AdminNotesD1 {
   sessions = new Map<string, StoredSession>()
   notes = new Map<string, AdminNoteRow>()
   revision = 0
+  adminNoteMutationChanges = ADMIN_NOTE_MUTATION_WITH_TRIGGER_CHANGES
   rateLimits = new Map<string, StoredRateLimit>()
 
   prepare(query: string) {
@@ -95,23 +99,29 @@ class AdminNotesStatement {
         created_at: Number(this.values[5]),
         updated_at: Number(this.values[6]),
         deleted_at: null,
+        style:
+          this.values[7] === null || this.values[7] === undefined
+            ? null
+            : String(this.values[7]),
       }
       this.database.notes.set(note.id, note)
       this.database.revision += 1
       return mutation(1)
     }
     if (query.startsWith('UPDATE admin_notes SET title =')) {
-      const [title, body, now, id, version] = this.values
+      const [title, body, style, now, id, version] = this.values
       const note = this.database.notes.get(String(id))
       if (!note || note.deleted_at !== null || note.version !== Number(version)) {
         return mutation(0)
       }
       note.title = String(title)
       note.body = String(body)
+      note.style =
+        style === null || style === undefined ? null : String(style)
       note.version += 1
       note.updated_at = Number(now)
       this.database.revision += 1
-      return mutation(1)
+      return mutation(this.database.adminNoteMutationChanges)
     }
     if (query.startsWith('UPDATE admin_notes SET deleted_at =')) {
       const [now, updatedAt, id, version] = this.values
@@ -123,7 +133,7 @@ class AdminNotesStatement {
       note.version += 1
       note.updated_at = Number(updatedAt)
       this.database.revision += 1
-      return mutation(1)
+      return mutation(this.database.adminNoteMutationChanges)
     }
     if (query.startsWith('INSERT INTO sessions')) {
       this.database.sessions.set(String(this.values[0]), {
@@ -186,7 +196,7 @@ class AdminNotesStatement {
     const query = this.query
     if (
       query.startsWith(
-        'SELECT id, title, body, version, created_at, updated_at FROM admin_notes',
+        'SELECT id, title, body, version, created_at, updated_at, style FROM admin_notes',
       )
     ) {
       const notes = [...this.database.notes.values()]
@@ -202,6 +212,7 @@ class AdminNotesStatement {
           version: note.version,
           created_at: note.created_at,
           updated_at: note.updated_at,
+          style: note.style ?? null,
         }))
       return { results: notes as T[] }
     }
@@ -304,6 +315,7 @@ function seedNote(
     created_at: 1,
     updated_at: 1,
     deleted_at: null,
+    style: null,
     ...overrides,
   }
   database.notes.set(note.id, note)
@@ -667,6 +679,120 @@ describe('管理员笔记删除', () => {
   })
 })
 
+describe('管理员笔记样式', () => {
+  it('公开读取会解析合法样式并忽略存储中的损坏样式', async () => {
+    const { database, env } = await makeEnvironment()
+    seedNote(database, {
+      id: 'note_0000000000000001',
+      updated_at: 20,
+      style: JSON.stringify({
+        color: '#9AD0FF',
+        fontSize: 22,
+        x: 0.25,
+        y: 0.75,
+        rotation: -2.5,
+      }),
+    })
+    seedNote(database, {
+      id: 'note_0000000000000002',
+      updated_at: 10,
+      style: '{broken',
+    })
+
+    const response = await request(env, '/api/admin-notes', { origin: null })
+
+    expect(response.status).toBe(200)
+    const payload = (await response.json()) as {
+      notes: PublicNote[]
+      revision: number
+    }
+    expect(payload.notes[0]?.style).toEqual({
+      color: '#9ad0ff',
+      fontSize: 22,
+      x: 0.25,
+      y: 0.75,
+      rotation: -2.5,
+    })
+    expect(payload.notes[1]).not.toHaveProperty('style')
+    expect(Object.keys(payload.notes[1] ?? {}).sort()).toEqual([
+      'body',
+      'createdAt',
+      'id',
+      'title',
+      'updatedAt',
+      'version',
+    ])
+  })
+
+  it('管理员创建便利贴时保存归一化样式', async () => {
+    const { database, env } = await makeEnvironment()
+
+    const response = await writeJson(
+      env,
+      '/api/admin-notes',
+      'POST',
+      {
+        title: '彩色便利贴',
+        body: '正文',
+        style: {
+          color: '#9AD0FF',
+          fontSize: 22,
+          x: 0.25,
+          y: 0.75,
+          rotation: 2.5,
+        },
+      },
+      ADMIN_COOKIE,
+    )
+
+    expect(response.status).toBe(201)
+    const payload = (await response.json()) as NoteResponse
+    expect(payload.note.style).toEqual({
+      color: '#9ad0ff',
+      fontSize: 22,
+      x: 0.25,
+      y: 0.75,
+      rotation: 2.5,
+    })
+    expect(
+      JSON.parse(database.notes.get(payload.note.id)?.style ?? 'null'),
+    ).toEqual(payload.note.style)
+  })
+
+  it('仅拖动位置时保留已有颜色、字号与旋转', async () => {
+    const { database, env } = await makeEnvironment()
+    seedNote(database, {
+      version: 2,
+      style: JSON.stringify({
+        color: '#ffe98a',
+        fontSize: 20,
+        rotation: 1.5,
+      }),
+    })
+    database.revision = 3
+
+    const response = await writeJson(
+      env,
+      '/api/admin-notes/note_0000000000000001',
+      'PATCH',
+      { style: { x: 0.2, y: 0.8 }, version: 2 },
+      ADMIN_COOKIE,
+    )
+
+    expect(response.status).toBe(200)
+    const payload = (await response.json()) as NoteResponse
+    expect(payload.note.style).toEqual({
+      color: '#ffe98a',
+      fontSize: 20,
+      rotation: 1.5,
+      x: 0.2,
+      y: 0.8,
+    })
+    expect(payload.note.version).toBe(3)
+    expect(payload.revision).toBe(4)
+  })
+})
+
 describe('管理员笔记输入校验', () => {
   it.each([
     ['空标题', { title: '   ', body: '正文' }, 'invalid_title'],
@@ -674,6 +800,22 @@ describe('管理员笔记输入校验', () => {
     ['非文本标题', { title: 123, body: '正文' }, 'invalid_title'],
     ['空正文', { title: '标题', body: '   ' }, 'invalid_body'],
     ['超长正文', { title: '标题', body: '字'.repeat(4001) }, 'invalid_body'],
+    ['空样式', { title: '标题', body: '正文', style: {} }, 'invalid_style'],
+    [
+      '越界位置',
+      { title: '标题', body: '正文', style: { x: 2 } },
+      'invalid_style',
+    ],
+    [
+      '非法颜色',
+      { title: '标题', body: '正文', style: { color: 'red' } },
+      'invalid_style',
+    ],
+    [
+      '未知样式字段',
+      { title: '标题', body: '正文', style: { shadow: true } },
+      'invalid_style',
+    ],
     ['缺少字段', {}, 'invalid_title'],
   ])('创建时拒绝%s', async (_label, body, code) => {
     const { database, env } = await makeEnvironment()
@@ -699,6 +841,7 @@ describe('管理员笔记输入校验', () => {
     ['没有更新字段', { version: 1 }, 'invalid_note'],
     ['超长标题', { title: '字'.repeat(81), version: 1 }, 'invalid_title'],
     ['空正文', { body: '   ', version: 1 }, 'invalid_body'],
+    ['非法样式', { style: { fontSize: 99 }, version: 1 }, 'invalid_style'],
   ])('更新时拒绝%s', async (_label, body, code) => {
     const { database, env } = await makeEnvironment()
     seedNote(database)

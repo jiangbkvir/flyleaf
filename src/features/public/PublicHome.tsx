@@ -10,9 +10,11 @@ import { MotionIconLink } from '@/components/motion/MotionIconControl'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import type { PublicProfile } from '@/types'
+import { useI18n } from '@/lib/i18n'
 
 export function PublicHome({ data, slug }: { data: PublicProfile; slug: string }) {
   const { settings } = useApp()
+  const { t } = useI18n()
   const showNavOnHome = settings.layout.showNavOnHome
 
   function scrollToBookmarks() {
@@ -38,7 +40,7 @@ export function PublicHome({ data, slug }: { data: PublicProfile; slug: string }
             className="glass-tile flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-fg-muted transition-colors hover:text-fg"
             icon={<LayoutGrid className="size-3.5" />}
           >
-            工具
+            {t('public.tools')}
           </MotionIconLink>
         }
       />
@@ -80,7 +82,7 @@ export function PublicHome({ data, slug }: { data: PublicProfile; slug: string }
                 type="button"
                 onClick={scrollToBookmarks}
                 className="absolute inset-x-0 bottom-8 mx-auto flex size-9 items-center justify-center rounded-full text-fg-subtle transition hover:bg-tile hover:text-fg"
-                aria-label="浏览公开书签"
+                aria-label={t('public.browseBookmarks')}
               >
                 <ChevronDown className="animate-scroll-hint size-5" />
               </button>
@@ -102,7 +104,7 @@ export function PublicHome({ data, slug }: { data: PublicProfile; slug: string }
 
       {showNavOnHome ? null : (
         <footer className="relative pb-6 text-center text-[10px] tracking-[0.18em] text-fg-subtle">
-          {data.displayName} · 由扉页 Flyleaf 分享 · 数据实时来自云端
+          {t('public.sharedFooter', { name: data.displayName })}
         </footer>
       )}
 

@@ -8,13 +8,14 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 import {
-  ApiError,
   getMyProfile,
   getSession,
   putMyProfile,
   uploadMedia,
 } from '@/lib/api/cloud'
 import { getMedia } from '@/lib/storage/media-store'
+import { LocalizedError, localizedErrorMessage } from '@/lib/i18n'
+import { translateCurrent } from '@/lib/i18n/current'
 import { customMediaIds, stripTransientUrls } from '@/lib/model/share/share'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { conflictProfileFromError } from './conflict'
@@ -175,7 +176,11 @@ export function useAccountSync(options: AccountSyncOptions) {
       const clean = stripTransientUrls(snapshot)
       const response = await putMyProfile(clean, metaRef.current?.version ?? 0)
       if (userRef.current?.id !== currentUser.id || applyRevisionRef.current !== applyRevision) return
-      if (!response.profile) throw new Error('云端未确认本次同步，请重试')
+      if (!response.profile) {
+        throw new LocalizedError(
+          translateCurrent('account.toast.syncConfirmMissing'),
+        )
+      }
       updateMeta(response.profile)
       writeMarker(currentUser.id, {
         syncedAt: response.profile.updatedAt,
@@ -196,15 +201,15 @@ export function useAccountSync(options: AccountSyncOptions) {
         return
       }
       setSyncState('error')
-      const message =
-        error instanceof ApiError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : '同步失败'
+      const message = localizedErrorMessage(
+        error,
+        translateCurrent('account.toast.syncFailed'),
+      )
       setSyncError(message)
       if (!errorNotifiedRef.current) {
-        toast.error(`云端同步失败：${message}`)
+        toast.error(
+          translateCurrent('account.toast.syncFailedWithMessage', { message }),
+        )
         errorNotifiedRef.current = true
       }
     } finally {
@@ -294,7 +299,7 @@ export function useAccountSync(options: AccountSyncOptions) {
       } catch {
         if (!cancelled) {
           setStatus('anon')
-          setSyncError('无法连接云端服务')
+          setSyncError(translateCurrent('account.toast.cloudUnreachable'))
         }
       }
     }

@@ -18,10 +18,10 @@ import {
 import { AccountDialogs, preloadAccountDialog } from '@/features/account'
 import { LazyBoundary } from '@/components/async/LazyBoundary'
 import { useApp } from '@/store/app-store'
-import { SITE } from '@/config/site'
 import { cn } from '@/lib/utils'
 import { STATIC_MODE } from '@/lib/platform/runtime'
 import { useClockFullscreen } from '@/app/shell/use-clock-fullscreen'
+import { useDocumentMetadata, useI18n } from '@/lib/i18n'
 
 function loadClockDisplayFullscreen() {
   return import('@/widgets/clock-display-fullscreen')
@@ -35,6 +35,8 @@ const ClockDisplayFullscreen = lazy(() =>
 
 function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
   const { settings, dataReady } = useApp()
+  const { t } = useI18n()
+  useDocumentMetadata(t('home.metaTitle'), t('home.metaDescription'))
   const showNavOnHome = settings.layout.showNavOnHome
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
@@ -121,7 +123,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
                 type="button"
                 onClick={scrollToBookmarks}
                 className="absolute inset-x-0 bottom-8 mx-auto flex size-9 items-center justify-center rounded-full text-fg-subtle transition hover:bg-tile hover:text-fg"
-                aria-label="浏览我的书签"
+                aria-label={t('home.browseBookmarks')}
               >
                 <ChevronDown className="animate-scroll-hint size-5" />
               </button>
@@ -143,7 +145,10 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
 
       {showNavOnHome ? null : (
         <footer className="relative pb-6 text-center text-[10px] tracking-[0.18em] text-fg-subtle">
-          {SITE.name} · {SITE.latin.toUpperCase()} · 本地优先，数据只属于你
+          {t('app.footer', {
+            name: t('common.appName'),
+            latin: t('common.brandLatin').toUpperCase(),
+          })}
         </footer>
       )}
 
@@ -151,7 +156,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
         createPortal(
           <div data-clock-fullscreen-layer="true" className="contents">
             <LazyBoundary
-              label="全屏时钟"
+              label={t('header.clock')}
               variant="dialog"
               resetKey={clockFullscreenOpen}
               onClose={closeClockFullscreen}
@@ -164,7 +169,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
       ) : null}
       {settingsMounted || settingsOpen ? (
         <LazyBoundary
-          label="设置"
+          label={t('settings.title')}
           variant="dialog"
           resetKey={settingsOpen}
           onClose={() => {
@@ -184,7 +189,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
       ) : null}
       {wallpaperMounted || wallpaperOpen ? (
         <LazyBoundary
-          label="壁纸库"
+          label={t('home.wallpaperLibrary')}
           variant="dialog"
           resetKey={wallpaperOpen}
           onClose={() => {

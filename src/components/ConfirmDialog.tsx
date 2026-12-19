@@ -6,13 +6,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useI18n } from '@/lib/i18n'
 
 export function ConfirmDialog({
   open,
   onOpenChange,
   title,
   description,
-  confirmLabel = '确认删除',
+  confirmLabel,
   onConfirm,
 }: {
   open: boolean
@@ -22,6 +23,8 @@ export function ConfirmDialog({
   confirmLabel?: string
   onConfirm: () => void
 }) {
+  const { t } = useI18n()
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm p-6" aria-describedby={undefined}>
@@ -31,7 +34,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             variant="destructive"
@@ -41,7 +44,7 @@ export function ConfirmDialog({
               onOpenChange(false)
             }}
           >
-            {confirmLabel}
+            {confirmLabel ?? t('components.confirmDelete')}
           </Button>
         </div>
       </DialogContent>

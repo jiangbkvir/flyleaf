@@ -2,6 +2,7 @@ import { LogIn, UserRound } from 'lucide-react'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { useAccount } from '@/store/account-store'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 export function AccountButton({
   className,
@@ -11,6 +12,7 @@ export function AccountButton({
   onPrefetch?: () => void
 }) {
   const { status, user, syncState, setAccountOpen } = useAccount()
+  const { t } = useI18n()
 
   if (status === 'loading') {
     return (
@@ -36,8 +38,8 @@ export function AccountButton({
           'glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg',
           className,
         )}
-        aria-label="登录或注册"
-        title="登录 / 注册"
+        aria-label={t('header.loginOrRegister')}
+        title={t('header.loginOrRegister')}
         icon={<LogIn className="size-[17px]" strokeWidth={1.8} />}
       />
     )
@@ -54,7 +56,7 @@ export function AccountButton({
         'glass-tile relative flex size-10 items-center justify-center rounded-full text-fg transition-colors',
         className,
       )}
-      aria-label="打开账户与分享设置"
+      aria-label={t('header.accountSettings')}
       title={user.displayName}
       icon={
         <span className="accent-solid flex size-7 items-center justify-center rounded-full text-[11px] font-semibold text-[var(--accent-fg)]">

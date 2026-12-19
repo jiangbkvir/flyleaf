@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { fetchSixtyJson } from '@/lib/api/sixty'
 import { cn } from '@/lib/utils'
+import { useWidgetI18n } from '@/lib/i18n'
 import {
   WEATHER_CITY_PRESETS,
   formatWeatherDay,
@@ -27,11 +28,18 @@ import {
   normalizeWeatherCity,
   normalizeWeatherForecast,
   pickUpcomingHours,
+  weatherAirQualityKey,
+  weatherAirQualityLevelKey,
   weatherAqiTone,
+  weatherCityPresetIndex,
+  weatherConditionKey,
   weatherEndpoint,
   weatherForecastEndpoint,
   weatherGradient,
+  weatherLifeIndexKey,
+  weatherLifeIndexLevelKey,
   type WeatherForecast,
+  type WeatherLifeIndex,
   type WeatherNow,
 } from '@/lib/api/weather'
 import { useApp } from '@/store/app-store'
@@ -40,8 +48,63 @@ import { useWidgetCard } from '@/widgets/kit/card-context'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { hasLocateAttempted, locateCityFromPosition, markLocateAttempted } from './locate'
 import { Metric, WeatherIcon, WeatherSkeleton } from './parts'
+import zhCNMessages from './i18n/zh-CN'
+
+type WeatherTranslate = ReturnType<
+  typeof useWidgetI18n<typeof zhCNMessages>
+>['t']
+
+function conditionLabel(
+  value: string,
+  locale: string,
+  t: WeatherTranslate,
+): string {
+  const key = weatherConditionKey(value)
+  if (key) return t(`conditions.${key}` as Parameters<typeof t>[0])
+  if (locale === 'zh-CN' || locale === 'zh-TW') return value
+  return t('conditions.unknown')
+}
+
+function airQualityLabel(
+  quality: string,
+  level: number | null,
+  locale: string,
+  t: WeatherTranslate,
+): string {
+  const key = weatherAirQualityKey(quality) ?? weatherAirQualityLevelKey(level)
+  if (key) return t(`airQuality.${key}` as Parameters<typeof t>[0])
+  if (locale === 'zh-CN' || locale === 'zh-TW') return quality
+  return t('airQuality.unknown')
+}
+
+function lifeIndexView(
+  item: WeatherLifeIndex,
+  locale: string,
+  t: WeatherTranslate,
+) {
+  const nameKey = weatherLifeIndexKey(item.key || item.name)
+  const levelKey = weatherLifeIndexLevelKey(item.level)
+  const name = nameKey
+    ? t(`lifeIndices.names.${nameKey}` as Parameters<typeof t>[0])
+    : locale === 'zh-CN'
+      ? item.name
+      : t('lifeIndices.names.other' as Parameters<typeof t>[0])
+  const level = levelKey
+    ? t(`lifeIndices.levels.${levelKey}` as Parameters<typeof t>[0])
+    : locale === 'zh-CN'
+      ? item.level
+      : ''
+  const description =
+    locale === 'zh-CN'
+      ? item.description
+      : level
+        ? t('lifeIndices.genericDescription', { name, level })
+        : t('lifeIndices.genericDescriptionNoLevel', { name })
+  return { name, level, description }
+}
 
 export default function WeatherBody() {
+  const { t, locale } = useWidgetI18n<typeof zhCNMessages>('weather')
   const { settings } = useApp()
   const api = settings.quote?.api
   const { width, height } = useCardViewport()
@@ -53,7 +116,6 @@ export default function WeatherBody() {
   const [forecast, setForecast] = useState<WeatherForecast | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [errorText, setErrorText] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
   const requestRef = useRef(0)
 
@@ -76,19 +138,20 @@ export default function WeatherBody() {
       const requestId = ++requestRef.current
       if (!silent) setLoading(true)
       setError(false)
-      setErrorText(null)
       try {
         const [weatherRaw, forecastRaw] = await Promise.all([
           fetchSixtyJson<unknown>(weatherEndpoint(api, city)),
           fetchSixtyJson<unknown>(weatherForecastEndpoint(api, city, 7)).catch(() => null),
         ])
         if (requestId !== requestRef.current) return
-        const current = normalizeWeather(weatherRaw)
+        const current = normalizeWeather(
+          weatherRaw,
+          t('conditions.unknown'),
+        )
         if (current.error) {
           setData(null)
           setForecast(null)
           setError(true)
-          setErrorText(current.error)
           return
         }
         setData(current)
@@ -97,13 +160,12 @@ export default function WeatherBody() {
         if (requestId !== requestRef.current) return
         setData(null)
         setForecast(null)
-        setErrorText(null)
         setError(true)
       } finally {
         if (requestId === requestRef.current) setLoading(false)
       }
     },
-    [api, city],
+    [api, city, t],
   )
 
   useEffect(() => {
@@ -125,7 +187,6 @@ export default function WeatherBody() {
       setData(null)
       setForecast(null)
       setError(false)
-      setErrorText(null)
       setLoading(true)
       setOpen(false)
     },
@@ -136,30 +197,40 @@ export default function WeatherBody() {
     if (stored.city || hasLocateAttempted()) return
     markLocateAttempted()
     let cancelled = false
-    void locateCityFromPosition()
+    void locateCityFromPosition(locale)
       .then((found) => {
         if (!cancelled && found && !stored.city) applyCity(found)
       })
       .catch(() => {
-        // 自动定位失败时保留默认城市
+        // Keep the default city when auto-locate fails.
       })
     return () => {
       cancelled = true
     }
-  }, [applyCity, stored.city])
+  }, [applyCity, locale, stored.city])
 
   async function handleLocate() {
     setLocating(true)
     try {
-      const found = await locateCityFromPosition()
+      const found = await locateCityFromPosition(locale)
       if (found) {
         applyCity(found)
-        toast.success(`已切换到 ${found}`)
+        const presetIndex = weatherCityPresetIndex(found)
+        toast.success(
+          t('states.cityChanged', {
+            city:
+              presetIndex >= 0
+                ? t(
+                    `cities.city${presetIndex + 1}` as Parameters<typeof t>[0],
+                  )
+                : found,
+          }),
+        )
       } else {
-        toast.error('无法获取当前位置，请手动选择城市')
+        toast.error(t('states.locationUnavailable'))
       }
     } catch {
-      toast.error('定位失败，请允许定位权限或手动选择城市')
+      toast.error(t('states.locationFailed'))
     } finally {
       setLocating(false)
     }
@@ -171,11 +242,27 @@ export default function WeatherBody() {
   }
 
   const displayCity = data?.location.city || data?.location.name || city
-  const updateLabel = formatWeatherUpdated(data?.updatedAt, data?.updated)
+  const cityPreset = weatherCityPresetIndex(displayCity)
+  const displayCityLabel =
+    cityPreset >= 0
+      ? t(`cities.city${cityPreset + 1}` as Parameters<typeof t>[0])
+      : displayCity
+  const updateLabel = formatWeatherUpdated(data?.updatedAt, data?.updated, locale)
   const gradient = data ? weatherGradient(data.colors) : undefined
   const today = forecast?.daily[0]
   const daily = forecast?.daily.slice(0, 5) ?? []
   const hours = forecast ? pickUpcomingHours(forecast.hourly) : []
+  const currentCondition = data
+    ? conditionLabel(data.condition, locale, t)
+    : ''
+  const currentAirQuality = data?.airQuality
+    ? airQualityLabel(
+        data.airQuality.quality,
+        data.airQuality.level,
+        locale,
+        t,
+      )
+    : ''
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
@@ -193,14 +280,14 @@ export default function WeatherBody() {
               className="flex min-w-0 items-center gap-1 rounded-full bg-tile/50 px-2 py-1 text-[11px] font-medium text-fg-muted transition hover:bg-tile hover:text-fg"
             >
               <MapPin className="size-3 shrink-0 text-accent" />
-              <span className="truncate">{displayCity}</span>
+              <span className="truncate">{displayCityLabel}</span>
               <ChevronDown className="size-3 shrink-0 text-fg-subtle" />
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-64">
             <form onSubmit={handleCitySubmit} className="space-y-2">
               <label className="block text-[11px] font-medium text-fg-muted" htmlFor="weather-city">
-                切换城市
+                {t('fields.city')}
               </label>
               <div className="flex items-center gap-1.5 rounded-xl border border-[var(--line)] bg-field px-2">
                 <Search className="size-3.5 shrink-0 text-fg-subtle" />
@@ -208,19 +295,19 @@ export default function WeatherBody() {
                   id="weather-city"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
-                  placeholder="输入城市，如 杭州"
+                  placeholder={t('fields.cityPlaceholder')}
                   className="min-w-0 flex-1 bg-transparent py-1.5 text-xs text-fg outline-none placeholder:text-fg-subtle"
                 />
                 <button
                   type="submit"
                   className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-accent transition hover:bg-accent/10"
                 >
-                  确定
+                  {t('actions.confirm')}
                 </button>
               </div>
             </form>
             <div className="mt-2 flex flex-wrap gap-1">
-              {WEATHER_CITY_PRESETS.map((preset) => (
+              {WEATHER_CITY_PRESETS.map((preset, index) => (
                 <button
                   key={preset}
                   type="button"
@@ -232,7 +319,7 @@ export default function WeatherBody() {
                       : 'bg-tile/50 text-fg-subtle hover:bg-tile hover:text-fg',
                   )}
                 >
-                  {preset}
+                  {t(`cities.city${index + 1}` as Parameters<typeof t>[0])}
                 </button>
               ))}
             </div>
@@ -243,19 +330,19 @@ export default function WeatherBody() {
               className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-tile/60 px-2 py-1.5 text-[11px] font-medium text-fg-muted transition hover:bg-tile hover:text-fg disabled:opacity-60"
             >
               <LocateFixed className={cn('size-3.5', locating && 'animate-spin')} />
-              {locating ? '定位中…' : '使用当前位置'}
+              {locating ? t('states.locating') : t('actions.useLocation')}
             </button>
           </PopoverContent>
         </Popover>
 
         <div className="flex shrink-0 items-center gap-1">
           {!tiny && updateLabel ? (
-            <span className="text-[9px] tabular-nums text-fg-subtle">{updateLabel} 更新</span>
+            <span className="text-[9px] tabular-nums text-fg-subtle">{t('states.updated', { time: updateLabel })}</span>
           ) : null}
           <WidgetRefreshButton
             onRefresh={() => void load()}
             loading={loading}
-            label="刷新天气"
+            label={t('actions.refresh')}
           />
         </div>
       </div>
@@ -266,7 +353,7 @@ export default function WeatherBody() {
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
           <CloudSun className="size-7 text-fg-subtle" />
           <p className="text-xs text-fg-subtle">
-            {errorText ?? '天气加载失败，请检查城市或 API 设置'}
+            {t('states.loadFailed')}
           </p>
           <button
             type="button"
@@ -274,7 +361,7 @@ export default function WeatherBody() {
             className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-tile/60 px-2.5 py-1 text-[11px] text-fg-muted transition hover:text-fg"
           >
             <RefreshCw className="size-3" />
-            重试
+            {t('actions.retry')}
           </button>
         </div>
       ) : data ? (
@@ -321,25 +408,31 @@ export default function WeatherBody() {
                   </span>
                   {!tiny ? (
                     <span className="truncate text-[12px] font-medium text-white/90">
-                      {data.condition}
+                      {currentCondition}
                     </span>
                   ) : null}
                 </div>
                 <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] text-white/80">
                   {tiny ? (
-                    <span className="truncate">{data.condition}</span>
+                    <span className="truncate">{currentCondition}</span>
                   ) : today ? (
                     <span className="truncate">
-                      最高 {formatWeatherTemperature(today.maxTemperature)} · 最低{' '}
+                      {t('labels.high')} {formatWeatherTemperature(today.maxTemperature)} · {t('labels.low')}{' '}
                       {formatWeatherTemperature(today.minTemperature)}
                     </span>
                   ) : (
-                    <span className="truncate">{data.location.province || '实时天气'}</span>
+                    <span className="truncate">
+                      {locale === 'zh-CN' || locale === 'zh-TW'
+                        ? data.location.province || t('labels.currentWeather')
+                        : t('labels.currentWeather')}
+                    </span>
                   )}
-                  {!tiny && data.airQuality?.quality ? (
+                  {!tiny && data.airQuality ? (
                     <>
                       <span className="shrink-0 opacity-60">·</span>
-                      <span className="shrink-0">空气 {data.airQuality.quality}</span>
+                      <span className="shrink-0">
+                        {t('labels.air')} {currentAirQuality}
+                      </span>
                     </>
                   ) : null}
                 </div>
@@ -355,30 +448,34 @@ export default function WeatherBody() {
               >
                 <Metric
                   icon={<Droplets className="size-3.5" />}
-                  label="湿度"
+                  label={t('metrics.humidity')}
                   value={data.humidity === null ? '--' : `${Math.round(data.humidity)}%`}
                   dense={compact}
                 />
                 <Metric
                   icon={<Wind className="size-3.5" />}
-                  label={data.windDirection || '风力'}
-                  value={data.windPower ? `${data.windPower} 级` : '--'}
+                  label={
+                    (locale === 'zh-CN' || locale === 'zh-TW')
+                      ? data.windDirection || t('metrics.wind')
+                      : t('metrics.wind')
+                  }
+                  value={data.windPower ? `${data.windPower} ${t('units.level')}` : '--'}
                   dense={compact}
                 />
                 {showAllMetrics ? (
                   <>
                     <Metric
                       icon={<Gauge className="size-3.5" />}
-                      label="气压 hPa"
+                      label={t('metrics.pressure')}
                       value={data.pressure === null ? '--' : `${Math.round(data.pressure)}`}
                       dense={compact}
                     />
                     <Metric
                       icon={<Leaf className="size-3.5" />}
-                      label="空气质量"
+                      label={t('metrics.airQuality')}
                       value={
                         data.airQuality
-                          ? `${data.airQuality.quality} ${data.airQuality.aqi}`
+                          ? `${currentAirQuality} ${data.airQuality.aqi}`
                           : '--'
                       }
                       valueClassName={
@@ -403,7 +500,7 @@ export default function WeatherBody() {
                   style={{ animationDelay: `${index * 45}ms` }}
                 >
                   <span className="text-[9px] text-fg-subtle">
-                    {formatWeatherDay(day.date, index)}
+                    {formatWeatherDay(day.date, index, locale, (key) => t(`days.${key}` as Parameters<typeof t>[0]))}
                   </span>
                   <WeatherIcon src={day.dayIcon} className="size-6 text-fg-subtle" />
                   <span className="whitespace-nowrap text-[10px] tabular-nums text-fg-muted">
@@ -421,11 +518,11 @@ export default function WeatherBody() {
             <div className="flex items-center gap-2 rounded-lg bg-tile/40 px-2 py-1.5 text-[10px] text-fg-muted">
               <Sunrise className="size-3.5 shrink-0 text-amber-500" />
               <span className="tabular-nums">{data.sunrise ?? '--:--'}</span>
-              <span className="text-fg-subtle">日出</span>
+              <span className="text-fg-subtle">{t('labels.sunrise')}</span>
               <span className="mx-0.5 h-3 w-px bg-[var(--line)]" />
               <Sunset className="size-3.5 shrink-0 text-orange-400" />
               <span className="tabular-nums">{data.sunset ?? '--:--'}</span>
-              <span className="text-fg-subtle">日落</span>
+              <span className="text-fg-subtle">{t('labels.sunset')}</span>
             </div>
           ) : null}
 
@@ -446,7 +543,7 @@ export default function WeatherBody() {
                   style={{ animationDelay: `${index * 35}ms` }}
                 >
                   <span className="text-[9px] tabular-nums text-fg-subtle">
-                    {formatWeatherHour(hour.datetime)}
+                    {formatWeatherHour(hour.datetime, t('units.hour'))}
                   </span>
                   <WeatherIcon src={hour.icon} className="size-5 text-fg-subtle" />
                   <span className="text-[10px] tabular-nums text-fg-muted">
@@ -460,15 +557,25 @@ export default function WeatherBody() {
           {showLife && data.lifeIndices.length > 0 ? (
             <div className="grid grid-cols-2 gap-1.5">
               {data.lifeIndices.slice(0, 4).map((item) => (
-                <div key={item.key || item.name} className="rounded-lg bg-tile/40 px-2 py-1.5">
-                  <div className="flex items-center justify-between gap-1 text-[10px]">
-                    <span className="truncate text-fg-muted">{item.name}</span>
-                    <span className="shrink-0 font-medium text-accent">{item.level}</span>
-                  </div>
-                  <p className="mt-0.5 line-clamp-2 text-[9px] leading-relaxed text-fg-subtle">
-                    {item.description}
-                  </p>
-                </div>
+                (() => {
+                  const view = lifeIndexView(item, locale, t)
+                  return (
+                    <div
+                      key={item.key || item.name}
+                      className="rounded-lg bg-tile/40 px-2 py-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[10px]">
+                        <span className="truncate text-fg-muted">{view.name}</span>
+                        <span className="shrink-0 font-medium text-accent">
+                          {view.level}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[9px] leading-relaxed text-fg-subtle">
+                        {view.description}
+                      </p>
+                    </div>
+                  )
+                })()
               ))}
             </div>
           ) : null}

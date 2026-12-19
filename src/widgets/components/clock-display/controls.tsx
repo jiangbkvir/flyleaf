@@ -1,4 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react'
+import { useWidgetI18n } from '@/lib/i18n'
 import {
   CLOCK_DISPLAY_DEFAULTS,
   CLOCK_DISPLAY_THEMES,
@@ -13,9 +14,11 @@ import {
 import { useWidgetCard } from '@/widgets/kit/card-context'
 import { useWidgetFullscreen } from '@/widgets/kit/fullscreen'
 import { useCardViewport } from '@/widgets/kit/viewport'
+import type clockDisplayMessages from './i18n/zh-CN'
 
 export function ClockDisplayCardActions() {
   const { data, update } = useWidgetCard(CLOCK_DISPLAY_DEFAULTS)
+  const { t } = useWidgetI18n<typeof clockDisplayMessages>('clock-display')
   const { enterFullscreen } = useWidgetFullscreen()
   const { width } = useCardViewport()
   const theme = isClockDisplayTheme(data.theme) ? data.theme : 'default'
@@ -30,56 +33,62 @@ export function ClockDisplayCardActions() {
     <div
       className="clock-card-actions"
       role="toolbar"
-      aria-label="时间展示快捷操作"
+      aria-label={t('actions.toolbar')}
     >
       <button
         type="button"
         className="clock-card-action"
-        aria-label="全屏显示时间"
-        title="全屏显示"
+        aria-label={t('actions.fullscreen')}
+        title={t('actions.fullscreenTitle')}
         onClick={enterFullscreen}
       >
-        <span className="clock-card-action-label">{tiny ? '全' : '全屏'}</span>
+          <span className="clock-card-action-label">
+            {tiny ? t('actions.fullscreenShort') : t('actions.fullscreenLabel')}
+          </span>
       </button>
       <button
         type="button"
         className="clock-card-action"
-        aria-label={`全屏明暗：当前${tone === 'dark' ? '深色' : '浅色'}模式`}
-        title="切换全屏明暗"
+        aria-label={t('actions.toneCurrent', {
+          tone: tone === 'dark' ? t('actions.toneDark') : t('actions.toneLight'),
+        })}
+        title={t('actions.toneToggle')}
         onClick={() => update({ fullscreenTone: tone === 'dark' ? 'light' : 'dark' })}
       >
         <span className="clock-card-action-label">
           {tiny
             ? tone === 'dark'
-              ? '深'
-              : '浅'
+              ? t('actions.toneDarkShort')
+              : t('actions.toneLightShort')
             : compact
             ? tone === 'dark'
-              ? '深色'
-              : '浅色'
+              ? t('actions.toneDarkCompact')
+              : t('actions.toneLightCompact')
             : tone === 'dark'
-              ? '深色模式'
-              : '浅色模式'}
+              ? t('actions.toneDark')
+              : t('actions.toneLight')}
         </span>
       </button>
       <button
         type="button"
         className="clock-card-action"
         data-active={showDate ? 'true' : undefined}
-        aria-label="显示日期"
+        aria-label={t('actions.dateAria')}
         aria-pressed={showDate}
-        title={showDate ? '隐藏日期' : '显示日期'}
+        title={showDate ? t('actions.hideDate') : t('actions.showDate')}
         onClick={() => update({ showDate: !showDate })}
       >
-        <span className="clock-card-action-label">{tiny ? '日' : '日期'}</span>
+        <span className="clock-card-action-label">
+          {tiny ? t('actions.dateShort') : t('actions.date')}
+        </span>
       </button>
       <button
         type="button"
         className="clock-card-action"
         data-active={hour12 ? 'true' : undefined}
-        aria-label="使用 12 小时制"
+        aria-label={t('actions.hour12Aria')}
         aria-pressed={hour12}
-        title={hour12 ? '切换为 24 小时制' : '切换为 12 小时制'}
+        title={hour12 ? t('actions.hour12To24') : t('actions.hour12To12')}
         onClick={() => update({ hour12: !hour12 })}
       >
         <span className="clock-card-action-label">
@@ -90,23 +99,23 @@ export function ClockDisplayCardActions() {
         type="button"
         className="clock-card-action"
         data-active={showSeconds ? 'true' : undefined}
-        aria-label="显示秒"
+        aria-label={t('actions.secondsAria')}
         aria-pressed={showSeconds}
-        title={showSeconds ? '隐藏秒' : '显示秒'}
+        title={showSeconds ? t('actions.hideSeconds') : t('actions.showSeconds')}
         onClick={() => update({ showSeconds: !showSeconds })}
       >
-        <span className="clock-card-action-label">秒</span>
+        <span className="clock-card-action-label">{t('actions.secondsShort')}</span>
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             className="clock-card-action"
-            aria-label="选择时钟主题"
-            title="选择时钟主题"
+            aria-label={t('actions.selectTheme')}
+            title={t('actions.selectTheme')}
           >
             <span className="clock-card-action-label">
-              {tiny ? '主' : '主题'}
+              {tiny ? t('actions.themeShort') : t('actions.theme')}
             </span>
             <ChevronDown className="clock-card-action-chevron" aria-hidden="true" />
           </button>
@@ -122,7 +131,7 @@ export function ClockDisplayCardActions() {
                 className={item.id === theme ? 'size-3.5' : 'size-3.5 opacity-0'}
                 aria-hidden="true"
               />
-              {item.label}
+              {t(`themes.${item.id}`)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

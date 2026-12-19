@@ -1,14 +1,18 @@
 import { AlertCircle, Loader2, PackageOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export function WidgetLoading({
-  label = '加载中',
+  label,
   className,
 }: {
   label?: string
   className?: string
 }) {
+  const { t } = useI18n()
+  const text = label ?? t('widgets.kit.loading')
+
   return (
     <div
       className={cn(
@@ -17,13 +21,13 @@ export function WidgetLoading({
       )}
     >
       <Loader2 className="size-4 animate-spin" />
-      <p className="text-[11px]">{label}</p>
+      <p className="text-[11px]">{text}</p>
     </div>
   )
 }
 
 export function WidgetError({
-  message = '加载失败，请稍后重试',
+  message,
   onRetry,
   className,
 }: {
@@ -31,6 +35,9 @@ export function WidgetError({
   onRetry?: () => void
   className?: string
 }) {
+  const { t } = useI18n()
+  const text = message ?? t('widgets.kit.loadFailed')
+
   return (
     <div
       className={cn(
@@ -39,10 +46,10 @@ export function WidgetError({
       )}
     >
       <AlertCircle className="size-4 text-red-400" />
-      <p className="text-[11px] leading-relaxed">{message}</p>
+      <p className="text-[11px] leading-relaxed">{text}</p>
       {onRetry ? (
         <Button size="sm" variant="ghost" onClick={onRetry}>
-          重试
+          {t('widgets.kit.retry')}
         </Button>
       ) : null}
     </div>
@@ -50,12 +57,15 @@ export function WidgetError({
 }
 
 export function WidgetEmpty({
-  message = '暂无内容',
+  message,
   className,
 }: {
   message?: string
   className?: string
 }) {
+  const { t } = useI18n()
+  const text = message ?? t('widgets.kit.empty')
+
   return (
     <div
       className={cn(
@@ -64,7 +74,7 @@ export function WidgetEmpty({
       )}
     >
       <PackageOpen className="size-4" />
-      <p className="text-[11px]">{message}</p>
+      <p className="text-[11px]">{text}</p>
     </div>
   )
 }

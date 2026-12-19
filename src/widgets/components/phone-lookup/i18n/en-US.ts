@@ -1,0 +1,41 @@
+export default {
+  meta: {
+    title: 'Phone Location',
+    description: 'Offline lookup of the province, city, carrier, and area code for mainland China mobiles',
+  },
+  fields: { phone: 'Phone number', placeholder: 'Enter an 11-digit number' },
+  actions: { query: 'Look up', clear: 'Clear' },
+  labels: {
+    offline: 'Offline lookup',
+    phone: 'Number',
+    carrier: 'Carrier',
+    province: 'Province',
+    city: 'City',
+    postal: 'Postal code',
+    areaCode: 'Area code',
+    unknown: 'Unknown',
+  },
+  carriers: {
+    carrier0: 'Unknown / invalid',
+    carrier1: 'China Mobile',
+    carrier2: 'China Unicom',
+    carrier3: 'China Telecom',
+    carrier4: 'Telecom virtual operator',
+    carrier5: 'Unicom virtual operator',
+    carrier6: 'Mobile virtual operator',
+  },
+  states: {
+    invalid: 'Enter a valid 11-digit mainland China mobile number',
+    loading: 'Loading the offline number database…',
+    loadFailed: 'Could not load the number database. Try again later.',
+    empty: 'Enter a number and look it up',
+    notFound: 'This number prefix is not in the database',
+    privacy: 'The prefix is parsed locally; your phone number is never uploaded',
+  },
+  errors: {
+    tooShort: 'The phone number data file is too short',
+    indexPosition: 'The phone number data index offset is invalid',
+    indexLength: 'The phone number data index length is invalid',
+    http: 'The number database request failed (HTTP {status})',
+  },
+} as const

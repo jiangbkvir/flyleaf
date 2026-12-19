@@ -1,19 +1,33 @@
 import { useMemo } from 'react'
 import { CalendarDays, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import type { MessageTranslator } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import {
   formatHolidayRange,
+  holidayNameKey,
   mergeHolidayYears,
   upcomingHolidays,
 } from '@/lib/model/widgets/holiday'
+import type { SupportedLocale } from '@/types'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useHolidayCalendar } from './use-holidays'
 
-export function HolidayCalendarBody() {
+function holidayLabel(name: string, translate: MessageTranslator) {
+  const key = holidayNameKey(name)
+  return key ? translate(`widgets.holiday.names.${key}`) : name
+}
+
+export function HolidayCalendarBody({
+  translate: t,
+  locale,
+}: {
+  translate: MessageTranslator
+  locale: SupportedLocale
+}) {
   const { height } = useCardViewport()
-  const { years, loading, error, retry } = useHolidayCalendar()
+  const { years, loading, error, retry } = useHolidayCalendar(t)
   const periods = useMemo(() => mergeHolidayYears(years), [years])
   const occurrences = useMemo(
     () => upcomingHolidays(periods, new Date(), 99),
@@ -49,10 +63,10 @@ export function HolidayCalendarBody() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
         <TriangleAlert className="size-5 text-amber-500" />
-        <p className="text-[11px] text-fg-muted">节假日数据加载失败</p>
+        <p className="text-[11px] text-fg-muted">{t('widgets.holiday.loadFailed')}</p>
         <Button variant="ghost" size="sm" onClick={retry}>
           <RefreshCw className="size-3.5" />
-          重试
+          {t('widgets.holiday.retry')}
         </Button>
       </div>
     )
@@ -62,10 +76,10 @@ export function HolidayCalendarBody() {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
         <CalendarDays className="size-5 text-fg-subtle" />
-        <p className="text-[11px] text-fg-muted">暂无即将到来的节假日</p>
+        <p className="text-[11px] text-fg-muted">{t('widgets.holiday.empty')}</p>
         <Button variant="ghost" size="sm" onClick={retry} disabled={loading}>
           <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
-          刷新
+          {t('widgets.holiday.refresh')}
         </Button>
       </div>
     )
@@ -87,7 +101,7 @@ export function HolidayCalendarBody() {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] text-fg-subtle">
-              {ongoing ? '当前假期' : '下一个假期'}
+              {ongoing ? t('widgets.holiday.current') : t('widgets.holiday.next')}
             </p>
             <p
               className={cn(
@@ -95,19 +109,19 @@ export function HolidayCalendarBody() {
                 tiny ? 'text-[13px]' : 'text-[15px]',
               )}
             >
-              {current.name}
+              {holidayLabel(current.name, t)}
             </p>
             <p className="mt-0.5 truncate text-[10px] text-fg-subtle">
-              {formatHolidayRange(current)}
+              {formatHolidayRange(current, locale)}
             </p>
           </div>
           <div className="shrink-0 text-right">
             <p className="text-[10px] text-fg-subtle">
               {ongoing
                 ? current.daysRemaining === current.days
-                  ? '假期共'
-                  : '假期还剩'
-                : '距离开始'}
+                  ? t('widgets.holiday.totalDays')
+                  : t('widgets.holiday.daysLeft')
+                : t('widgets.holiday.untilStart')}
             </p>
             <p className="mt-0.5 leading-none">
               <span
@@ -118,7 +132,9 @@ export function HolidayCalendarBody() {
               >
                 {bigValue}
               </span>
-              <span className="ml-1 text-[10px] text-fg-subtle">天</span>
+              <span className="ml-1 text-[10px] text-fg-subtle">
+                {t('widgets.holiday.day')}
+              </span>
             </p>
           </div>
         </div>
@@ -129,14 +145,14 @@ export function HolidayCalendarBody() {
           )}
         >
           <span className="shrink-0 rounded-full bg-accent/10 px-1.5 py-0.5 text-accent">
-            {current.days} 天假期
+            {t('widgets.holiday.daysHoliday', { count: current.days })}
           </span>
           <span className="truncate">
             {ongoing
-              ? '假期进行中'
+              ? t('widgets.holiday.ongoing')
               : current.daysUntilStart === 1
-                ? '明天开始'
-                : `还有 ${current.daysUntilStart} 天`}
+                ? t('widgets.holiday.startsTomorrow')
+                : t('widgets.holiday.startsIn', { count: current.daysUntilStart })}
           </span>
         </div>
       </div>
@@ -144,13 +160,15 @@ export function HolidayCalendarBody() {
       {!tiny ? (
         <>
           <div className="mt-2 flex shrink-0 items-center justify-between text-[10px] text-fg-subtle">
-            <span>接下来</span>
+            <span>{t('widgets.holiday.upcoming')}</span>
             <div className="flex items-center gap-1">
-              <span>共 {occurrences.length} 个假期</span>
+              <span>
+                {t('widgets.holiday.totalHolidays', { count: occurrences.length })}
+              </span>
               <WidgetRefreshButton
                 onRefresh={retry}
                 loading={loading}
-                label="刷新节假日"
+                label={t('widgets.holiday.refreshLabel')}
                 className="size-5"
               />
             </div>
@@ -163,23 +181,30 @@ export function HolidayCalendarBody() {
                   className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition-colors hover:bg-tile/60"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11.5px] text-fg">{holiday.name}</p>
+                    <p className="truncate text-[11.5px] text-fg">
+                      {holidayLabel(holiday.name, t)}
+                    </p>
                     <p className="truncate text-[9.5px] text-fg-subtle">
-                      {formatHolidayRange(holiday)} · {holiday.days} 天
+                      {t('widgets.holiday.rangeDays', {
+                        range: formatHolidayRange(holiday, locale),
+                        count: holiday.days,
+                      })}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
                     <span className="text-sm font-light tabular-nums text-fg">
                       {holiday.daysUntilStart}
                     </span>
-                    <span className="ml-0.5 text-[9px] text-fg-subtle">天后</span>
+                    <span className="ml-0.5 text-[9px] text-fg-subtle">
+                      {t('widgets.holiday.daysAfter')}
+                    </span>
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
             <div className="flex flex-1 items-center justify-center text-[10px] text-fg-subtle">
-              今年没有更多假期了
+              {t('widgets.holiday.noMore')}
             </div>
           )}
         </>
@@ -194,7 +219,7 @@ export function HolidayCalendarBody() {
           rel="noreferrer"
           className="shrink-0 pt-1 text-right text-[9px] text-fg-subtle/80 transition hover:text-fg-subtle"
         >
-          数据：holiday-cn · 以国务院安排为准
+          {t('widgets.holiday.source')}
         </a>
       ) : null}
     </div>

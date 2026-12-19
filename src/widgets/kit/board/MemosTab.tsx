@@ -19,14 +19,19 @@ import { ArrowLeft, GripVertical, Loader2, Pencil, Plus, Trash2 } from 'lucide-r
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { memoExcerpt, memoTitle, sortMemos } from '@/lib/model/board/board'
+import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import type { MemoItem } from '@/types'
+import { useWidgetText } from '@/widgets/kit/use-widget-text'
 import { MarkdownView } from './MarkdownView'
 
 const MarkdownEditor = lazy(() => import('./MarkdownEditor'))
 
-function formatTime(timestamp: number) {
+function formatTime(
+  timestamp: number,
+  formatters: Pick<ReturnType<typeof useI18n>, 'formatDate' | 'formatTime'>,
+) {
   const date = new Date(timestamp)
   const now = new Date()
   const sameDay =
@@ -34,19 +39,29 @@ function formatTime(timestamp: number) {
     date.getMonth() === now.getMonth() &&
     date.getDate() === now.getDate()
   if (sameDay) {
-    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    return formatters.formatTime(date, { hour: '2-digit', minute: '2-digit' })
   }
-  return date.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+  return formatters.formatDate(date, { month: 'numeric', day: 'numeric' })
 }
 
 function MemoRow({
   memo,
   active,
   onSelect,
+  timeLabel,
+  dragSortLabel,
+  titleLabels,
 }: {
   memo: MemoItem
   active: boolean
   onSelect: () => void
+  timeLabel: string
+  dragSortLabel: string
+  titleLabels: {
+    untitled: string
+    blank: string
+    titleOnly: string
+  }
 }) {
   const {
     attributes,
@@ -75,13 +90,13 @@ function MemoRow({
             active ? 'text-fg' : 'text-fg-muted',
           )}
         >
-          {memoTitle(memo.content)}
+          {memoTitle(memo.content, titleLabels.untitled)}
         </span>
         <span className="mt-0.5 line-clamp-2 block text-[11px] leading-relaxed text-fg-subtle">
-          {memoExcerpt(memo.content)}
+          {memoExcerpt(memo.content, titleLabels)}
         </span>
         <span className="mt-1 block text-[10px] text-fg-subtle/70">
-          {formatTime(memo.updatedAt)}
+          {timeLabel}
         </span>
       </button>
       <button
@@ -89,7 +104,7 @@ function MemoRow({
         type="button"
         {...attributes}
         {...listeners}
-        aria-label="拖动排序"
+        aria-label={dragSortLabel}
         className="mt-2 mr-1 flex size-6 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle opacity-0 transition hover:bg-tile hover:text-fg group-hover:opacity-100 active:cursor-grabbing"
       >
         <GripVertical className="size-3.5" />
@@ -98,7 +113,9 @@ function MemoRow({
   )
 }
 
-export function MemosTab() {
+export function MemosTab({ widgetId }: { widgetId?: string }) {
+  const i18n = useI18n()
+  const t = useWidgetText(widgetId)
   const { board, addMemo, updateMemo, deleteMemo, moveMemo } = useApp()
   const memos = useMemo(() => sortMemos(board.memos), [board.memos])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -110,6 +127,14 @@ export function MemosTab() {
   const draftRef = useRef('')
 
   const selected = memos.find((memo) => memo.id === selectedId) ?? null
+  const titleLabels = useMemo(
+    () => ({
+      untitled: t('widgets.board.untitledMemo'),
+      blank: t('widgets.board.blankMemo'),
+      titleOnly: t('widgets.board.titleOnly'),
+    }),
+    [t],
+  )
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -197,13 +222,13 @@ export function MemosTab() {
         >
           <div className="flex items-center justify-between py-1.5 pl-3 pr-2">
             <span className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">
-              {memos.length} 条备忘
+              {t('widgets.board.memos.count', { count: memos.length })}
             </span>
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={startCreate}
-              aria-label="新建备忘录"
+              aria-label={t('widgets.board.memos.create')}
             >
               <Plus className="size-4" />
             </Button>
@@ -216,9 +241,9 @@ export function MemosTab() {
           >
             {memos.length === 0 ? (
               <div className="px-4 text-center">
-                <p className="text-xs text-fg-subtle">还没有备忘录</p>
+                <p className="text-xs text-fg-subtle">{t('widgets.board.memos.empty')}</p>
                 <Button variant="secondary" size="sm" className="mt-3" onClick={startCreate}>
-                  新建第一条
+                  {t('widgets.board.memos.createFirst')}
                 </Button>
               </div>
             ) : (
@@ -238,6 +263,9 @@ export function MemosTab() {
                         memo={memo}
                         active={memo.id === selectedId}
                         onSelect={() => selectMemo(memo.id)}
+                        timeLabel={formatTime(memo.updatedAt, i18n)}
+                        dragSortLabel={t('widgets.board.memos.dragSort')}
+                        titleLabels={titleLabels}
                       />
                     ))}
                   </div>
@@ -260,21 +288,28 @@ export function MemosTab() {
                   setEditing(false)
                   setSelectedId(null)
                 }}
-                aria-label="返回列表"
+                aria-label={t('widgets.board.memos.backToList')}
               >
                 <ArrowLeft className="size-4" />
               </Button>
             )}
             <span className="truncate text-[10px] text-fg-subtle">
-              更新于 {formatTime(selected.updatedAt)}
+              {t('widgets.board.memos.updatedAt', {
+                time: formatTime(selected.updatedAt, i18n),
+              })}
             </span>
             <div className="ml-auto flex items-center gap-0.5">
               {editing ? (
                 <Button variant="secondary" size="sm" onClick={stopEdit}>
-                  完成
+                  {t('widgets.board.memos.done')}
                 </Button>
               ) : (
-                <Button variant="ghost" size="icon-sm" onClick={startEdit} aria-label="编辑备忘录">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={startEdit}
+                  aria-label={t('widgets.board.memos.edit')}
+                >
                   <Pencil className="size-3.5" />
                 </Button>
               )}
@@ -282,7 +317,7 @@ export function MemosTab() {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => setConfirmDelete(true)}
-                aria-label="删除备忘录"
+                aria-label={t('widgets.board.memos.delete')}
               >
                 <Trash2 className="size-3.5" />
               </Button>
@@ -295,13 +330,14 @@ export function MemosTab() {
                   fallback={
                     <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-[11px] text-fg-subtle">
                       <Loader2 className="size-3.5 animate-spin" />
-                      正在加载编辑器…
+                      {t('widgets.board.memos.loadingEditor')}
                     </div>
                   }
                 >
                   <MarkdownEditor
                     key={selected.id}
                     value={draft}
+                    translate={t}
                     className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl"
                     onChange={(markdown) => {
                       draftRef.current = markdown
@@ -311,17 +347,17 @@ export function MemosTab() {
                   />
                 </Suspense>
                 <p className="mt-2 shrink-0 text-[10px] text-fg-subtle/70">
-                  即时渲染 · 自动保存 · ⌘/Ctrl + Enter 完成
+                  {t('widgets.board.memos.hint')}
                 </p>
               </div>
             ) : (
               <>
                 {selected.content.trimStart().startsWith('#') ? null : (
                   <h3 className="mb-2 truncate text-[15px] font-semibold text-fg">
-                    {memoTitle(selected.content)}
+                    {memoTitle(selected.content, titleLabels.untitled)}
                   </h3>
                 )}
-                <MarkdownView content={selected.content} />
+                <MarkdownView content={selected.content} translate={t} />
               </>
             )}
           </div>
@@ -331,8 +367,8 @@ export function MemosTab() {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="删除这条备忘录？"
-        description="删除后无法恢复，不会影响其他备忘录。"
+        title={t('widgets.board.memos.deleteTitle')}
+        description={t('widgets.board.memos.deleteDescription')}
         onConfirm={onDelete}
       />
     </div>

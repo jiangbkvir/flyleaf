@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { useWidgetI18n } from '@/lib/i18n'
 import {
   isValidQq,
   normalizeQq,
@@ -12,10 +13,12 @@ import {
 } from '@/lib/model/widgets/qq-avatar'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import zhCNMessages from './i18n/zh-CN'
 
 const QQ_AVATAR_DEFAULTS: { qq: string } = { qq: '' }
 
 export default function QqAvatarBody() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('qq-avatar')
   const { width, height } = useCardViewport()
   const { data, update } = useWidgetCard(QQ_AVATAR_DEFAULTS)
   const qq = typeof data.qq === 'string' ? data.qq : ''
@@ -57,7 +60,7 @@ export default function QqAvatarBody() {
     update({ qq: next })
     if (!isValidQq(next)) {
       setResolvedQq('')
-      setHint('请输入 5–12 位、且不以 0 开头的 QQ 号')
+      setHint(t('states.invalid'))
       resetImageState()
       return
     }
@@ -81,10 +84,10 @@ export default function QqAvatarBody() {
       ?.writeText(displayUrl)
       .then(() => {
         setCopied(true)
-        toast.success('头像链接已复制')
+        toast.success(t('states.copied'))
         window.setTimeout(() => setCopied(false), 1200)
       })
-      .catch(() => toast.error('复制失败，请手动复制'))
+      .catch(() => toast.error(t('states.copyFailed')))
   }
 
   return (
@@ -102,9 +105,9 @@ export default function QqAvatarBody() {
           autoComplete="off"
           spellCheck={false}
           maxLength={12}
-          aria-label="QQ 号"
+          aria-label={t('fields.qq')}
           aria-invalid={Boolean(hint)}
-          placeholder="输入 QQ 号"
+          placeholder={t('fields.placeholder')}
           className={cn(
             'min-w-0 flex-1 px-2.5 text-[12px] tabular-nums',
             tiny ? 'h-7' : 'h-8',
@@ -117,7 +120,7 @@ export default function QqAvatarBody() {
           disabled={!qq}
           className={cn('shrink-0 px-3', tiny ? 'h-7' : 'h-8')}
         >
-          解析
+          {t('actions.resolve')}
         </Button>
       </div>
 
@@ -131,7 +134,7 @@ export default function QqAvatarBody() {
           <>
             <img
               src={displayUrl}
-              alt={`QQ ${resolvedQq} 的头像`}
+              alt={t('labels.avatar', { qq: resolvedQq })}
               onError={handleImageError}
               className={cn(
                 'shrink-0 rounded-full bg-field object-cover ring-1 ring-[var(--line)]',
@@ -140,12 +143,12 @@ export default function QqAvatarBody() {
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-medium text-fg">
-                QQ {resolvedQq}
+                {t('labels.account', { qq: resolvedQq })}
               </p>
               {tiny ? null : (
                 <p className="truncate text-[10px] text-fg-subtle">
-                  640 × 640 高清头像
-                  {usingFallback ? ' · 已切换备用线路' : ''}
+                  {t('labels.highResolution')}
+                  {usingFallback ? ` · ${t('labels.fallback')}` : ''}
                 </p>
               )}
             </div>
@@ -154,7 +157,7 @@ export default function QqAvatarBody() {
                 variant="ghost"
                 size="icon-sm"
                 onClick={copyLink}
-                aria-label="复制头像链接"
+                aria-label={t('actions.copy')}
               >
                 {copied ? (
                   <Check className="size-3.5 text-accent" />
@@ -167,7 +170,7 @@ export default function QqAvatarBody() {
                   href={displayUrl}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="打开头像原图"
+                  aria-label={t('actions.open')}
                 >
                   <ExternalLink className="size-3.5" />
                 </a>
@@ -195,14 +198,14 @@ export default function QqAvatarBody() {
                 {hint
                   ? hint
                   : imageFailed
-                    ? '头像加载失败，请稍后重试'
-                    : '输入 QQ 号获取头像'}
+                    ? t('states.imageFailed')
+                    : t('states.prompt')}
               </p>
               {tiny ? null : (
                 <p className="text-[10px] text-fg-subtle">
                   {hint || imageFailed
-                    ? '点击解析或按 Enter 重试'
-                    : '支持 5–12 位数字，按 Enter 快速解析'}
+                    ? t('states.retryHint')
+                    : t('states.hint')}
                 </p>
               )}
             </div>
@@ -213,7 +216,7 @@ export default function QqAvatarBody() {
                 className="h-7 shrink-0 px-2"
                 onClick={resolve}
               >
-                重试
+                {t('actions.retry')}
               </Button>
             ) : null}
           </>

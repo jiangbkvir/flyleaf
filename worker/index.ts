@@ -36,12 +36,17 @@ import type {
   UserRow,
 } from './types'
 import {
+  MAX_IMAGE_BYTES,
   MAX_ACCOUNT_BYTES,
   matchesMediaSignature,
   mediaExtensionForType,
   mediaLimitForType,
-  mediaLimitLabel,
 } from '../shared/media'
+import type { AdminNoteStyle } from '../src/types'
+import {
+  translateWorkerError,
+  type WorkerErrorKey,
+} from './i18n'
 
 type AppEnv = { Bindings: Env }
 type AppContext = Context<AppEnv>
@@ -62,9 +67,16 @@ function fail(
   c: AppContext,
   status: ContentfulStatusCode,
   code: string,
-  message: string,
+  key: WorkerErrorKey,
+  params?: Record<string, string | number | undefined>,
 ) {
-  return c.json({ error: message, code }, status)
+  return c.json(
+    {
+      error: translateWorkerError(c.req.raw, key, params),
+      code,
+    },
+    status,
+  )
 }
 
 function configuredExtensionOrigin(extensionId?: string) {
@@ -88,7 +100,12 @@ async function readJson<T>(c: AppContext, fallback: T): Promise<T> {
 
 async function requireUser(c: AppContext) {
   const user = await currentUser(c)
-  if (!user) return { user: null, response: fail(c, 401, 'unauthorized', '请先登录') }
+  if (!user) {
+    return {
+      user: null,
+      response: fail(c, 401, 'unauthorized', 'common.unauthorized'),
+    }
+  }
   return { user, response: null }
 }
 
@@ -110,9 +127,11 @@ async function getProfile(userId: string, db: D1Database) {
 
 async function profileConflict(c: AppContext, userId: string) {
   const profile = await getProfile(userId, c.env.DB)
-  if (!profile) return fail(c, 409, 'profile_missing', '云端主页不存在，请刷新后重试')
+  if (!profile) {
+    return fail(c, 409, 'profile_missing', 'profile.cloudMissing')
+  }
   return c.json({
-    error: '云端数据已在其他设备更新',
+    error: translateWorkerError(c.req.raw, 'profile.versionConflict'),
     code: 'version_conflict',
     profile: { meta: profileMeta(profile), data: JSON.parse(profile.data) },
   }, 409)
@@ -128,10 +147,106 @@ async function slugAvailable(db: D1Database, slug: string, userId: string) {
 
 type PublicAdminNoteRow = Pick<
   AdminNoteRow,
-  'id' | 'title' | 'body' | 'version' | 'created_at' | 'updated_at'
+  'id' | 'title' | 'body' | 'version' | 'created_at' | 'updated_at' | 'style'
 >
 
+const ADMIN_NOTE_STYLE_COLOR = /^#[0-9a-fA-F]{6}$/
+const ADMIN_NOTE_STYLE_KEYS = new Set([
+  'color',
+  'fontSize',
+  'x',
+  'y',
+  'rotation',
+])
+
+type ParsedAdminNoteStyle =
+  | { ok: true; style: AdminNoteStyle }
+  | { ok: false }
+
+function parseAdminNoteStyle(value: unknown): ParsedAdminNoteStyle {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false }
+  }
+  const input = value as Record<string, unknown>
+  const keys = Object.keys(input)
+  if (
+    keys.length === 0 ||
+    keys.some((key) => !ADMIN_NOTE_STYLE_KEYS.has(key))
+  ) {
+    return { ok: false }
+  }
+
+  const style: AdminNoteStyle = {}
+  if ('color' in input) {
+    if (
+      typeof input.color !== 'string' ||
+      !ADMIN_NOTE_STYLE_COLOR.test(input.color)
+    ) {
+      return { ok: false }
+    }
+    style.color = input.color.toLowerCase()
+  }
+  if ('fontSize' in input) {
+    if (
+      typeof input.fontSize !== 'number' ||
+      !Number.isInteger(input.fontSize) ||
+      input.fontSize < 12 ||
+      input.fontSize > 32
+    ) {
+      return { ok: false }
+    }
+    style.fontSize = input.fontSize
+  }
+  if ('x' in input) {
+    if (
+      typeof input.x !== 'number' ||
+      !Number.isFinite(input.x) ||
+      input.x < 0 ||
+      input.x > 1
+    ) {
+      return { ok: false }
+    }
+    style.x = input.x
+  }
+  if ('y' in input) {
+    if (
+      typeof input.y !== 'number' ||
+      !Number.isFinite(input.y) ||
+      input.y < 0 ||
+      input.y > 1
+    ) {
+      return { ok: false }
+    }
+    style.y = input.y
+  }
+  if ('rotation' in input) {
+    if (
+      typeof input.rotation !== 'number' ||
+      !Number.isFinite(input.rotation) ||
+      input.rotation < -15 ||
+      input.rotation > 15
+    ) {
+      return { ok: false }
+    }
+    style.rotation = input.rotation
+  }
+  return { ok: true, style }
+}
+
+function parseStoredAdminNoteStyle(
+  value: string | null | undefined,
+): AdminNoteStyle | null {
+  if (!value) return null
+  try {
+    const parsed = parseAdminNoteStyle(JSON.parse(value) as unknown)
+    return parsed.ok ? parsed.style : null
+  } catch {
+    return null
+  }
+}
+
 function publicNote(row: PublicAdminNoteRow) {
+  const style = parseStoredAdminNoteStyle(row.style)
   return {
     id: row.id,
     title: row.title,
@@ -139,6 +254,7 @@ function publicNote(row: PublicAdminNoteRow) {
     version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...(style ? { style } : {}),
   }
 }
 
@@ -161,7 +277,10 @@ async function requireAdmin(c: AppContext) {
   const auth = await requireUser(c)
   if (!auth.user) return { user: null, response: auth.response }
   if (!(await isAdminUser(c.env.DB, auth.user.id))) {
-    return { user: null, response: fail(c, 403, 'forbidden', '仅管理员可执行此操作') }
+    return {
+      user: null,
+      response: fail(c, 403, 'forbidden', 'common.forbidden'),
+    }
   }
   return { user: auth.user, response: null }
 }
@@ -202,7 +321,7 @@ function visibleAdminNote(db: D1Database, id: string) {
 function adminNoteConflict(c: AppContext, note: AdminNoteRow) {
   return c.json(
     {
-      error: '笔记已在其他设备更新，请刷新后重试',
+      error: translateWorkerError(c.req.raw, 'adminNotes.versionConflict'),
       code: 'version_conflict',
       note: publicNote(note),
     },
@@ -212,6 +331,7 @@ function adminNoteConflict(c: AppContext, note: AdminNoteRow) {
 
 app.use('/api/*', async (c, next) => {
   c.header('cache-control', 'no-store')
+  const vary = ['Accept-Language']
   c.header('x-content-type-options', 'nosniff')
   c.header(
     'content-security-policy',
@@ -224,12 +344,18 @@ app.use('/api/*', async (c, next) => {
   if (extensionOrigin && origin) {
     c.header('access-control-allow-origin', origin)
     c.header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
-    c.header('access-control-allow-headers', 'Authorization, Content-Type, Range')
+    c.header(
+      'access-control-allow-headers',
+      'Authorization, Content-Type, Range, Accept-Language',
+    )
     c.header('access-control-expose-headers', 'Accept-Ranges, Content-Length, Content-Range, ETag')
-    c.header('vary', 'Origin')
+    vary.push('Origin')
   }
+  c.header('vary', vary.join(', '))
   if (c.req.method === 'OPTIONS') {
-    if (!extensionOrigin) return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+    if (!extensionOrigin) {
+      return fail(c, 403, 'origin_mismatch', 'common.originMismatch')
+    }
     return c.body(null, 204)
   }
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
@@ -241,13 +367,18 @@ app.use('/api/*', async (c, next) => {
         )
         const isTokenExchange = c.req.path === '/api/auth/extension/token'
         if (!isSameOrigin && !extensionOrigin) {
-          return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+          return fail(c, 403, 'origin_mismatch', 'common.originMismatch')
         }
         if (extensionOrigin && !hasBearer && !isTokenExchange) {
-          return fail(c, 403, 'authorization_required', '扩展请求需要有效授权')
+          return fail(
+            c,
+            403,
+            'authorization_required',
+            'common.extensionAuthorizationRequired',
+          )
         }
       } catch {
-        return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+        return fail(c, 403, 'origin_mismatch', 'common.originMismatch')
       }
     }
   }
@@ -257,7 +388,7 @@ app.use('/api/*', async (c, next) => {
 app.post('/api/auth/register', async (c) => {
   const ip = clientIp(c)
   if (!(await checkRateLimit(c.env.DB, `register:${ip}`, 5, 10 * 60_000))) {
-    return fail(c, 429, 'rate_limited', '尝试过于频繁，请稍后再试')
+    return fail(c, 429, 'rate_limited', 'common.rateLimited')
   }
   const body = await readJson<{
     email?: string
@@ -269,21 +400,25 @@ app.post('/api/auth/register', async (c) => {
   const password = String(body.password ?? '')
   const displayName = String(body.displayName ?? '').trim() || email.split('@')[0]
 
-  if (!isValidEmail(email)) return fail(c, 400, 'invalid_email', '请输入有效的邮箱地址')
+  if (!isValidEmail(email)) {
+    return fail(c, 400, 'invalid_email', 'auth.invalidEmail')
+  }
   if (password.length < 8 || password.length > 128) {
-    return fail(c, 400, 'invalid_password', '密码需为 8–128 个字符')
+    return fail(c, 400, 'invalid_password', 'auth.passwordLength')
   }
   if (displayName.length > 32) {
-    return fail(c, 400, 'invalid_name', '昵称最多 32 个字符')
+    return fail(c, 400, 'invalid_name', 'auth.displayNameTooLong')
   }
   if (!(await verifyTurnstile(c, body.turnstileToken))) {
-    return fail(c, 403, 'turnstile_failed', '人机验证未通过')
+    return fail(c, 403, 'turnstile_failed', 'auth.turnstileFailed')
   }
 
   const existing = await c.env.DB.prepare('SELECT id FROM users WHERE email = ?')
     .bind(email)
     .first<{ id: string }>()
-  if (existing) return fail(c, 409, 'email_taken', '该邮箱已注册，请直接登录')
+  if (existing) {
+    return fail(c, 409, 'email_taken', 'auth.emailTaken')
+  }
 
   const userId = `usr_${randomHex(8)}`
   const now = Date.now()
@@ -306,7 +441,7 @@ app.post('/api/auth/register', async (c) => {
 app.post('/api/auth/login', async (c) => {
   const ip = clientIp(c)
   if (!(await checkRateLimit(c.env.DB, `login:${ip}`, 10, 10 * 60_000))) {
-    return fail(c, 429, 'rate_limited', '尝试过于频繁，请稍后再试')
+    return fail(c, 429, 'rate_limited', 'common.rateLimited')
   }
   const body = await readJson<{
     email?: string
@@ -316,17 +451,17 @@ app.post('/api/auth/login', async (c) => {
   const email = String(body.email ?? '').trim().toLowerCase()
   const password = String(body.password ?? '')
   if (!isValidEmail(email) || !password) {
-    return fail(c, 400, 'invalid_credentials', '请输入邮箱与密码')
+    return fail(c, 400, 'invalid_credentials', 'auth.missingCredentials')
   }
   if (!(await verifyTurnstile(c, body.turnstileToken))) {
-    return fail(c, 403, 'turnstile_failed', '人机验证未通过')
+    return fail(c, 403, 'turnstile_failed', 'auth.turnstileFailed')
   }
 
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE email = ?')
     .bind(email)
     .first<UserRow>()
   if (!user || !(await verifyPassword(password, user.password_hash))) {
-    return fail(c, 401, 'invalid_credentials', '邮箱或密码不正确')
+    return fail(c, 401, 'invalid_credentials', 'auth.invalidCredentials')
   }
   await createSession(c, user.id)
   const profile = await getProfile(user.id, c.env.DB)
@@ -339,7 +474,12 @@ app.post('/api/auth/login', async (c) => {
 app.post('/api/auth/extension/authorize', async (c) => {
   const extensionId = c.env.CHROME_EXTENSION_ID
   if (!configuredExtensionOrigin(extensionId)) {
-    return fail(c, 503, 'extension_not_configured', '浏览器扩展尚未配置')
+    return fail(
+      c,
+      503,
+      'extension_not_configured',
+      'auth.extensionNotConfigured',
+    )
   }
   const auth = await requireUser(c)
   if (!auth.user) return auth.response
@@ -351,7 +491,7 @@ app.post('/api/auth/extension/authorize', async (c) => {
       10 * 60_000,
     ))
   ) {
-    return fail(c, 429, 'rate_limited', '授权尝试过于频繁，请稍后再试')
+    return fail(c, 429, 'rate_limited', 'auth.extensionRateLimited')
   }
   const body = await readJson<{
     redirectUri?: string
@@ -362,7 +502,7 @@ app.post('/api/auth/extension/authorize', async (c) => {
   try {
     redirectUri = new URL(String(body.redirectUri ?? ''))
   } catch {
-    return fail(c, 400, 'invalid_redirect_uri', '扩展回调地址不正确')
+    return fail(c, 400, 'invalid_redirect_uri', 'auth.invalidRedirectUri')
   }
   const expectedRedirectOrigin = `https://${extensionId}.chromiumapp.org`
   if (
@@ -373,15 +513,20 @@ app.post('/api/auth/extension/authorize', async (c) => {
     redirectUri.search ||
     redirectUri.hash
   ) {
-    return fail(c, 400, 'invalid_redirect_uri', '扩展回调地址不正确')
+    return fail(c, 400, 'invalid_redirect_uri', 'auth.invalidRedirectUri')
   }
   const state = String(body.state ?? '')
   const codeChallenge = String(body.codeChallenge ?? '')
   if (!EXTENSION_STATE_PATTERN.test(state)) {
-    return fail(c, 400, 'invalid_state', '授权状态不正确')
+    return fail(c, 400, 'invalid_state', 'auth.invalidState')
   }
   if (!PKCE_CHALLENGE_PATTERN.test(codeChallenge)) {
-    return fail(c, 400, 'invalid_code_challenge', '授权校验信息不正确')
+    return fail(
+      c,
+      400,
+      'invalid_code_challenge',
+      'auth.invalidCodeChallenge',
+    )
   }
 
   const now = Date.now()
@@ -414,13 +559,18 @@ app.post('/api/auth/extension/token', async (c) => {
   const extensionId = c.env.CHROME_EXTENSION_ID
   const origin = c.req.header('origin')
   if (!configuredExtensionOrigin(extensionId) || !isAllowedExtensionOrigin(origin, extensionId)) {
-    return fail(c, 403, 'origin_mismatch', '请求来源不合法')
+    return fail(c, 403, 'origin_mismatch', 'common.originMismatch')
   }
   const body = await readJson<{ code?: string; codeVerifier?: string }>(c, {})
   const code = String(body.code ?? '')
   const codeVerifier = String(body.codeVerifier ?? '')
   if (!/^[a-f0-9]{64}$/i.test(code) || !PKCE_VERIFIER_PATTERN.test(codeVerifier)) {
-    return fail(c, 400, 'invalid_authorization_code', '授权码无效或已过期')
+    return fail(
+      c,
+      400,
+      'invalid_authorization_code',
+      'auth.invalidAuthorizationCode',
+    )
   }
 
   const now = Date.now()
@@ -432,13 +582,25 @@ app.post('/api/auth/extension/token', async (c) => {
     .bind(await sha256(code), now)
     .first<{ user_id: string; code_challenge: string }>()
   if (!authorization || (await pkceS256(codeVerifier)) !== authorization.code_challenge) {
-    return fail(c, 400, 'invalid_authorization_code', '授权码无效或已过期')
+    return fail(
+      c,
+      400,
+      'invalid_authorization_code',
+      'auth.invalidAuthorizationCode',
+    )
   }
 
   const user = await c.env.DB.prepare('SELECT * FROM users WHERE id = ?')
     .bind(authorization.user_id)
     .first<UserRow>()
-  if (!user) return fail(c, 400, 'invalid_authorization_code', '授权码无效或已过期')
+  if (!user) {
+    return fail(
+      c,
+      400,
+      'invalid_authorization_code',
+      'auth.invalidAuthorizationCode',
+    )
+  }
 
   const session = await createBearerSession(c, user.id)
   return c.json({
@@ -450,7 +612,7 @@ app.post('/api/auth/extension/token', async (c) => {
 
 app.post('/api/auth/extension/revoke', async (c) => {
   if (!bearerToken(c.req.header('authorization') ?? undefined)) {
-    return fail(c, 401, 'unauthorized', '请先登录')
+    return fail(c, 401, 'unauthorized', 'common.unauthorized')
   }
   const auth = await requireUser(c)
   if (!auth.user) return auth.response
@@ -491,7 +653,7 @@ app.put('/api/me/profile', async (c) => {
   if (!auth.user) return auth.response
   const body = await readJson<{ data?: unknown; version?: number }>(c, {})
   if (!isProfilePayload(body.data)) {
-    return fail(c, 400, 'invalid_profile', '主页数据格式不正确')
+    return fail(c, 400, 'invalid_profile', 'profile.invalidPayload')
   }
   const existing = await getProfile(auth.user.id, c.env.DB)
   const payload = { ...body.data } as ProfilePayload
@@ -505,13 +667,13 @@ app.put('/api/me/profile', async (c) => {
   }
   const serialized = JSON.stringify(payload)
   if (new TextEncoder().encode(serialized).byteLength > MAX_PROFILE_BYTES) {
-    return fail(c, 413, 'profile_too_large', '主页数据超过 2MB')
+    return fail(c, 413, 'profile_too_large', 'profile.tooLarge')
   }
 
   const now = Date.now()
   if (!existing) {
     if (Number(body.version ?? 0) > 0) {
-      return fail(c, 409, 'profile_missing', '云端主页不存在，请刷新后重试')
+      return fail(c, 409, 'profile_missing', 'profile.cloudMissing')
     }
     let slug = makeDefaultSlug(auth.user.id)
     if (!(await slugAvailable(c.env.DB, slug, auth.user.id))) {
@@ -547,14 +709,16 @@ app.patch('/api/me/share', async (c) => {
   if (!auth.user) return auth.response
   const body = await readJson<{ isPublic?: boolean; slug?: string }>(c, {})
   const profile = await getProfile(auth.user.id, c.env.DB)
-  if (!profile) return fail(c, 409, 'profile_missing', '请先完成一次数据同步')
+  if (!profile) {
+    return fail(c, 409, 'profile_missing', 'profile.syncRequired')
+  }
 
   const slug = String(body.slug ?? profile.slug).trim().toLowerCase()
   if (!isValidSlug(slug)) {
-    return fail(c, 400, 'invalid_slug', '分享地址需为 3–24 位小写字母、数字或连字符')
+    return fail(c, 400, 'invalid_slug', 'profile.invalidSlug')
   }
   if (!(await slugAvailable(c.env.DB, slug, auth.user.id))) {
-    return fail(c, 409, 'slug_taken', '这个分享地址已被占用')
+    return fail(c, 409, 'slug_taken', 'profile.slugTaken')
   }
   const isPublic = body.isPublic === true
   await c.env.DB.prepare(
@@ -578,7 +742,7 @@ app.patch('/api/me/account', async (c) => {
   const displayName = body.displayName?.trim()
   if (displayName !== undefined) {
     if (!displayName || displayName.length > 32) {
-      return fail(c, 400, 'invalid_name', '昵称需为 1–32 个字符')
+      return fail(c, 400, 'invalid_name', 'auth.displayNameInvalid')
     }
     await c.env.DB.prepare('UPDATE users SET display_name = ? WHERE id = ?')
       .bind(displayName, auth.user.id)
@@ -587,16 +751,21 @@ app.patch('/api/me/account', async (c) => {
 
   if (body.newPassword) {
     if (body.newPassword.length < 8 || body.newPassword.length > 128) {
-      return fail(c, 400, 'invalid_password', '新密码需为 8–128 个字符')
+      return fail(
+        c,
+        400,
+        'invalid_password',
+        'auth.newPasswordLength',
+      )
     }
     if (
       !body.currentPassword ||
       !(await verifyPassword(body.currentPassword, auth.user.password_hash))
     ) {
-      return fail(c, 403, 'wrong_password', '当前密码不正确')
+      return fail(c, 403, 'wrong_password', 'auth.wrongPassword')
     }
     if (!(await changePassword(c, auth.user, body.newPassword))) {
-      return fail(c, 409, 'account_changed', '账户信息已更新，请重新登录后重试')
+      return fail(c, 409, 'account_changed', 'auth.accountChanged')
     }
   }
 
@@ -610,7 +779,7 @@ app.patch('/api/me/account', async (c) => {
 
 app.get('/api/admin-notes', async (c) => {
   const rows = await c.env.DB.prepare(
-    `SELECT id, title, body, version, created_at, updated_at
+    `SELECT id, title, body, version, created_at, updated_at, style
        FROM admin_notes
       WHERE deleted_at IS NULL
       ORDER BY updated_at DESC, id ASC`,
@@ -625,17 +794,29 @@ app.post('/api/admin-notes', async (c) => {
   const auth = await requireAdmin(c)
   if (!auth.user) return auth.response
   if (await adminNoteRateLimited(c, auth.user.id)) {
-    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+    return fail(c, 429, 'rate_limited', 'common.rateLimited')
   }
 
-  const body = await readJson<{ title?: unknown; body?: unknown }>(c, {})
+  const body = await readJson<{
+    title?: unknown
+    body?: unknown
+    style?: unknown
+  }>(c, {})
   const title = typeof body.title === 'string' ? body.title.trim() : ''
   const content = typeof body.body === 'string' ? body.body.trim() : ''
   if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
-    return fail(c, 400, 'invalid_title', '标题需为 1–80 个字符')
+    return fail(c, 400, 'invalid_title', 'adminNotes.invalidTitle')
   }
   if (!content || content.length > ADMIN_NOTE_BODY_MAX) {
-    return fail(c, 400, 'invalid_body', '正文需为 1–4000 个字符')
+    return fail(c, 400, 'invalid_body', 'adminNotes.invalidBody')
+  }
+  let style: AdminNoteStyle | null = null
+  if (body.style !== undefined) {
+    const parsedStyle = parseAdminNoteStyle(body.style)
+    if (!parsedStyle.ok) {
+      return fail(c, 400, 'invalid_style', 'adminNotes.invalidStyle')
+    }
+    style = parsedStyle.style
   }
 
   const now = Date.now()
@@ -648,11 +829,12 @@ app.post('/api/admin-notes', async (c) => {
     created_at: now,
     updated_at: now,
     deleted_at: null,
+    style: style ? JSON.stringify(style) : null,
   }
   await c.env.DB.prepare(
     `INSERT INTO admin_notes
-       (id, author_user_id, title, body, version, created_at, updated_at, deleted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+       (id, author_user_id, title, body, version, created_at, updated_at, deleted_at, style)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
   )
     .bind(
       note.id,
@@ -662,6 +844,7 @@ app.post('/api/admin-notes', async (c) => {
       note.version,
       note.created_at,
       note.updated_at,
+      note.style,
     )
     .run()
   const revision = await readAdminNotesRevision(c.env.DB)
@@ -672,29 +855,31 @@ app.patch('/api/admin-notes/:id', async (c) => {
   const auth = await requireAdmin(c)
   if (!auth.user) return auth.response
   if (await adminNoteRateLimited(c, auth.user.id)) {
-    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+    return fail(c, 429, 'rate_limited', 'common.rateLimited')
   }
 
   const body = await readJson<{
     title?: unknown
     body?: unknown
+    style?: unknown
     version?: unknown
   }>(c, {})
   const version = parseVersion(body.version)
   if (version === null) {
-    return fail(c, 400, 'invalid_version', '版本号不正确')
+    return fail(c, 400, 'invalid_version', 'adminNotes.invalidVersion')
   }
   const hasTitle = body.title !== undefined
   const hasBody = body.body !== undefined
-  if (!hasTitle && !hasBody) {
-    return fail(c, 400, 'invalid_note', '请提供要更新的内容')
+  const hasStyle = body.style !== undefined
+  if (!hasTitle && !hasBody && !hasStyle) {
+    return fail(c, 400, 'invalid_note', 'adminNotes.invalidUpdate')
   }
 
   let nextTitle: string | null = null
   if (hasTitle) {
     const title = typeof body.title === 'string' ? body.title.trim() : ''
     if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
-      return fail(c, 400, 'invalid_title', '标题需为 1–80 个字符')
+      return fail(c, 400, 'invalid_title', 'adminNotes.invalidTitle')
     }
     nextTitle = title
   }
@@ -702,28 +887,44 @@ app.patch('/api/admin-notes/:id', async (c) => {
   if (hasBody) {
     const content = typeof body.body === 'string' ? body.body.trim() : ''
     if (!content || content.length > ADMIN_NOTE_BODY_MAX) {
-      return fail(c, 400, 'invalid_body', '正文需为 1–4000 个字符')
+      return fail(c, 400, 'invalid_body', 'adminNotes.invalidBody')
     }
     nextBody = content
   }
+  let nextStyle: AdminNoteStyle | null = null
+  if (hasStyle) {
+    const parsedStyle = parseAdminNoteStyle(body.style)
+    if (!parsedStyle.ok) {
+      return fail(c, 400, 'invalid_style', 'adminNotes.invalidStyle')
+    }
+    nextStyle = parsedStyle.style
+  }
 
   const existing = await visibleAdminNote(c.env.DB, c.req.param('id'))
-  if (!existing) return fail(c, 404, 'not_found', '笔记不存在')
+  if (!existing) return fail(c, 404, 'not_found', 'adminNotes.notFound')
   if (existing.version !== version) return adminNoteConflict(c, existing)
 
   const title = nextTitle ?? existing.title
   const content = nextBody ?? existing.body
+  const existingStyle = parseStoredAdminNoteStyle(existing.style)
+  const mergedStyle = nextStyle
+    ? { ...(existingStyle ?? {}), ...nextStyle }
+    : existingStyle
+  const style =
+    mergedStyle && Object.keys(mergedStyle).length > 0
+      ? JSON.stringify(mergedStyle)
+      : null
   const now = Date.now()
   const result = await c.env.DB.prepare(
     `UPDATE admin_notes
-        SET title = ?, body = ?, version = version + 1, updated_at = ?
+        SET title = ?, body = ?, style = ?, version = version + 1, updated_at = ?
       WHERE id = ? AND version = ? AND deleted_at IS NULL`,
   )
-    .bind(title, content, now, existing.id, version)
+    .bind(title, content, style, now, existing.id, version)
     .run()
-  if (result.meta.changes !== 1) {
+  if (result.meta.changes < 1) {
     const latest = await visibleAdminNote(c.env.DB, existing.id)
-    if (!latest) return fail(c, 404, 'not_found', '笔记不存在')
+    if (!latest) return fail(c, 404, 'not_found', 'adminNotes.notFound')
     return adminNoteConflict(c, latest)
   }
 
@@ -733,6 +934,7 @@ app.patch('/api/admin-notes/:id', async (c) => {
       ...existing,
       title,
       body: content,
+      style,
       version: version + 1,
       updated_at: now,
     }),
@@ -744,15 +946,15 @@ app.delete('/api/admin-notes/:id', async (c) => {
   const auth = await requireAdmin(c)
   if (!auth.user) return auth.response
   if (await adminNoteRateLimited(c, auth.user.id)) {
-    return fail(c, 429, 'rate_limited', '操作过于频繁，请稍后再试')
+    return fail(c, 429, 'rate_limited', 'common.rateLimited')
   }
 
   const version = parseVersion(c.req.query('version'))
   if (version === null) {
-    return fail(c, 400, 'invalid_version', '版本号不正确')
+    return fail(c, 400, 'invalid_version', 'adminNotes.invalidVersion')
   }
   const existing = await visibleAdminNote(c.env.DB, c.req.param('id'))
-  if (!existing) return fail(c, 404, 'not_found', '笔记不存在')
+  if (!existing) return fail(c, 404, 'not_found', 'adminNotes.notFound')
   if (existing.version !== version) return adminNoteConflict(c, existing)
 
   const now = Date.now()
@@ -763,9 +965,9 @@ app.delete('/api/admin-notes/:id', async (c) => {
   )
     .bind(now, now, existing.id, version)
     .run()
-  if (result.meta.changes !== 1) {
+  if (result.meta.changes < 1) {
     const latest = await visibleAdminNote(c.env.DB, existing.id)
-    if (!latest) return fail(c, 404, 'not_found', '笔记不存在')
+    if (!latest) return fail(c, 404, 'not_found', 'adminNotes.notFound')
     return adminNoteConflict(c, latest)
   }
 
@@ -783,12 +985,12 @@ app.get('/api/public/:slug', async (c) => {
   )
     .bind(slug)
     .first<ProfileRow & { display_name: string }>()
-  if (!row) return fail(c, 404, 'not_found', '这个主页不存在或未公开')
+  if (!row) return fail(c, 404, 'not_found', 'profile.publicNotFound')
   let data
   try {
     data = filterPublicData(JSON.parse(row.data))
   } catch {
-    return fail(c, 500, 'invalid_profile', '主页数据暂时无法读取')
+    return fail(c, 500, 'invalid_profile', 'profile.publicUnreadable')
   }
   return c.json({
     displayName: row.display_name,
@@ -824,20 +1026,29 @@ app.post('/api/me/media', async (c) => {
   const auth = await requireUser(c)
   if (!auth.user) return auth.response
   const form = await c.req.formData().catch(() => null)
-  if (!form) return fail(c, 400, 'invalid_media', '上传数据不正确')
+  if (!form) return fail(c, 400, 'invalid_media', 'media.invalidUpload')
   const file = form.get('file')
   if (!file || typeof file === 'string') {
-    return fail(c, 400, 'invalid_media', '请选择要上传的文件')
+    return fail(c, 400, 'invalid_media', 'media.missingFile')
   }
 
   const limit = mediaLimitForType(file.type)
-  if (limit === 0) return fail(c, 415, 'invalid_type', '仅支持图片、MP4 或 WebM 视频')
+  if (limit === 0) {
+    return fail(c, 415, 'invalid_type', 'media.unsupportedType')
+  }
   if (file.size <= 0 || file.size > limit) {
-    return fail(c, 413, 'media_too_large', mediaLimitLabel(file.type))
+    return fail(
+      c,
+      413,
+      'media_too_large',
+      limit === MAX_IMAGE_BYTES
+        ? 'media.imageTooLarge'
+        : 'media.videoTooLarge',
+    )
   }
   const signature = new Uint8Array(await file.slice(0, 512).arrayBuffer())
   if (!matchesMediaSignature(file.type, signature, file.size)) {
-    return fail(c, 415, 'invalid_type', '文件内容与媒体类型不匹配')
+    return fail(c, 415, 'invalid_type', 'media.signatureMismatch')
   }
 
   const requestedId = String(form.get('id') ?? '')
@@ -866,7 +1077,7 @@ app.post('/api/me/media', async (c) => {
     .bind(auth.user.id)
     .first<{ used: number }>()
   if ((quota?.used ?? 0) + file.size > MAX_ACCOUNT_BYTES) {
-    return fail(c, 413, 'quota_exceeded', '媒体空间已用完（每个账号 500MB）')
+    return fail(c, 413, 'quota_exceeded', 'media.quotaExceeded')
   }
 
   const key = `media/${auth.user.id}/${id}${mediaExtensionForType(file.type)}`
@@ -905,7 +1116,7 @@ app.delete('/api/me/media/:id', async (c) => {
   )
     .bind(c.req.param('id'), auth.user.id)
     .first<MediaRow>()
-  if (!row) return fail(c, 404, 'not_found', '媒体不存在')
+  if (!row) return fail(c, 404, 'not_found', 'media.notFound')
   await c.env.MEDIA.delete(row.r2_key)
   await c.env.DB.prepare('DELETE FROM media WHERE id = ?').bind(row.id).run()
   return c.json({ ok: true })
@@ -921,7 +1132,7 @@ app.get('/api/media/:id', async (c) => {
     .bind(c.req.param('id'))
     .first<MediaRow & { is_public: number | null }>()
   if (!row || mediaLimitForType(row.type) === 0) {
-    return fail(c, 404, 'not_found', '媒体不存在')
+    return fail(c, 404, 'not_found', 'media.notFound')
   }
 
   let allowed = row.is_public === 1
@@ -929,14 +1140,14 @@ app.get('/api/media/:id', async (c) => {
     const user = await currentUser(c)
     allowed = user?.id === row.user_id
   }
-  if (!allowed) return fail(c, 404, 'not_found', '媒体不存在')
+  if (!allowed) return fail(c, 404, 'not_found', 'media.notFound')
 
   const range = c.req.header('range')
   const object = await c.env.MEDIA.get(
     row.r2_key,
     range ? { range: c.req.raw.headers } : undefined,
   )
-  if (!object) return fail(c, 404, 'not_found', '媒体不存在')
+  if (!object) return fail(c, 404, 'not_found', 'media.notFound')
 
   const headers = new Headers()
   headers.set('content-type', row.type)
@@ -947,7 +1158,7 @@ app.get('/api/media/:id', async (c) => {
   )
   headers.set('permissions-policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()')
   headers.set('referrer-policy', 'no-referrer')
-  headers.set('vary', 'Origin, Cookie, Authorization')
+  headers.set('vary', 'Accept-Language, Origin, Cookie, Authorization')
   headers.set('etag', object.httpEtag)
   headers.set('accept-ranges', 'bytes')
   headers.set('cache-control', 'no-store')
@@ -968,12 +1179,24 @@ app.get('/api/media/:id', async (c) => {
 
 app.route('/wallpapers/dynamic/video', wallpapers)
 
-app.notFound((c) => c.env.ASSETS.fetch(c.req.raw))
+app.notFound(async (c) => {
+  const response = await c.env.ASSETS.fetch(c.req.raw)
+  const headers = new Headers(response.headers)
+  for (const [key, value] of c.res.headers) {
+    if (key === 'content-type') continue
+    headers.set(key, value)
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+})
 
 app.onError((error, c) => {
   console.error(error)
   if (c.req.path.startsWith('/api/')) {
-    return fail(c, 500, 'internal_error', '服务器暂时不可用，请稍后重试')
+    return fail(c, 500, 'internal_error', 'common.internalError')
   }
   return c.text('Internal Server Error', 500)
 })

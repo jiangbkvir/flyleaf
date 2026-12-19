@@ -1,6 +1,8 @@
 import type { BookmarkCategory, BookmarkGroup, LinkItem } from '@/types'
 import { reindexCategories } from '@/lib/model/bookmarks/site-data'
 import { hashString, normalizeUrl } from '@/lib/utils'
+import type { MessageTranslator } from '@/lib/i18n/types'
+import { translateCurrentMessage } from '@/lib/i18n/current'
 
 /**
  * Chrome 浏览器导出的 Netscape 书签 HTML（bookmarks_*.html）解析器。
@@ -64,7 +66,11 @@ function hostOf(url: string): string {
   }
 }
 
-function uniqueName(raw: string, used: Set<string>, fallback: string): string {
+function uniqueName(
+  raw: string,
+  used: Set<string>,
+  fallback: string,
+): string {
   const base = cleanTitle(raw) || fallback
   if (!used.has(base)) {
     used.add(base)
@@ -122,6 +128,7 @@ function collectGroups(
   state: ParseState,
   usedGroupNames: Set<string>,
   usedGroupIds: Set<string>,
+  translate: MessageTranslator,
 ): void {
   const directLinks: LinkItem[] = []
   nodes.forEach((node) => {
@@ -136,8 +143,9 @@ function collectGroups(
   })
 
   if (directLinks.length > 0) {
-    const rawName = path.length > 0 ? path.join(' / ') : '默认分组'
-    const name = uniqueName(rawName, usedGroupNames, '默认分组')
+    const defaultGroup = translate('bookmarkImport.defaultGroup')
+    const rawName = path.length > 0 ? path.join(' / ') : defaultGroup
+    const name = uniqueName(rawName, usedGroupNames, defaultGroup)
     groups.push({
       id: uniqueId(
         `chrome_grp_${hashString(`${categoryName}:${name}`).toString(36)}`,
@@ -154,12 +162,13 @@ function collectGroups(
     if (node.type !== 'folder') return
     collectGroups(
       node.children,
-      [...path, cleanTitle(node.title) || '未命名分组'],
+      [...path, cleanTitle(node.title) || translate('bookmarkImport.untitledGroup')],
       categoryName,
       groups,
       state,
       usedGroupNames,
       usedGroupIds,
+      translate,
     )
   })
 }
@@ -171,7 +180,10 @@ function collectGroups(
  * - 分类下的直属链接进入“默认分组”。
  * - 任意深度的子文件夹递归拍平为「父 / 子」分组名。
  */
-export function parseChromeBookmarksHtml(html: string): ChromeBookmarkParseResult {
+export function parseChromeBookmarksHtml(
+  html: string,
+  translate: MessageTranslator = translateCurrentMessage,
+): ChromeBookmarkParseResult {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const root = doc.querySelector('dl')?.parentElement ?? doc.body
   const rootNodes = readFolder(root)
@@ -191,11 +203,16 @@ export function parseChromeBookmarksHtml(html: string): ChromeBookmarkParseResul
   } else if (topFolders.length > 0) {
     sourceFolders = topFolders.map((node) => ({ title: node.title, children: node.children }))
   } else if (rootLinks.length > 0) {
-    sourceFolders = [{ title: 'Chrome 书签', children: rootLinks }]
+    sourceFolders = [
+      { title: translate('bookmarkImport.chromeBookmarks'), children: rootLinks },
+    ]
   }
 
   if (rootLinks.length > 0 && topFolders.length > 0) {
-    sourceFolders.push({ title: 'Chrome 书签', children: rootLinks })
+    sourceFolders.push({
+      title: translate('bookmarkImport.chromeBookmarks'),
+      children: rootLinks,
+    })
   }
 
   const state: ParseState = { seenUrls: new Set(), totalLinks: 0, skipped: 0 }
@@ -206,9 +223,22 @@ export function parseChromeBookmarksHtml(html: string): ChromeBookmarkParseResul
   const topLevelFolders: string[] = []
 
   sourceFolders.forEach((folder) => {
-    const categoryName = uniqueName(folder.title, usedCategoryNames, '未命名分类')
+    const categoryName = uniqueName(
+      folder.title,
+      usedCategoryNames,
+      translate('bookmarkImport.untitledCategory'),
+    )
     const groups: BookmarkGroup[] = []
-    collectGroups(folder.children, [], categoryName, groups, state, new Set(), usedGroupIds)
+    collectGroups(
+      folder.children,
+      [],
+      categoryName,
+      groups,
+      state,
+      new Set(),
+      usedGroupIds,
+      translate,
+    )
     if (groups.length === 0) return
     categories.push({
       id: uniqueId(

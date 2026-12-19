@@ -6,12 +6,12 @@ import {
   MotionIconButton,
   MotionIconLink,
 } from '@/components/motion/MotionIconControl'
-import { SITE } from '@/config/site'
 import { useApp } from '@/store/app-store'
 import { ThemeToggle } from './ThemeToggle'
 import { cn } from '@/lib/utils'
 import { STATIC_MODE } from '@/lib/platform/runtime'
 import { appHref, handleInternalLink } from '@/lib/platform/navigation'
+import { useI18n } from '@/lib/i18n'
 
 export function Header({
   onOpenSettings,
@@ -39,6 +39,7 @@ export function Header({
   onPrefetchClockFullscreen?: () => void
 }) {
   const { settings } = useApp()
+  const { t } = useI18n()
   const [scrolled, setScrolled] = useState(false)
   const reducedMotion = useReducedMotion()
   const showBrand = settings.layout.showBrand !== false
@@ -64,13 +65,15 @@ export function Header({
       </m.span>
       <div className="flex flex-col">
         <span className="text-[15px] font-semibold leading-tight tracking-wide text-fg">
-          {SITE.name}
+          {t('common.appName')}
           <span className="ml-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-fg-subtle">
-            {SITE.latin}
+            {t('common.brandLatin')}
           </span>
         </span>
         <span className="hidden text-[10px] tracking-wide text-fg-subtle sm:block">
-          {readOnly && ownerName ? `由 ${ownerName} 分享` : SITE.slogan}
+          {readOnly && ownerName
+            ? t('header.sharedBy', { name: ownerName })
+            : t('home.tagline')}
         </span>
       </div>
     </>
@@ -105,7 +108,9 @@ export function Header({
       >
         {extraAction}
         {settings.clock.showTime || readOnly ? null : (
-          <span className="hidden text-xs text-fg-muted md:inline">{SITE.slogan}</span>
+          <span className="hidden text-xs text-fg-muted md:inline">
+            {t('home.tagline')}
+          </span>
         )}
         {!readOnly ? (
           <MotionIconLink
@@ -117,7 +122,7 @@ export function Header({
             }
             effect="tilt"
             className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg"
-            aria-label={homeIcon ? '返回首页' : '资讯与工具'}
+            aria-label={homeIcon ? t('header.home') : t('header.tools')}
             icon={homeIcon ? (
               <Home className="size-[17px]" strokeWidth={1.8} />
             ) : (
@@ -133,8 +138,8 @@ export function Header({
             onFocus={onPrefetchClockFullscreen}
             effect="clock"
             className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg"
-            aria-label="打开全屏时钟"
-            title="全屏时钟"
+            aria-label={t('header.openClock')}
+            title={t('header.clock')}
             icon={<Clock4 className="size-[17px]" strokeWidth={1.8} />}
           />
         ) : null}
@@ -145,7 +150,7 @@ export function Header({
             effect="nudge"
             className="glass-tile flex h-10 items-center justify-center rounded-full px-3.5 text-xs font-medium text-fg-muted transition-colors hover:text-fg"
           >
-            创建我的扉页
+            {t('header.createMine')}
           </MotionIconLink>
         ) : (
           <>
@@ -156,7 +161,7 @@ export function Header({
               onFocus={onPrefetchSettings}
               effect="spin"
               className="settings-trigger glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg"
-              aria-label="打开设置"
+              aria-label={t('header.openSettings')}
               icon={<Settings2 className="size-[17px]" strokeWidth={1.8} />}
             />
           </>

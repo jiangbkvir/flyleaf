@@ -37,6 +37,10 @@ export function suggestedSlug(displayName: string) {
   return base.length >= 3 ? base : `page-${Math.random().toString(36).slice(2, 8)}`
 }
 
+export function publicProfileUrl(origin: string, slug: string) {
+  return `${origin.replace(/\/+$/, '')}/u/${slug}`
+}
+
 export function customMediaIds(settings: Settings) {
   const ids = new Set<string>()
   const collect = (id: string) => {

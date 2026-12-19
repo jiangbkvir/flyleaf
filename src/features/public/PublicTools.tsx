@@ -8,9 +8,13 @@ import { cn } from '@/lib/utils'
 import { cardTypeOf, isGroupItem } from '@/lib/model/tools/layout'
 import { getWidget } from '@/widgets/registry'
 import type { PublicProfile } from '@/types'
+import { useI18n } from '@/lib/i18n'
+import { widgetTitle } from '@/widgets/i18n/meta'
+import { pageLabel } from '@/lib/model/tools/page-label'
 
 export function PublicTools({ data, slug }: { data: PublicProfile; slug: string }) {
   const { tools } = useApp()
+  const i18n = useI18n()
   const [activePageId, setActivePageId] = useState(tools.activePageId)
   const pages = tools.pages
   const activePage =
@@ -36,7 +40,7 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
             className="glass-tile flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-fg-muted transition-colors hover:text-fg"
             icon={<Home className="size-3.5" />}
           >
-            主页
+            {i18n.t('public.backHome')}
           </MotionIconLink>
         }
       />
@@ -45,15 +49,15 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-[0.24em] text-fg-subtle">
-              {data.displayName} 的工具仪表盘
+              {i18n.t('public.toolsTitle', { name: data.displayName })}
             </p>
             <h1 className="mt-1.5 text-lg font-semibold tracking-wide text-fg">
-              只公开布局，卡片内容仅主人可见
+              {i18n.t('public.toolsDescription')}
             </h1>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-tile/60 px-3 py-1.5 text-[11px] text-fg-subtle backdrop-blur">
             <LockKeyhole className="size-3.5" />
-            只读访问
+            {i18n.t('public.readOnly')}
           </span>
         </div>
 
@@ -71,7 +75,7 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
                     : 'border-[var(--line)] bg-tile/50 text-fg-subtle hover:text-fg',
                 )}
               >
-                {page.title?.trim() || `第 ${index + 1} 页`}
+                {pageLabel(page, index, i18n)}
               </button>
             ))}
           </div>
@@ -109,7 +113,7 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
                         <ActiveIcon className="size-4" strokeWidth={1.9} />
                       </span>
                       <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-wide text-fg">
-                        {activeMeta.title}
+                        {widgetTitle(i18n, activeMeta.id)}
                       </h2>
                       <LockKeyhole className="size-3.5 shrink-0 text-fg-subtle" />
                     </header>
@@ -130,7 +134,7 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
                                     : 'bg-tile/60 text-fg-subtle',
                                 )}
                               >
-                                {childMeta.title}
+                                {widgetTitle(i18n, childMeta.id)}
                               </span>
                             )
                           })}
@@ -141,8 +145,8 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
                       <LockKeyhole className="size-5 opacity-60" strokeWidth={1.5} />
                       <p className="text-[10px] leading-relaxed">
                         {isGroupItem(item)
-                          ? '组合卡片内容仅主人可见'
-                          : '卡片内容仅主人可见'}
+                          ? i18n.t('public.hiddenGroup')
+                          : i18n.t('public.hiddenCard')}
                       </p>
                     </div>
                   </section>
@@ -152,12 +156,12 @@ export function PublicTools({ data, slug }: { data: PublicProfile; slug: string 
           </div>
         ) : (
           <div className="glass-panel rounded-2xl px-6 py-16 text-center text-sm text-fg-subtle">
-            主人还没有在这个工具页添加卡片
+            {i18n.t('public.emptyTools')}
           </div>
         )}
 
         <footer className="mt-10 text-center text-[10px] tracking-[0.18em] text-fg-subtle">
-          {data.displayName} · 由扉页 Flyleaf 分享 · 工具布局实时来自云端
+          {i18n.t('public.toolsFooter', { name: data.displayName })}
         </footer>
       </main>
     </div>

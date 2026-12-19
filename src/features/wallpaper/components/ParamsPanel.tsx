@@ -1,10 +1,12 @@
 import { Slider } from '@/components/ui/slider'
 import { SegmentedControl } from '@/components/SegmentedControl'
+import { useI18n } from '@/lib/i18n'
 import type {
   AppearanceSettings,
   WallpaperFit,
   WallpaperState,
 } from '@/types'
+import { typedWallpaperKey } from '../model/wallpaper-display'
 
 export function ParamsPanel({
   appearance,
@@ -15,12 +17,13 @@ export function ParamsPanel({
   wallpaper: WallpaperState
   onUpdate: (patch: Partial<AppearanceSettings>) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="max-w-lg space-y-5">
       {wallpaper.kind === 'color' ? null : (
         <div>
           <div className="mb-1 flex items-center justify-between text-[11px] text-fg-muted">
-            <span>遮罩浓度</span>
+            <span>{t(typedWallpaperKey('wallpaper.params.overlay'))}</span>
             <span className="tabular">{appearance.overlayOpacity}%</span>
           </div>
           <Slider
@@ -34,7 +37,7 @@ export function ParamsPanel({
       )}
       <div>
         <div className="mb-1 flex items-center justify-between text-[11px] text-fg-muted">
-          <span>背景模糊</span>
+          <span>{t(typedWallpaperKey('wallpaper.params.blur'))}</span>
           <span className="tabular">{appearance.blur}px</span>
         </div>
         <Slider
@@ -47,13 +50,21 @@ export function ParamsPanel({
       </div>
       {wallpaper.kind === 'color' ? null : (
         <div>
-          <p className="mb-1.5 text-[11px] text-fg-muted">填充方式</p>
+          <p className="mb-1.5 text-[11px] text-fg-muted">
+            {t(typedWallpaperKey('wallpaper.params.fit'))}
+          </p>
           <SegmentedControl<WallpaperFit>
             value={appearance.fit}
             onChange={(value) => onUpdate({ fit: value })}
             options={[
-              { value: 'cover', label: '铺满裁切' },
-              { value: 'contain', label: '完整显示' },
+              {
+                value: 'cover',
+                label: t(typedWallpaperKey('wallpaper.params.cover')),
+              },
+              {
+                value: 'contain',
+                label: t(typedWallpaperKey('wallpaper.params.contain')),
+              },
             ]}
           />
         </div>

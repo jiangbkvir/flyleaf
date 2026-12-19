@@ -49,6 +49,19 @@ function note(id: string, title = `留言 ${id}`): AdminNote {
   }
 }
 
+function styledNote(id: string): AdminNote {
+  return {
+    ...note(id),
+    style: {
+      color: '#9ad0ff',
+      fontSize: 22,
+      x: 0.25,
+      y: 0.75,
+      rotation: -2.5,
+    },
+  }
+}
+
 function snapshot(revision: number, notes = [note('note-1')]): AdminNotesSnapshot {
   return { notes, revision }
 }
@@ -85,6 +98,35 @@ describe('管理员留言缓存', () => {
     expect(cached?.revision).toBe(3)
     expect(cached?.notes[0]?.id).toBe('note-1')
     expect(cached?.fetchedAt).toBe(1_000)
+  })
+
+  it('服务端 revision 回退时允许网络快照覆盖旧缓存', async () => {
+    await setAdminNotesCache(snapshot(8), 1_000)
+    await setAdminNotesCache(snapshot(2, [note('server')]), 2_000, {
+      allowRevisionRollback: true,
+    })
+
+    const cached = await getAdminNotesCache()
+    expect(cached?.revision).toBe(2)
+    expect(cached?.notes[0]?.id).toBe('server')
+    expect(cached?.fetchedAt).toBe(2_000)
+  })
+
+  it('便利贴样式可以完整往返，旧缓存缺少样式仍可读取', async () => {
+    await setAdminNotesCache(
+      snapshot(1, [styledNote('styled'), note('legacy')]),
+      1_000,
+    )
+
+    const cached = await getAdminNotesCache()
+    expect(cached?.notes[0]?.style).toEqual({
+      color: '#9ad0ff',
+      fontSize: 22,
+      x: 0.25,
+      y: 0.75,
+      rotation: -2.5,
+    })
+    expect(cached?.notes[1]).not.toHaveProperty('style')
   })
 
   it('并发写入按顺序落盘，最终保留最新 revision', async () => {
@@ -124,6 +166,23 @@ describe('管理员留言缓存', () => {
       schemaVersion: 1,
       notes: [{ id: '', title: 1 }],
       revision: 4,
+      fetchedAt: 1_000,
+    })
+
+    await expect(getAdminNotesCache()).resolves.toBeNull()
+    expect(cacheState.data.has(CACHE_KEY)).toBe(false)
+  })
+
+  it('非法便利贴样式会导致缓存失效并被清理', async () => {
+    cacheState.data.set(CACHE_KEY, {
+      schemaVersion: 1,
+      notes: [
+        {
+          ...note('bad-style'),
+          style: { color: '#9ad0ff', fontSize: 64, x: 2 },
+        },
+      ],
+      revision: 1,
       fetchedAt: 1_000,
     })
 

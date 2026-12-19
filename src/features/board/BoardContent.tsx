@@ -3,10 +3,11 @@ import { cn } from '@/lib/utils'
 import type { BoardTab } from '@/types'
 import { MemosTab } from '@/widgets/kit/board/MemosTab'
 import { TodosTab } from '@/widgets/kit/board/TodosTab'
+import { useI18n } from '@/lib/i18n'
 
-const TABS: { id: BoardTab; label: string; icon: typeof StickyNote }[] = [
-  { id: 'memos', label: '备忘录', icon: StickyNote },
-  { id: 'todos', label: '待办', icon: ListTodo },
+const TABS: { id: BoardTab; icon: typeof StickyNote }[] = [
+  { id: 'memos', icon: StickyNote },
+  { id: 'todos', icon: ListTodo },
 ]
 
 export function BoardTabs({
@@ -16,9 +17,10 @@ export function BoardTabs({
   tab: BoardTab
   onChange: (tab: BoardTab) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-tile/70 p-0.5">
-      {TABS.map(({ id, label, icon: Icon }) => (
+      {TABS.map(({ id, icon: Icon }) => (
         <button
           key={id}
           type="button"
@@ -32,7 +34,7 @@ export function BoardTabs({
           )}
         >
           <Icon className="size-3.5" strokeWidth={1.9} />
-          {label}
+          {t(`boardPanel.tabs.${id}`)}
         </button>
       ))}
     </div>

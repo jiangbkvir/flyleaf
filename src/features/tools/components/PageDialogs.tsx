@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/lib/i18n'
 import type { ToolPageData } from '@/types'
 import { pageLabel } from '../model/labels'
 
@@ -45,30 +46,36 @@ export function PageDialogs({
   onDeleteTargetChange,
   onDelete,
 }: PageDialogsProps) {
+  const i18n = useI18n()
+  const { t } = i18n
+  const activeLabel = pageLabel(activePage, activeIndex, i18n)
+  const deleteLabel = deleteTarget
+    ? pageLabel(deleteTarget, pages.indexOf(deleteTarget), i18n)
+    : ''
   return (
     <>
       <ConfirmDialog
         open={clearOpen}
         onOpenChange={onClearOpenChange}
-        title="清空当前页卡片？"
-        description={`“${pageLabel(activePage, activeIndex)}”里的所有卡片都会被移除，其他工具页不受影响。`}
-        confirmLabel="清空"
+        title={t('tools.clearTitle')}
+        description={t('tools.clearDescription', { page: activeLabel })}
+        confirmLabel={t('tools.clearConfirm')}
         onConfirm={onClear}
       />
 
       <Dialog open={renameOpen} onOpenChange={onRenameOpenChange}>
         <DialogContent className="max-w-sm p-5">
           <DialogHeader>
-            <DialogTitle>重命名工具页</DialogTitle>
+            <DialogTitle>{t('tools.renameTitle')}</DialogTitle>
             <DialogDescription>
-              留空将恢复默认名称“第 {activeIndex + 1} 页”。
+              {t('tools.renameDescription', { page: activeLabel })}
             </DialogDescription>
           </DialogHeader>
           <Input
             autoFocus
             value={renameValue}
             maxLength={24}
-            placeholder={pageLabel(activePage, activeIndex)}
+            placeholder={activeLabel}
             onChange={(event) => onRenameValueChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
@@ -79,9 +86,9 @@ export function PageDialogs({
           />
           <DialogFooter className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onRenameOpenChange(false)}>
-              取消
+              {t('common.cancel')}
             </Button>
-            <Button onClick={onApplyRename}>保存</Button>
+            <Button onClick={onApplyRename}>{t('common.save')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -94,15 +101,14 @@ export function PageDialogs({
       >
         <DialogContent className="max-w-sm p-5">
           <DialogHeader>
-            <DialogTitle>删除这个工具页？</DialogTitle>
+            <DialogTitle>{t('tools.deleteTitle')}</DialogTitle>
             <DialogDescription>
-              “{deleteTarget ? pageLabel(deleteTarget, pages.indexOf(deleteTarget)) : ''}
-              ”里的卡片布局会一并删除，此操作无法撤销。
+              {t('tools.deleteDescription', { page: deleteLabel })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onDeleteTargetChange(null)}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -111,7 +117,7 @@ export function PageDialogs({
                 onDeleteTargetChange(null)
               }}
             >
-              删除
+              {t('common.delete')}
             </Button>
           </DialogFooter>
         </DialogContent>

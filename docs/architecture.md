@@ -12,6 +12,7 @@ src/
   features/             业务功能：账户、书签、页头、时钟、公开页、搜索、设置、工具、壁纸
   lib/
     api/                云端、天气、热榜等外部接口客户端
+    i18n/               运行时、语言协商、格式化与公共文案
     model/              跨 feature 的领域规则：书签、看板、工具、小组件、壁纸、分享
     storage/            localStorage + IndexedDB 文档、备份、schema 与媒体存储
     format/             日期与展示格式化
@@ -27,7 +28,7 @@ src/
   types/                按领域拆分的类型，index.ts 统一导出
   widgets/
     registry.ts         自动扫描 components/*/widget.config.ts 的注册表
-    components/<id>/    每个组件固定文件夹：widget.config.ts、body.tsx、可选 settings.tsx
+    components/<id>/    每个组件固定文件夹：widget.config.ts、body.tsx、i18n/、可选 settings.tsx
     frame/              仪表盘卡片外壳
     kit/                小组件共享 hook、状态与 board UI
   test/                 Vitest 单元测试
@@ -76,6 +77,20 @@ import { SettingsSheet } from '@/features/settings'
 - 水合结果通过 `HydratedDocuments` 标记同步到持久化快照，不能被误判为用户修改而回写 IndexedDB；水合期间发生的用户修改仍需在就绪后保存。
 - 页面触发 `pagehide` 或切换到 `hidden` 时，先同步写入待保存文档的 `localStorage` 回退副本，再尝试最后一次 IndexedDB 保存。跨标签页收到 `documents-reset` 时要取消看板/工具待执行写入并使旧异步结果失效；重置清理失败时恢复旧快照、保持当前状态并提示用户重试。
 - 跨 feature 复用的图标与展示件（如 `LinkIcon`、`EngineIcon`）放在 `components/`；通用 hook 放在 `lib/ui/`，不要由某个业务 feature 私有导出。
+
+## 国际化
+
+- 支持 `zh-CN`、`zh-TW`、`en-US`、`ja-JP`。源语言为 `zh-CN`，新安装和未知浏览器语言回退 `en-US`。
+- 公共文案按功能拆分在 `src/lib/i18n/messages/<locale>.ts`；每个小组件必须独占 `i18n/{zh-CN,zh-TW,en-US,ja-JP}.ts` 四份语言包，不得把组件文案集中到全局文件。
+- `index.html` 先执行 `public/locale-init.js` 读取语言偏好并设置首屏 `lang`、标题、说明与启动文案，避免 React 加载前闪烁；`src/main.tsx` 随后通过 `I18nProvider` 和 `loadLocaleBundle()` 按需加载核心与小组件语言包。`public/privacy.html` 使用 `privacy-locale.js` 提供同等的静态语言切换。
+- 语言偏好写入 `STORAGE_KEYS.locale`，值只能是 `system` 或受支持的语言。没有该键但检测到其他 `flyleaf.*` 数据时，视为旧安装并迁移为 `zh-CN`；新安装保持 `system`。
+- `/u/:slug`、`/u/:slug/tools` 与 `/extension-auth` 属于访客或扩展授权路由，始终跟随浏览器语言，不读取也不写入本机语言偏好，避免泄露访客设备设置。
+- 持久化数据使用稳定 ID 或稳定值，界面通过“稳定 ID + 显示翻译”解析名称。种子书签、内置搜索引擎、主题、壁纸、默认工具页、天气状况、Cron 字段等领域值不得为了翻译而改写存储内容；只有用户自定义值才原样显示。
+- `requestJson()` 自动附加当前 `Accept-Language`。Worker 解析语言标签（兼容 `_`、`-` 与 `q` 权重），在响应中返回 `Content-Language` 与 `Vary: Accept-Language`；CORS 允许并暴露这些头，API 404 也必须保留协商结果。
+- 浏览器扩展名称与描述来自 `extension/_locales/<locale>/messages.json`；`manifest.json` 使用 `__MSG_*__` 占位并由构建脚本校验四种语言键一致。
+- 主动抛给界面的可展示错误必须使用 `LocalizedError`；API 错误 `ApiError` 继承该类型。界面通过 `localizedErrorMessage(error, fallback)` 读取错误，只透出已本地化的 `LocalizedError`，普通异常与第三方原始 `message` 一律替换为当前语言的兜底文案。内部用于识别 IndexedDB 等基础设施状态的错误文本不属于展示文案，不得直接进入 UI。
+- 官方壁纸 SVG 的 `<title>` 使用与 `en-US` 语言包一致的稳定英文名称，由 `scripts/generate-wallpapers.mjs` 生成并由契约测试校验，避免静态资源把中文可访问名称带到国际版。
+- 不新增 i18n 运行时依赖。新增文案必须同时补齐四种语言、保持插值与复数键结构一致，并由 `src/test/i18n-contract.test.ts` 校验。
 
 ## 数据契约
 

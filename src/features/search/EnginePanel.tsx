@@ -6,6 +6,12 @@ import { Input } from '@/components/ui/input'
 import { ENGINE_CATEGORIES } from '@/config/search-engines'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
+import {
+  engineCategoryLabel,
+  engineDisplayName,
+  engineMatchesKeyword,
+} from '@/lib/model/search/engine-display'
 
 export function EnginePanel({
   activeId,
@@ -19,19 +25,20 @@ export function EnginePanel({
   className?: string
 }) {
   const { visibleEngines } = useApp()
+  const { t } = useI18n()
   const [filter, setFilter] = useState('')
 
   const grouped = useMemo(() => {
-    const keyword = filter.trim().toLowerCase()
+    const keyword = filter.trim()
     return ENGINE_CATEGORIES.map((category) => ({
       category,
       items: visibleEngines.filter(
         (engine) =>
           engine.category === category &&
-          (!keyword || engine.name.toLowerCase().includes(keyword)),
+          engineMatchesKeyword(t, engine, keyword),
       ),
     })).filter((group) => group.items.length > 0)
-  }, [filter, visibleEngines])
+  }, [filter, t, visibleEngines])
 
   return (
     <div className={cn('flex max-h-[min(66svh,560px)] flex-col', className)}>
@@ -41,7 +48,7 @@ export function EnginePanel({
           <Input
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="查找搜索引擎"
+            placeholder={t('search.findEngine')}
             className="h-9 rounded-full pl-9"
           />
         </div>
@@ -53,14 +60,14 @@ export function EnginePanel({
             className="shrink-0 rounded-full"
           >
             <Settings2 className="size-3.5" />
-            管理
+            {t('search.manage')}
           </Button>
         ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         {grouped.length === 0 ? (
-          <p className="py-10 text-center text-sm text-fg-muted">没有找到匹配的搜索引擎</p>
+          <p className="py-10 text-center text-sm text-fg-muted">{t('search.noEngine')}</p>
         ) : null}
         {grouped.map((group, groupIndex) => (
           <section
@@ -69,7 +76,7 @@ export function EnginePanel({
             style={{ animationDelay: `${Math.min(groupIndex * 42, 210)}ms` }}
           >
             <h3 className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
-              {group.category}
+              {engineCategoryLabel(t, group.category)}
             </h3>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4">
               {group.items.map((engine, itemIndex) => {
@@ -89,8 +96,8 @@ export function EnginePanel({
                         : 'text-fg-muted hover:bg-tile hover:text-fg',
                     )}
                   >
-                    <EngineIcon host={engine.host} name={engine.name} color={engine.color} />
-                    <span className="min-w-0 flex-1 truncate">{engine.name}</span>
+                    <EngineIcon host={engine.host} name={engineDisplayName(t, engine)} color={engine.color} />
+                    <span className="min-w-0 flex-1 truncate">{engineDisplayName(t, engine)}</span>
                     {active ? (
                       <Check className="animate-pop size-3.5 shrink-0 text-accent" />
                     ) : null}

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { resolveClockDisplayData } from '@/lib/model/widgets/clock-display'
+import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { ClockDisplayStage } from './components/clock-display/stage'
 
 export function ClockDisplayFullscreen() {
   const { tools, dataReady } = useApp()
+  const { t } = useI18n()
   const panelRef = useRef<HTMLDivElement>(null)
   const data = resolveClockDisplayData(tools)
 
@@ -39,7 +41,7 @@ export function ClockDisplayFullscreen() {
         aria-live="polite"
         className="fixed inset-0 z-[80] flex h-svh w-screen items-center justify-center bg-[var(--wallpaper-fallback,#0f1115)] text-sm text-white/70"
       >
-        正在载入时钟…
+        {t('widgets.clockFullscreen.loading')}
       </div>
     )
   }
@@ -50,13 +52,13 @@ export function ClockDisplayFullscreen() {
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="全屏时钟"
+      aria-label={t('widgets.clockFullscreen.title')}
       aria-describedby="clock-fullscreen-description"
       data-clock-fullscreen="true"
       className="fixed inset-0 z-[80] h-svh w-screen overflow-hidden outline-none"
     >
       <p id="clock-fullscreen-description" className="sr-only">
-        当前仅显示时钟，按 Esc 键退出全屏。
+        {t('widgets.clockFullscreen.description')}
       </p>
       <ClockDisplayStage data={data} isFullscreen />
     </div>

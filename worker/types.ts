@@ -65,6 +65,7 @@ export interface AdminNoteRow {
   created_at: number
   updated_at: number
   deleted_at: number | null
+  style?: string | null
 }
 
 export interface AdminUserRow {

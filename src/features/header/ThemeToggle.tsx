@@ -4,6 +4,7 @@ import { Moon, Sun } from 'lucide-react'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import { useApp } from '@/store/app-store'
 import type { SchemeMode } from '@/types'
+import { useI18n } from '@/lib/i18n'
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => {
@@ -16,6 +17,7 @@ const SWITCH_DURATION = 1100
 
 export function ThemeToggle() {
   const { settings, updateAppearance } = useApp()
+  const { t } = useI18n()
   const busy = useRef(false)
   const [isDark, setIsDark] = useState(
     () => typeof document !== 'undefined' && document.documentElement.dataset.scheme === 'dark',
@@ -92,8 +94,8 @@ export function ThemeToggle() {
       effect="theme"
       interaction="pop"
       className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg"
-      aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
-      title={isDark ? '切换到浅色模式' : '切换到深色模式'}
+      aria-label={isDark ? t('header.lightMode') : t('header.darkMode')}
+      title={isDark ? t('header.lightMode') : t('header.darkMode')}
       icon={
         isDark ? (
           <Sun className="size-[17px]" strokeWidth={1.8} />
