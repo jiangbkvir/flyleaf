@@ -1,3 +1,4 @@
+import { translateCurrentWidgetMessage } from '@/lib/i18n/current'
 import { sixtyEndpoint } from './sixty'
 
 export const DEFAULT_WEATHER_CITY = '北京'
@@ -14,6 +15,13 @@ export const WEATHER_CITY_PRESETS = [
   '南京',
   '重庆',
 ] as const
+
+export function weatherCityPresetIndex(city: string): number {
+  const normalized = city
+    .trim()
+    .replace(/(特别行政区|自治区|省|市)$/, '')
+  return WEATHER_CITY_PRESETS.findIndex((preset) => preset === normalized)
+}
 
 export interface WeatherLocation {
   name: string
@@ -82,6 +90,183 @@ export interface WeatherForecast {
   daily: WeatherDay[]
 }
 
+const WEATHER_CONDITION_KEYS: Record<string, string> = {
+  晴: 'clear',
+  多云: 'partlyCloudy',
+  阴: 'cloudy',
+  阵雨: 'showers',
+  雷阵雨: 'thunderstorm',
+  雷阵雨伴有冰雹: 'thunderHail',
+  雨夹雪: 'sleet',
+  小雨: 'lightRain',
+  中雨: 'moderateRain',
+  大雨: 'heavyRain',
+  暴雨: 'rainstorm',
+  大暴雨: 'heavyRainstorm',
+  特大暴雨: 'severeRainstorm',
+  阵雪: 'snowShowers',
+  小雪: 'lightSnow',
+  中雪: 'moderateSnow',
+  大雪: 'heavySnow',
+  暴雪: 'snowstorm',
+  雪: 'snow',
+  雾: 'fog',
+  冻雨: 'freezingRain',
+  沙尘暴: 'sandstorm',
+  浮尘: 'dust',
+  扬沙: 'blowingSand',
+  强沙尘暴: 'severeSandstorm',
+  霾: 'haze',
+  小到中雨: 'lightToModerateRain',
+  中到大雨: 'moderateToHeavyRain',
+  大到暴雨: 'heavyToRainstorm',
+  暴雨到大暴雨: 'rainstormToHeavy',
+  大暴雨到特大暴雨: 'heavyToSevereRainstorm',
+  小到中雪: 'lightToModerateSnow',
+  中到大雪: 'moderateToHeavySnow',
+  大到暴雪: 'heavyToSnowstorm',
+  无: 'none',
+  未知: 'unknown',
+}
+
+const WEATHER_AIR_QUALITY_KEYS: Record<string, string> = {
+  优: 'excellent',
+  良: 'good',
+  轻度污染: 'light',
+  中度污染: 'moderate',
+  重度污染: 'heavy',
+  严重污染: 'severe',
+  未知: 'unknown',
+}
+
+const WEATHER_LIFE_INDEX_KEYS: Record<string, string> = {
+  airconditioner: 'airConditioner',
+  allergy: 'allergy',
+  carwash: 'carWash',
+  chill: 'windChill',
+  clothes: 'clothing',
+  cold: 'cold',
+  comfort: 'comfort',
+  diffusion: 'diffusion',
+  dry: 'road',
+  drying: 'drying',
+  fish: 'fishing',
+  heatstroke: 'heatstroke',
+  makeup: 'makeup',
+  mood: 'mood',
+  morning: 'morningExercise',
+  sports: 'sports',
+  sunglasses: 'sunglasses',
+  sunscreen: 'sunscreen',
+  tourism: 'tourism',
+  traffic: 'traffic',
+  ultraviolet: 'ultraviolet',
+  umbrella: 'umbrella',
+}
+
+const WEATHER_LIFE_INDEX_ALIASES: Record<string, string> = {
+  空调开启: 'airConditioner',
+  过敏: 'allergy',
+  洗车: 'carWash',
+  风寒: 'windChill',
+  穿衣: 'clothing',
+  感冒: 'cold',
+  舒适度: 'comfort',
+  空气污染扩散条件: 'diffusion',
+  路况: 'road',
+  晾晒: 'drying',
+  钓鱼: 'fishing',
+  中暑: 'heatstroke',
+  化妆: 'makeup',
+  心情: 'mood',
+  晨练: 'morningExercise',
+  运动: 'sports',
+  太阳镜: 'sunglasses',
+  防晒: 'sunscreen',
+  旅游: 'tourism',
+  交通: 'traffic',
+  紫外线强度: 'ultraviolet',
+  雨伞: 'umbrella',
+}
+
+const WEATHER_LIFE_LEVEL_KEYS: Record<string, string> = {
+  较少开启: 'lessUse',
+  极不易发: 'veryLow',
+  不易发: 'low',
+  较易发: 'fairlyHigh',
+  易发: 'high',
+  极易发: 'veryHigh',
+  不适宜: 'unsuitable',
+  较不宜: 'fairlyUnsuitable',
+  适宜: 'suitable',
+  较适宜: 'fairlySuitable',
+  冷: 'cold',
+  较冷: 'fairlyCold',
+  寒冷: 'veryCold',
+  热: 'hot',
+  炎热: 'veryHot',
+  较不舒适: 'uncomfortable',
+  舒适: 'comfortable',
+  较舒适: 'fairlyComfortable',
+  良: 'good',
+  一般: 'average',
+  湿滑: 'slippery',
+  不宜: 'no',
+  无中暑风险: 'noHeatRisk',
+  保湿: 'moisturize',
+  差: 'poor',
+  较好: 'fairlyGood',
+  不需要: 'notNeeded',
+  需要: 'needed',
+  弱: 'weak',
+  较弱: 'fairlyWeak',
+  中等: 'moderate',
+  强: 'strong',
+  很强: 'veryStrong',
+  最弱: 'weakest',
+  带伞: 'umbrella',
+  干燥: 'dry',
+}
+
+export function weatherConditionKey(value: string): string | null {
+  return WEATHER_CONDITION_KEYS[value.trim()] ?? null
+}
+
+export function weatherAirQualityKey(value: string): string | null {
+  return WEATHER_AIR_QUALITY_KEYS[value.trim()] ?? null
+}
+
+export function weatherLifeIndexKey(value: string): string | null {
+  const normalized = value.trim()
+  if (WEATHER_LIFE_INDEX_ALIASES[normalized]) {
+    return WEATHER_LIFE_INDEX_ALIASES[normalized]
+  }
+  if (WEATHER_LIFE_INDEX_KEYS[normalized]) {
+    return WEATHER_LIFE_INDEX_KEYS[normalized]
+  }
+  for (const [key, label] of Object.entries(WEATHER_LIFE_INDEX_KEYS)) {
+    if (normalized.startsWith(key)) return label
+  }
+  for (const [name, label] of Object.entries(WEATHER_LIFE_INDEX_ALIASES)) {
+    if (normalized.startsWith(name)) return label
+  }
+  return null
+}
+
+export function weatherLifeIndexLevelKey(value: string): string | null {
+  return WEATHER_LIFE_LEVEL_KEYS[value.trim()] ?? null
+}
+
+export function weatherAirQualityLevelKey(level: number | null): string | null {
+  if (level === null || !Number.isFinite(level)) return null
+  if (level <= 1) return 'excellent'
+  if (level <= 2) return 'good'
+  if (level <= 3) return 'light'
+  if (level <= 4) return 'moderate'
+  if (level <= 5) return 'heavy'
+  return 'severe'
+}
+
 function recordOf(input: unknown): Record<string, unknown> {
   return input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
 }
@@ -142,7 +327,13 @@ export function weatherForecastEndpoint(
   return `${sixtyEndpoint(api, '/v2/weather/forecast')}?query=${query}&days=${safeDays}`
 }
 
-export function normalizeWeather(input: unknown): WeatherNow {
+export function normalizeWeather(
+  input: unknown,
+  unknownCondition = translateCurrentWidgetMessage(
+    'weather',
+    'conditions.unknown',
+  ),
+): WeatherNow {
   const root = recordOf(input)
   const weather = recordOf(root.weather)
   const air = recordOf(root.air_quality)
@@ -167,7 +358,7 @@ export function normalizeWeather(input: unknown): WeatherNow {
   return {
     location: normalizeLocation(root.location),
     error: textOf(root.error) || textOf(weather.error) || undefined,
-    condition: textOf(weather.condition, '未知'),
+    condition: textOf(weather.condition, unknownCondition),
     conditionCode: textOf(weather.condition_code),
     temperature: numberOf(weather.temperature),
     humidity: numberOf(weather.humidity),
@@ -279,15 +470,23 @@ export function formatWeatherDay(
   locale = 'zh-CN',
   translate?: (key: string) => string,
 ): string {
-  if (index === 0) return translate?.('today') ?? '今天'
-  if (index === 1) return translate?.('tomorrow') ?? '明天'
-  if (index === 2) return translate?.('dayAfterTomorrow') ?? '后天'
+  const dayKey =
+    index === 0 ? 'today' : index === 1 ? 'tomorrow' : index === 2 ? 'dayAfterTomorrow' : null
+  if (dayKey) {
+    return (
+      translate?.(dayKey) ??
+      translateCurrentWidgetMessage('weather', `days.${dayKey}`)
+    )
+  }
   const timestamp = parseWeatherDateTime(value)
   if (timestamp === null) return value.slice(5) || value
   return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(timestamp))
 }
 
-export function formatWeatherHour(value: string, suffix = '时'): string {
+export function formatWeatherHour(
+  value: string,
+  suffix = translateCurrentWidgetMessage('weather', 'units.hour'),
+): string {
   const match = value.match(/(\d{1,2}):(\d{1,2})/)
   return match ? `${match[1].padStart(2, '0')}${suffix}` : value
 }
@@ -321,9 +520,13 @@ export function weatherAqiTone(
   quality: string,
   level: number | null,
 ): string {
-  if (quality.includes('优') || (level !== null && level <= 1)) return 'text-emerald-500'
-  if (quality.includes('良') || (level !== null && level <= 2)) return 'text-lime-500'
-  if (quality.includes('轻度') || (level !== null && level <= 3)) return 'text-amber-500'
-  if (quality.includes('中度') || (level !== null && level <= 4)) return 'text-orange-500'
+  if (level !== null && level <= 1) return 'text-emerald-500'
+  if (level !== null && level <= 2) return 'text-lime-500'
+  if (level !== null && level <= 3) return 'text-amber-500'
+  if (level !== null && level <= 4) return 'text-orange-500'
+  if (quality.includes('优')) return 'text-emerald-500'
+  if (quality.includes('良')) return 'text-lime-500'
+  if (quality.includes('轻度')) return 'text-amber-500'
+  if (quality.includes('中度')) return 'text-orange-500'
   return 'text-red-500'
 }

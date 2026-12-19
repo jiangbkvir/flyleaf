@@ -1,6 +1,18 @@
 import { normalizeWeatherCity } from '@/lib/api/weather'
+import type { SupportedLocale } from '@/types'
 
 const WEATHER_LOCATE_KEY = 'flyleaf.weather-locate-attempted'
+
+const LOCALITY_LANGUAGES: Record<SupportedLocale, string> = {
+  'zh-CN': 'zh',
+  'zh-TW': 'zh-Hant',
+  'en-US': 'en',
+  'ja-JP': 'ja',
+}
+
+export function weatherLocalityLanguage(locale: SupportedLocale): string {
+  return LOCALITY_LANGUAGES[locale]
+}
 
 export function hasLocateAttempted(): boolean {
   try {
@@ -18,7 +30,9 @@ export function markLocateAttempted() {
   }
 }
 
-export async function locateCityFromPosition(): Promise<string | null> {
+export async function locateCityFromPosition(
+  locale: SupportedLocale = 'zh-CN',
+): Promise<string | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return null
   const position = await new Promise<GeolocationPosition>((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -28,7 +42,7 @@ export async function locateCityFromPosition(): Promise<string | null> {
   })
   const { latitude, longitude } = position.coords
   const response = await fetch(
-    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=zh`,
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=${encodeURIComponent(weatherLocalityLanguage(locale))}`,
   )
   if (!response.ok) return null
   const payload = (await response.json()) as {

@@ -28,11 +28,18 @@ import {
   normalizeWeatherCity,
   normalizeWeatherForecast,
   pickUpcomingHours,
+  weatherAirQualityKey,
+  weatherAirQualityLevelKey,
   weatherAqiTone,
+  weatherCityPresetIndex,
+  weatherConditionKey,
   weatherEndpoint,
   weatherForecastEndpoint,
   weatherGradient,
+  weatherLifeIndexKey,
+  weatherLifeIndexLevelKey,
   type WeatherForecast,
+  type WeatherLifeIndex,
   type WeatherNow,
 } from '@/lib/api/weather'
 import { useApp } from '@/store/app-store'
@@ -42,6 +49,59 @@ import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { hasLocateAttempted, locateCityFromPosition, markLocateAttempted } from './locate'
 import { Metric, WeatherIcon, WeatherSkeleton } from './parts'
 import zhCNMessages from './i18n/zh-CN'
+
+type WeatherTranslate = ReturnType<
+  typeof useWidgetI18n<typeof zhCNMessages>
+>['t']
+
+function conditionLabel(
+  value: string,
+  locale: string,
+  t: WeatherTranslate,
+): string {
+  const key = weatherConditionKey(value)
+  if (key) return t(`conditions.${key}` as Parameters<typeof t>[0])
+  if (locale === 'zh-CN' || locale === 'zh-TW') return value
+  return t('conditions.unknown')
+}
+
+function airQualityLabel(
+  quality: string,
+  level: number | null,
+  locale: string,
+  t: WeatherTranslate,
+): string {
+  const key = weatherAirQualityKey(quality) ?? weatherAirQualityLevelKey(level)
+  if (key) return t(`airQuality.${key}` as Parameters<typeof t>[0])
+  if (locale === 'zh-CN' || locale === 'zh-TW') return quality
+  return t('airQuality.unknown')
+}
+
+function lifeIndexView(
+  item: WeatherLifeIndex,
+  locale: string,
+  t: WeatherTranslate,
+) {
+  const nameKey = weatherLifeIndexKey(item.key || item.name)
+  const levelKey = weatherLifeIndexLevelKey(item.level)
+  const name = nameKey
+    ? t(`lifeIndices.names.${nameKey}` as Parameters<typeof t>[0])
+    : locale === 'zh-CN'
+      ? item.name
+      : t('lifeIndices.names.other' as Parameters<typeof t>[0])
+  const level = levelKey
+    ? t(`lifeIndices.levels.${levelKey}` as Parameters<typeof t>[0])
+    : locale === 'zh-CN'
+      ? item.level
+      : ''
+  const description =
+    locale === 'zh-CN'
+      ? item.description
+      : level
+        ? t('lifeIndices.genericDescription', { name, level })
+        : t('lifeIndices.genericDescriptionNoLevel', { name })
+  return { name, level, description }
+}
 
 export default function WeatherBody() {
   const { t, locale } = useWidgetI18n<typeof zhCNMessages>('weather')
@@ -56,7 +116,6 @@ export default function WeatherBody() {
   const [forecast, setForecast] = useState<WeatherForecast | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [errorText, setErrorText] = useState<string | null>(null)
   const [locating, setLocating] = useState(false)
   const requestRef = useRef(0)
 
@@ -79,19 +138,20 @@ export default function WeatherBody() {
       const requestId = ++requestRef.current
       if (!silent) setLoading(true)
       setError(false)
-      setErrorText(null)
       try {
         const [weatherRaw, forecastRaw] = await Promise.all([
           fetchSixtyJson<unknown>(weatherEndpoint(api, city)),
           fetchSixtyJson<unknown>(weatherForecastEndpoint(api, city, 7)).catch(() => null),
         ])
         if (requestId !== requestRef.current) return
-        const current = normalizeWeather(weatherRaw)
+        const current = normalizeWeather(
+          weatherRaw,
+          t('conditions.unknown'),
+        )
         if (current.error) {
           setData(null)
           setForecast(null)
           setError(true)
-          setErrorText(current.error)
           return
         }
         setData(current)
@@ -100,13 +160,12 @@ export default function WeatherBody() {
         if (requestId !== requestRef.current) return
         setData(null)
         setForecast(null)
-        setErrorText(null)
         setError(true)
       } finally {
         if (requestId === requestRef.current) setLoading(false)
       }
     },
-    [api, city],
+    [api, city, t],
   )
 
   useEffect(() => {
@@ -128,7 +187,6 @@ export default function WeatherBody() {
       setData(null)
       setForecast(null)
       setError(false)
-      setErrorText(null)
       setLoading(true)
       setOpen(false)
     },
@@ -139,7 +197,7 @@ export default function WeatherBody() {
     if (stored.city || hasLocateAttempted()) return
     markLocateAttempted()
     let cancelled = false
-    void locateCityFromPosition()
+    void locateCityFromPosition(locale)
       .then((found) => {
         if (!cancelled && found && !stored.city) applyCity(found)
       })
@@ -149,15 +207,25 @@ export default function WeatherBody() {
     return () => {
       cancelled = true
     }
-  }, [applyCity, stored.city])
+  }, [applyCity, locale, stored.city])
 
   async function handleLocate() {
     setLocating(true)
     try {
-      const found = await locateCityFromPosition()
+      const found = await locateCityFromPosition(locale)
       if (found) {
         applyCity(found)
-        toast.success(t('states.cityChanged', { city: found }))
+        const presetIndex = weatherCityPresetIndex(found)
+        toast.success(
+          t('states.cityChanged', {
+            city:
+              presetIndex >= 0
+                ? t(
+                    `cities.city${presetIndex + 1}` as Parameters<typeof t>[0],
+                  )
+                : found,
+          }),
+        )
       } else {
         toast.error(t('states.locationUnavailable'))
       }
@@ -174,11 +242,27 @@ export default function WeatherBody() {
   }
 
   const displayCity = data?.location.city || data?.location.name || city
+  const cityPreset = weatherCityPresetIndex(displayCity)
+  const displayCityLabel =
+    cityPreset >= 0
+      ? t(`cities.city${cityPreset + 1}` as Parameters<typeof t>[0])
+      : displayCity
   const updateLabel = formatWeatherUpdated(data?.updatedAt, data?.updated, locale)
   const gradient = data ? weatherGradient(data.colors) : undefined
   const today = forecast?.daily[0]
   const daily = forecast?.daily.slice(0, 5) ?? []
   const hours = forecast ? pickUpcomingHours(forecast.hourly) : []
+  const currentCondition = data
+    ? conditionLabel(data.condition, locale, t)
+    : ''
+  const currentAirQuality = data?.airQuality
+    ? airQualityLabel(
+        data.airQuality.quality,
+        data.airQuality.level,
+        locale,
+        t,
+      )
+    : ''
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
@@ -196,7 +280,7 @@ export default function WeatherBody() {
               className="flex min-w-0 items-center gap-1 rounded-full bg-tile/50 px-2 py-1 text-[11px] font-medium text-fg-muted transition hover:bg-tile hover:text-fg"
             >
               <MapPin className="size-3 shrink-0 text-accent" />
-              <span className="truncate">{displayCity}</span>
+              <span className="truncate">{displayCityLabel}</span>
               <ChevronDown className="size-3 shrink-0 text-fg-subtle" />
             </button>
           </PopoverTrigger>
@@ -269,7 +353,7 @@ export default function WeatherBody() {
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center">
           <CloudSun className="size-7 text-fg-subtle" />
           <p className="text-xs text-fg-subtle">
-            {errorText ?? t('states.loadFailed')}
+            {t('states.loadFailed')}
           </p>
           <button
             type="button"
@@ -324,25 +408,31 @@ export default function WeatherBody() {
                   </span>
                   {!tiny ? (
                     <span className="truncate text-[12px] font-medium text-white/90">
-                      {data.condition}
+                      {currentCondition}
                     </span>
                   ) : null}
                 </div>
                 <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] text-white/80">
                   {tiny ? (
-                    <span className="truncate">{data.condition}</span>
+                    <span className="truncate">{currentCondition}</span>
                   ) : today ? (
                     <span className="truncate">
                       {t('labels.high')} {formatWeatherTemperature(today.maxTemperature)} · {t('labels.low')}{' '}
                       {formatWeatherTemperature(today.minTemperature)}
                     </span>
                   ) : (
-                    <span className="truncate">{data.location.province || t('labels.currentWeather')}</span>
+                    <span className="truncate">
+                      {locale === 'zh-CN' || locale === 'zh-TW'
+                        ? data.location.province || t('labels.currentWeather')
+                        : t('labels.currentWeather')}
+                    </span>
                   )}
-                  {!tiny && data.airQuality?.quality ? (
+                  {!tiny && data.airQuality ? (
                     <>
                       <span className="shrink-0 opacity-60">·</span>
-                      <span className="shrink-0">{t('labels.air')} {data.airQuality.quality}</span>
+                      <span className="shrink-0">
+                        {t('labels.air')} {currentAirQuality}
+                      </span>
                     </>
                   ) : null}
                 </div>
@@ -364,7 +454,11 @@ export default function WeatherBody() {
                 />
                 <Metric
                   icon={<Wind className="size-3.5" />}
-                  label={data.windDirection || t('metrics.wind')}
+                  label={
+                    (locale === 'zh-CN' || locale === 'zh-TW')
+                      ? data.windDirection || t('metrics.wind')
+                      : t('metrics.wind')
+                  }
                   value={data.windPower ? `${data.windPower} ${t('units.level')}` : '--'}
                   dense={compact}
                 />
@@ -381,7 +475,7 @@ export default function WeatherBody() {
                       label={t('metrics.airQuality')}
                       value={
                         data.airQuality
-                          ? `${data.airQuality.quality} ${data.airQuality.aqi}`
+                          ? `${currentAirQuality} ${data.airQuality.aqi}`
                           : '--'
                       }
                       valueClassName={
@@ -463,15 +557,25 @@ export default function WeatherBody() {
           {showLife && data.lifeIndices.length > 0 ? (
             <div className="grid grid-cols-2 gap-1.5">
               {data.lifeIndices.slice(0, 4).map((item) => (
-                <div key={item.key || item.name} className="rounded-lg bg-tile/40 px-2 py-1.5">
-                  <div className="flex items-center justify-between gap-1 text-[10px]">
-                    <span className="truncate text-fg-muted">{item.name}</span>
-                    <span className="shrink-0 font-medium text-accent">{item.level}</span>
-                  </div>
-                  <p className="mt-0.5 line-clamp-2 text-[9px] leading-relaxed text-fg-subtle">
-                    {item.description}
-                  </p>
-                </div>
+                (() => {
+                  const view = lifeIndexView(item, locale, t)
+                  return (
+                    <div
+                      key={item.key || item.name}
+                      className="rounded-lg bg-tile/40 px-2 py-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[10px]">
+                        <span className="truncate text-fg-muted">{view.name}</span>
+                        <span className="shrink-0 font-medium text-accent">
+                          {view.level}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[9px] leading-relaxed text-fg-subtle">
+                        {view.description}
+                      </p>
+                    </div>
+                  )
+                })()
               ))}
             </div>
           ) : null}

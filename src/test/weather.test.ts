@@ -11,6 +11,7 @@ import {
   normalizeWeatherForecast,
   pickUpcomingHours,
   weatherAqiTone,
+  weatherCityPresetIndex,
   weatherEndpoint,
   weatherForecastEndpoint,
   weatherGradient,
@@ -39,6 +40,13 @@ describe('天气接口地址', () => {
     expect(normalizeWeatherCity('   ')).toBe(DEFAULT_WEATHER_CITY)
     expect(normalizeWeatherCity('  上 海  ')).toBe('上 海')
     expect(normalizeWeatherCity('城'.repeat(60))).toHaveLength(40)
+  })
+
+  it('城市预设识别带行政后缀的名称', () => {
+    expect(weatherCityPresetIndex('上海市')).toBe(1)
+    expect(weatherCityPresetIndex('北京市')).toBe(0)
+    expect(weatherCityPresetIndex('杭州市')).toBe(4)
+    expect(weatherCityPresetIndex('浙江省')).toBe(-1)
   })
 })
 
