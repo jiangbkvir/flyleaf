@@ -19,10 +19,12 @@ dist-ssr
 !.env.example
 .wrangler/
 .cloudflare/
+.cache/cws-dashboard/
 output/
 .playwright-cli/
 playwright-report/
 test-results/
+store/.sync-error.png
 
 # Editor directories and files
 .vscode/*

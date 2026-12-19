@@ -6,6 +6,26 @@
 
 日常改动在 `dev` 完成并本地提交；只有仓库所有者运行 `./puss.command`，通过验证、合并 `dev → main`、创建发布 Tag 并原子推送后，才会触发发布。纯文档合并可选择不升级版本，此时不创建 Tag，也不会触发 Release。
 
+## 四语商店资料与截图
+
+商店名称、简短说明和详细说明的源文件位于 `store/listing.json`，当前覆盖简体中文、繁体中文、英语和日语。名称和简短说明会随扩展包的本地化清单进入商店，商店后台中这两个字段是只读的；后台可修改的是“说明”和图片。四种语言的首页截图由同一份资料生成：
+
+```bash
+npm run store:validate
+npm run build
+npm run store:screenshots
+npm run store:sync
+npm run store:sync -- --apply
+```
+
+- `store:validate` 校验四种语言字段、字符上限、扩展 ID、商店地址和所有截图的 PNG 尺寸。
+- `store:screenshots` 在已构建的 `dist/` 上启动本地静态预览，再按语言写入各自的默认导航截图；中文使用中文站点，英语和日语使用全球常用站点。全部截图固定为 `1280x800`。
+- `store:sync` 默认只读试运行，只比较说明并列出计划上传的截图。显式加 `--apply` 才会在 Chrome 应用商店后台填写“说明”并上传“以当地语言显示的屏幕截图”，不会删除“全球通用的屏幕截图”。
+- 首次运行 `store:sync` 会打开独立的 `.cache/cws-dashboard/` Chrome 配置目录。若未登录，请在弹出的 Chrome 窗口完成 Google 登录；脚本不读取、不保存也不提交 Google 凭据。
+- 脚本最多保存草稿，绝不会点击“提请审核”。Google 的审核状态和审核时长不受本仓库控制，最终提交必须由有发布权限的账号人工确认。
+- Chrome Web Store Publish API 只支持上传扩展包、提交审核和查询状态，不能修改商店名称、说明或截图；因此资料同步只能在本地登录开发者后台完成，不放入 CI，也不在 Actions 中保存 Google 登录态。
+- 失败时会输出当前页面地址、标题并保存 `store/.sync-error.png`，该文件和本地登录配置目录均已加入 `.gitignore`。
+
 ## 首次配置
 
 1. 在 [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/) 创建开发者账号和扩展条目，完成商店名称、说明、截图、隐私声明与权限用途。首次创建条目和填写商店资料需要人工完成。
