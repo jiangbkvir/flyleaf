@@ -1,10 +1,23 @@
-import { useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { BoardData, ProfilePayload, SearchEngine, Settings, SiteData, ToolsData } from '@/types'
-import { readBoard, readEngines, readSettings, readSites } from '@/lib/storage/storage'
+import { readEngines, readSettings, readSites } from '@/lib/storage/storage'
+import { loadBoardData, loadToolsData } from '@/lib/storage/app-data'
 import { emptyBoard } from '@/lib/model/board/board'
-import { emptyToolsData, readToolsData } from '@/lib/model/tools/data'
+import { emptyToolsData } from '@/lib/model/tools/data'
+import { mergeBoardData } from '@/lib/storage/board-merge'
+import { mergeToolsData } from '@/lib/storage/tools-merge'
 import { useBackupActions } from './backup'
-import { useAppPersistence } from './persistence'
+import {
+  useAppPersistence,
+  type HydratedDocuments,
+} from './persistence'
 import { useBoardSlice } from './slices/board'
 import { useEnginesSlice } from './slices/engines'
 import { useSettingsSlice } from './slices/settings'
@@ -31,17 +44,47 @@ export function AppProvider({
     () => (initialData === undefined ? readEngines() : initialData.engines),
   )
   const [board, setBoardState] = useState<BoardData>(
-    () =>
-      initialData === undefined
-        ? readBoard()
-        : initialData.board ?? emptyBoard(),
+    () => initialData?.board ?? emptyBoard(),
   )
   const [tools, setToolsState] = useState<ToolsData>(
-    () =>
-      initialData === undefined
-        ? readToolsData()
-        : initialData.tools ?? emptyToolsData(),
+    () => initialData?.tools ?? emptyToolsData(),
   )
+  const [dataReady, setDataReady] = useState(initialData !== undefined)
+  const pausePersistenceRef = useRef(false)
+  const initialBoardRef = useRef(board)
+  const initialToolsRef = useRef(tools)
+  const hydratedDocumentsRef = useRef<HydratedDocuments>({})
+
+  useEffect(() => {
+    if (initialData !== undefined) {
+      setDataReady(true)
+      return
+    }
+    let cancelled = false
+    void Promise.all([loadBoardData(), loadToolsData()])
+      .then(([nextBoard, nextTools]) => {
+        if (cancelled) return
+        hydratedDocumentsRef.current.board = nextBoard
+        hydratedDocumentsRef.current.tools = nextTools
+        setBoardState((current) =>
+          current === initialBoardRef.current
+            ? nextBoard
+            : mergeBoardData(nextBoard, current, initialBoardRef.current),
+        )
+        setToolsState((current) =>
+          current === initialToolsRef.current
+            ? nextTools
+            : mergeToolsData(nextTools, current, initialToolsRef.current),
+        )
+        setDataReady(true)
+      })
+      .catch(() => {
+        if (!cancelled) setDataReady(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [initialData])
 
   const setters = useMemo(
     () => ({
@@ -57,8 +100,10 @@ export function AppProvider({
   useAppPersistence(
     { settings, sites, engines, board, tools },
     setters,
-    initialData,
     persist,
+    dataReady,
+    pausePersistenceRef,
+    hydratedDocumentsRef,
   )
 
   const settingsActions = useSettingsSlice(setSettingsState)
@@ -69,7 +114,7 @@ export function AppProvider({
 
   const backupStateRef = useRef({ settings, sites, engines, board, tools })
   backupStateRef.current = { settings, sites, engines, board, tools }
-  const backupActions = useBackupActions(backupStateRef, setters)
+  const backupActions = useBackupActions(backupStateRef, setters, pausePersistenceRef)
 
   const activeEngine = useMemo(
     () =>
@@ -109,6 +154,7 @@ export function AppProvider({
       engines,
       board,
       tools,
+      dataReady,
       activeEngine,
       visibleEngines,
       visibleCategories,
@@ -125,6 +171,7 @@ export function AppProvider({
       engines,
       board,
       tools,
+      dataReady,
       activeEngine,
       visibleEngines,
       visibleCategories,

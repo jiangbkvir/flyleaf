@@ -22,7 +22,13 @@ function GitHubIcon() {
   )
 }
 
-export function AboutSection({ onReset }: { onReset: () => void }) {
+export function AboutSection({
+  onReset,
+  resetDisabled = false,
+}: {
+  onReset: () => void
+  resetDisabled?: boolean
+}) {
   return (
     <SettingsSection title="关于" description="版本信息、开源项目与浏览器扩展入口。">
       <SettingsCard padded className="relative">
@@ -101,6 +107,7 @@ export function AboutSection({ onReset }: { onReset: () => void }) {
           description="清除本机配置，操作无法撤销"
           tone="danger"
           aria-label="恢复"
+          disabled={resetDisabled}
           onClick={onReset}
         />
       </SettingsCard>

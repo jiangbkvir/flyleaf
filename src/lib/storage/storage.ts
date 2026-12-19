@@ -18,12 +18,14 @@ import type {
   SiteData,
   WallpaperState,
 } from '@/types'
-import { emptyBoard } from '@/lib/model/board/board'
 import { COUNTDOWN_ITEMS_KEY } from '@/lib/model/widgets/countdown'
+import { HOLIDAY_CACHE_KEY } from '@/lib/model/widgets/holiday'
+import { TOOLS_LAYOUT_KEY } from '@/lib/model/tools/layout'
 import {
   LEGACY_WEATHER_CITY_KEY,
   TOOLS_DATA_KEY,
 } from '@/lib/model/tools/data'
+import type { LegacyReadResult } from './legacy-read'
 
 export const STORAGE_KEYS = {
   settings: 'flyleaf.v1.settings',
@@ -31,9 +33,29 @@ export const STORAGE_KEYS = {
   engines: 'flyleaf.v1.engines',
   bing: 'flyleaf.v1.bing',
   board: 'flyleaf.v1.board',
+  boardFallbackAt: 'flyleaf.v1.board.fallback-at',
+  boardFallbackGeneration: 'flyleaf.v1.board.fallback-generation',
+  toolsFallbackAt: `${TOOLS_DATA_KEY}-fallback-at`,
+  toolsFallbackGeneration: `${TOOLS_DATA_KEY}-fallback-generation`,
+  bingFallbackAt: 'flyleaf.v1.bing-fallback-at',
+  bingFallbackGeneration: 'flyleaf.v1.bing-fallback-generation',
   boardPanel: 'flyleaf.v1.panel',
   todosView: 'flyleaf.v1.todos-view',
 } as const
+
+export type LegacyDocumentName = 'board' | 'tools' | 'bing'
+
+const FALLBACK_AT_KEYS: Record<LegacyDocumentName, string> = {
+  board: STORAGE_KEYS.boardFallbackAt,
+  tools: STORAGE_KEYS.toolsFallbackAt,
+  bing: STORAGE_KEYS.bingFallbackAt,
+}
+
+const FALLBACK_GENERATION_KEYS: Record<LegacyDocumentName, string> = {
+  board: STORAGE_KEYS.boardFallbackGeneration,
+  tools: STORAGE_KEYS.toolsFallbackGeneration,
+  bing: STORAGE_KEYS.bingFallbackGeneration,
+}
 
 function canUseStorage() {
   return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
@@ -75,7 +97,11 @@ export function readSettings(): Settings {
 
 export function writeSettings(settings: Settings) {
   if (!canUseStorage()) return
-  window.localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings))
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings))
+  } catch {
+    // localStorage can be unavailable or full in private mode.
+  }
 }
 
 export function readSites(): SiteData {
@@ -93,7 +119,11 @@ export function readSites(): SiteData {
 
 export function writeSites(sites: SiteData) {
   if (!canUseStorage()) return
-  window.localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sites))
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sites))
+  } catch {
+    // Keep the in-memory state usable when persistence fails.
+  }
 }
 
 function mergeEngines(saved: SearchEngine[]): SearchEngine[] {
@@ -121,24 +151,93 @@ export function readEngines(): SearchEngine[] {
 
 export function writeEngines(engines: SearchEngine[]) {
   if (!canUseStorage()) return
-  window.localStorage.setItem(STORAGE_KEYS.engines, JSON.stringify(engines))
-}
-
-export function readBoard(): BoardData {
-  if (!canUseStorage()) return emptyBoard()
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.board)
-    if (!raw) return emptyBoard()
-    const parsed = boardDataSchema.safeParse(JSON.parse(raw))
-    return parsed.success ? (parsed.data as BoardData) : emptyBoard()
+    window.localStorage.setItem(STORAGE_KEYS.engines, JSON.stringify(engines))
   } catch {
-    return emptyBoard()
+    // Keep the in-memory state usable when persistence fails.
   }
 }
 
-export function writeBoard(board: BoardData) {
+export function readLegacyBoard(): LegacyReadResult<BoardData> {
+  if (!canUseStorage()) return { status: 'unavailable', data: null }
+  let raw: string | null
+  try {
+    raw = window.localStorage.getItem(STORAGE_KEYS.board)
+  } catch {
+    return { status: 'unavailable', data: null }
+  }
+  if (raw === null) return { status: 'missing', data: null }
+  try {
+    const parsed = boardDataSchema.safeParse(JSON.parse(raw))
+    return parsed.success
+      ? { status: 'ok', data: parsed.data as BoardData }
+      : { status: 'invalid', data: null }
+  } catch {
+    return { status: 'invalid', data: null }
+  }
+}
+
+export function writeLegacyBoard(board: BoardData): boolean {
+  if (!canUseStorage()) return false
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.board, JSON.stringify(board))
+    return true
+  } catch {
+    // The IndexedDB document is the primary copy.
+    return false
+  }
+}
+
+export function readDocumentFallbackAt(name: LegacyDocumentName): number {
+  if (!canUseStorage()) return 0
+  try {
+    const value = Number(window.localStorage.getItem(FALLBACK_AT_KEYS[name]))
+    return Number.isFinite(value) && value > 0 ? value : 0
+  } catch {
+    return 0
+  }
+}
+
+export function readDocumentFallbackGeneration(
+  name: LegacyDocumentName,
+): number {
+  if (!canUseStorage()) return 0
+  try {
+    const value = Number(
+      window.localStorage.getItem(FALLBACK_GENERATION_KEYS[name]),
+    )
+    return Number.isFinite(value) && value > 0 ? Math.round(value) : 0
+  } catch {
+    return 0
+  }
+}
+
+export function markDocumentFallback(
+  name: LegacyDocumentName,
+  at = Date.now(),
+  generation = 0,
+): boolean {
+  if (!canUseStorage()) return false
+  try {
+    window.localStorage.setItem(FALLBACK_AT_KEYS[name], String(at))
+    window.localStorage.setItem(
+      FALLBACK_GENERATION_KEYS[name],
+      String(Number.isFinite(generation) && generation > 0 ? Math.round(generation) : 0),
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearDocumentFallbackMark(name: LegacyDocumentName) {
   if (!canUseStorage()) return
-  window.localStorage.setItem(STORAGE_KEYS.board, JSON.stringify(board))
+  try {
+    window.localStorage.removeItem(FALLBACK_AT_KEYS[name])
+    window.localStorage.removeItem(FALLBACK_GENERATION_KEYS[name])
+  } catch {
+    // The document itself is already safely stored.
+  }
 }
 
 export interface BingCache {
@@ -146,7 +245,7 @@ export interface BingCache {
   items: BingWallpaper[]
 }
 
-export function readBingCache(): BingCache | null {
+export function readLegacyBingCache(): BingCache | null {
   if (!canUseStorage()) return null
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.bing)
@@ -160,15 +259,33 @@ export function readBingCache(): BingCache | null {
   }
 }
 
-export function writeBingCache(cache: BingCache) {
+export function writeLegacyBingCache(cache: BingCache) {
   if (!canUseStorage()) return
-  window.localStorage.setItem(STORAGE_KEYS.bing, JSON.stringify(cache))
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.bing, JSON.stringify(cache))
+  } catch {
+    // Cache writes are best-effort.
+  }
 }
 
 export function resetLocalData() {
   if (!canUseStorage()) return
   Object.values(STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key))
-  ;[TOOLS_DATA_KEY, COUNTDOWN_ITEMS_KEY, LEGACY_WEATHER_CITY_KEY].forEach((key) =>
-    window.localStorage.removeItem(key),
-  )
+  ;[
+    TOOLS_DATA_KEY,
+    TOOLS_LAYOUT_KEY,
+    COUNTDOWN_ITEMS_KEY,
+    LEGACY_WEATHER_CITY_KEY,
+    HOLIDAY_CACHE_KEY,
+  ].forEach((key) => window.localStorage.removeItem(key))
+  try {
+    const markerPrefix = 'flyleaf.v1.cloud.'
+    const markerKeys = Array.from(
+      { length: window.localStorage.length },
+      (_, index) => window.localStorage.key(index),
+    ).filter((key): key is string => Boolean(key?.startsWith(markerPrefix)))
+    markerKeys.forEach((key) => window.localStorage.removeItem(key))
+  } catch {
+    // Reset still clears the primary local keys above.
+  }
 }

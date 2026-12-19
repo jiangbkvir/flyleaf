@@ -34,7 +34,7 @@ const ClockDisplayFullscreen = lazy(() =>
 )
 
 function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
-  const { settings } = useApp()
+  const { settings, dataReady } = useApp()
   const showNavOnHome = settings.layout.showNavOnHome
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
@@ -62,6 +62,10 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
     document.getElementById('bookmarks')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  function openClockFullscreenWhenReady() {
+    if (dataReady) openClockFullscreen()
+  }
+
   return (
     <div
       className={cn(
@@ -76,7 +80,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
         onPrefetchAccount={preloadAccountDialog}
         onPrefetchSettings={preloadSettingsSheet}
         onPrefetchTools={onPrefetchTools}
-        onOpenClockFullscreen={openClockFullscreen}
+        onOpenClockFullscreen={openClockFullscreenWhenReady}
         onPrefetchClockFullscreen={() => void loadClockDisplayFullscreen()}
       />
 
@@ -143,7 +147,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
         </footer>
       )}
 
-      {clockFullscreenOpen ? (
+      {clockFullscreenOpen && dataReady ? (
         createPortal(
           <div data-clock-fullscreen-layer="true" className="contents">
             <LazyBoundary

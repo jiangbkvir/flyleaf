@@ -4,11 +4,12 @@ import { useApp } from '@/store/app-store'
 import { ClockDisplayStage } from './components/clock-display/stage'
 
 export function ClockDisplayFullscreen() {
-  const { tools } = useApp()
+  const { tools, dataReady } = useApp()
   const panelRef = useRef<HTMLDivElement>(null)
   const data = resolveClockDisplayData(tools)
 
   useEffect(() => {
+    if (!dataReady) return
     panelRef.current?.focus({ preventScroll: true })
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -29,7 +30,19 @@ export function ClockDisplayFullscreen() {
       window.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('focusin', handleFocusIn)
     }
-  }, [])
+  }, [dataReady])
+
+  if (!dataReady) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed inset-0 z-[80] flex h-svh w-screen items-center justify-center bg-[var(--wallpaper-fallback,#0f1115)] text-sm text-white/70"
+      >
+        正在载入时钟…
+      </div>
+    )
+  }
 
   return (
     <div

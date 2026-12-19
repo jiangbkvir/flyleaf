@@ -10,7 +10,7 @@ import { useAccountSync } from './sync'
 import { AccountContext, type PendingResolution, type SyncState } from './types'
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { settings, sites, engines, board, tools, replaceAllData } = useApp()
+  const { settings, sites, engines, board, tools, dataReady, replaceAllData } = useApp()
   const session = useAccountSession(STATIC_MODE)
   useAccountMediaCacheLifecycle(session.user?.id)
   const [syncState, setSyncState] = useState<SyncState>('idle')
@@ -44,6 +44,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setPending,
     status: session.status,
     ready: session.ready,
+    dataReady,
     pending,
     currentState,
     updateMeta: session.updateMeta,
@@ -66,6 +67,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     performSync,
     setSyncState,
     setSyncError,
+    dataReady,
   })
 
   const value = useMemo(

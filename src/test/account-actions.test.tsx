@@ -21,6 +21,7 @@ const cloudMocks = vi.hoisted(() => ({
 
 const toastMocks = vi.hoisted(() => ({
   error: vi.fn(),
+  info: vi.fn(),
   success: vi.fn(),
 }))
 
@@ -67,6 +68,7 @@ function setup(
   pending: PendingResolution | null = null,
   currentUser: CloudUser | null = user,
   lastSignature = '',
+  dataReady = true,
 ) {
   const userRef: MutableRefObject<CloudUser | null> = { current: currentUser }
   const lastSyncedSignatureRef: MutableRefObject<string> = { current: lastSignature }
@@ -86,6 +88,7 @@ function setup(
 
   const options: ActionOptions = {
     pending,
+    dataReady,
     userRef,
     lastSyncedSignatureRef,
     ...setters,
@@ -121,6 +124,26 @@ beforeEach(() => {
 })
 
 describe('useAccountActions 身份与会话', () => {
+  it('本地数据未水合时拦截登录和注册', async () => {
+    const { result } = setup(null, null, '', false)
+
+    await act(async () => {
+      await result.current.login({
+        email: user.email,
+        password: 'secret-123',
+      })
+      await result.current.register({
+        email: user.email,
+        password: 'secret-123',
+        displayName: user.displayName,
+      })
+    })
+
+    expect(cloudMocks.login).not.toHaveBeenCalled()
+    expect(cloudMocks.register).not.toHaveBeenCalled()
+    expect(toastMocks.info).toHaveBeenCalledWith('本地数据正在加载，请稍候')
+  })
+
   it('登录成功后写入用户、状态并关闭账户弹窗', async () => {
     const { result, setters, updateMeta, updateReady } = setup()
     const input = { email: user.email, password: 'secret-123' }
@@ -249,6 +272,26 @@ describe('useAccountActions 身份与会话', () => {
 })
 
 describe('useAccountActions 待确认选择', () => {
+  it('本地数据未水合时拦截冲突选择与立即同步', async () => {
+    const remote = remoteProfile(3_000)
+    const { result, setters, applyRemote, performSync } = setup(
+      { reason: 'remote-newer', remote },
+      user,
+      '',
+      false,
+    )
+
+    await act(async () => {
+      await result.current.resolvePending('cloud')
+      await result.current.syncNow()
+    })
+
+    expect(applyRemote).not.toHaveBeenCalled()
+    expect(setters.setPending).not.toHaveBeenCalled()
+    expect(performSync).not.toHaveBeenCalled()
+    expect(toastMocks.info).toHaveBeenCalledTimes(2)
+  })
+
   it('选择云端且有远端资料时直接应用远端', async () => {
     const remote = remoteProfile(3_000)
     const { result, setters, applyRemote, applySnapshot, performSync, updateReady } = setup(

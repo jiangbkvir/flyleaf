@@ -10,7 +10,7 @@
 - **Cloudflare 自定义域名（含同步与公开主页）**：https://nav.diaomao.icu/
 - **Cloudflare Workers 默认域名**：https://flyleaf.jiangbkvir.workers.dev/
 
-GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同步和公开主页；Cloudflare 版支持登录同步、公开主页和云端媒体。
+GitHub Pages 版把首屏设置、搜索引擎与书签保存在当前浏览器，把备忘录、待办、工具布局与必应缓存保存在 IndexedDB；不提供账号同步和公开主页。Cloudflare 版支持登录同步、公开主页和云端媒体。
 
 ### 浏览器扩展（Chrome / Edge Chromium）
 
@@ -61,7 +61,7 @@ GitHub Pages 版把设置与书签保存在当前浏览器，不提供账号同�
 - Cloudflare D1（用户、Session、主页快照、媒体索引）
 - Cloudflare R2（自定义图片/视频）
 - Zod（本地数据校验）
-- idb-keyval（本机媒体存储）
+- idb-keyval（IndexedDB 文档与媒体存储）
 
 ## 扩展小组件
 
@@ -186,7 +186,7 @@ https://jiangbkvir.github.io/flyleaf/
 静态版使用 `VITE_STATIC_MODE=true` 构建，特点：
 
 - 不需要后端、注册或登录，打开即可使用。
-- 设置、搜索引擎与网址只保存在当前浏览器的 `localStorage`。
+- 设置、搜索引擎与网址保存在当前浏览器的 `localStorage`；备忘录、待办、工具布局与必应缓存保存在 IndexedDB。
 - 隐藏登录、云端同步和公开主页入口，不发起 `/api` 请求。
 - 壁纸、必应快照等资源自动适配仓库子路径。
 
@@ -206,17 +206,21 @@ https://jiangbkvir.github.io/flyleaf/
 
 ### 未登录
 
-所有数据只保存在当前浏览器：
+所有数据只保存在当前浏览器。首屏需要的轻量数据同步读取 `localStorage`，体积较大或可延后加载的数据异步读取 IndexedDB：
 
 | 数据 | 位置 |
 | --- | --- |
 | 设置、布局、当前壁纸 | `localStorage` · `flyleaf.v1.settings` |
 | 分类、分组、网址 | `localStorage` · `flyleaf.v1.sites` |
 | 搜索引擎与排序 | `localStorage` · `flyleaf.v1.engines` |
-| 必应壁纸缓存 | `localStorage` · `flyleaf.v1.bing` |
+| 备忘录、待办 | `IndexedDB` · `flyleaf-documents/documents` · `board` |
+| 工具页布局与卡片配置 | `IndexedDB` · `flyleaf-documents/documents` · `tools` |
+| 必应壁纸缓存 | `IndexedDB` · `flyleaf-documents/documents` · `bing` |
+| 看板面板位置与待办视图偏好 | `localStorage` · `flyleaf.v1.panel`、`flyleaf.v1.todos-view` |
 | 本机上传的图片/视频壁纸 | `IndexedDB` · `flyleaf-media/files` |
+| 动态壁纸视频缓存 | `IndexedDB` · `flyleaf-wallpaper-cache/videos` |
 
-清除浏览器站点数据会同时清除以上内容。跨设备或换浏览器前，请先导出备份。
+旧版本存放在 `localStorage` 的看板、工具数据与必应缓存会在首次读取时自动迁移；只有 IndexedDB 写入成功后才删除旧键。IndexedDB 文档使用修订号做并发写入检查，并在跨标签页冲突时按字段合并；不可用或内容损坏时回退旧数据，写入失败也会保留带时间与代际标记的 `localStorage` 回退副本。页面隐藏时会先把待保存内容写入回退副本。看板和工具完成异步水合前，页面不会把空数据写回本地，也不会自动同步到账户；水合结果本身不会触发二次写入。跨标签页重置会提升代际、取消待执行的防抖写入并清空旧状态；重置清理失败时保留现有数据并提示重试。清除浏览器站点数据会同时清除以上内容；跨设备或换浏览器前，请先导出备份。
 
 ### 登录后
 
@@ -278,7 +282,7 @@ src/
   lib/
     api/             外部接口客户端
     model/           跨 feature 的领域规则
-    storage/         本地存储、备份与 schema
+    storage/         localStorage + IndexedDB 文档、备份、schema 与媒体存储
     format/          日期与展示格式化
     platform/        runtime 与导航适配
     ui/              UI 工具

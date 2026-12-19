@@ -51,6 +51,7 @@ export function pendingForRemote(
 export function shouldSyncNow({
   status,
   ready,
+  dataReady,
   pending,
   applying,
   currentSignature,
@@ -58,6 +59,7 @@ export function shouldSyncNow({
 }: {
   status: AccountStatus
   ready: boolean
+  dataReady: boolean
   pending: PendingResolution | null
   applying: boolean
   currentSignature: string
@@ -66,6 +68,7 @@ export function shouldSyncNow({
   return (
     status === 'authed' &&
     ready &&
+    dataReady &&
     !pending &&
     !applying &&
     currentSignature !== lastSyncedSignature
@@ -87,6 +90,7 @@ interface AccountSyncOptions {
   setPending: Dispatch<SetStateAction<PendingResolution | null>>
   status: AccountStatus
   ready: boolean
+  dataReady: boolean
   pending: PendingResolution | null
   currentState: ProfilePayload
   updateMeta: (next: ProfileMeta | null) => void
@@ -110,6 +114,7 @@ export function useAccountSync(options: AccountSyncOptions) {
     setPending,
     status,
     ready,
+    dataReady,
     pending,
     currentState,
     updateMeta,
@@ -122,6 +127,8 @@ export function useAccountSync(options: AccountSyncOptions) {
   const quietForceRef = useRef(false)
   const errorNotifiedRef = useRef(false)
   const applyRevisionRef = useRef(0)
+  const dataReadyRef = useRef(dataReady)
+  dataReadyRef.current = dataReady
   const {
     begin: beginQuietWindow,
     settledRevision,
@@ -130,6 +137,7 @@ export function useAccountSync(options: AccountSyncOptions) {
 
   const performSync = useCallback(async (force = false) => {
     if (staticMode) return
+    if (!dataReadyRef.current) return
     const currentUser = userRef.current
     if (!currentUser) return
     if (!readyRef.current && !force) return
@@ -251,6 +259,7 @@ export function useAccountSync(options: AccountSyncOptions) {
       setStatus('anon')
       return
     }
+    if (!dataReady) return
     let cancelled = false
     async function bootstrap() {
       try {
@@ -301,18 +310,29 @@ export function useAccountSync(options: AccountSyncOptions) {
     setSyncError,
     setUser,
     staticMode,
+    dataReady,
     updateMeta,
     updateReady,
     userRef,
   ])
 
   useEffect(() => {
+    if (
+      staticMode ||
+      status !== 'authed' ||
+      !ready ||
+      !dataReady ||
+      pending ||
+      applyingRef.current
+    ) {
+      return
+    }
     const currentSignature = signatureOf(currentState)
-    if (applyingRef.current) return
     if (
       !shouldSyncNow({
         status,
         ready,
+        dataReady,
         pending,
         applying: false,
         currentSignature,
@@ -327,9 +347,11 @@ export function useAccountSync(options: AccountSyncOptions) {
     return () => window.clearTimeout(timer)
   }, [
     currentState,
+    dataReady,
     status,
     ready,
     pending,
+    staticMode,
     applyingRef,
     lastSyncedSignatureRef,
     performSync,

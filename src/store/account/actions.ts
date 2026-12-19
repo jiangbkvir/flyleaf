@@ -24,6 +24,7 @@ import type { AccountStatus, PendingResolution } from './types'
 
 interface AccountActionsOptions {
   pending: PendingResolution | null
+  dataReady: boolean
   userRef: MutableRefObject<CloudUser | null>
   lastSyncedSignatureRef: MutableRefObject<string>
   setUser: Dispatch<SetStateAction<CloudUser | null>>
@@ -42,6 +43,7 @@ interface AccountActionsOptions {
 export function useAccountActions(options: AccountActionsOptions) {
   const {
     pending,
+    dataReady,
     userRef,
     lastSyncedSignatureRef,
     setUser,
@@ -56,6 +58,12 @@ export function useAccountActions(options: AccountActionsOptions) {
     setSyncState,
     setSyncError,
   } = options
+
+  const ensureDataReady = useCallback(() => {
+    if (dataReady) return true
+    toast.info('本地数据正在加载，请稍候')
+    return false
+  }, [dataReady])
 
   const finishAuth = useCallback(
     async (nextUser: CloudUser) => {
@@ -89,10 +97,11 @@ export function useAccountActions(options: AccountActionsOptions) {
 
   const login = useCallback(
     async (input: { email: string; password: string; turnstileToken?: string }) => {
+      if (!ensureDataReady()) return
       const response = await apiLogin(input)
       await finishAuth(response.user)
     },
-    [finishAuth],
+    [ensureDataReady, finishAuth],
   )
 
   const register = useCallback(
@@ -102,17 +111,19 @@ export function useAccountActions(options: AccountActionsOptions) {
       displayName: string
       turnstileToken?: string
     }) => {
+      if (!ensureDataReady()) return
       const response = await apiRegister(input)
       await finishAuth(response.user)
     },
-    [finishAuth],
+    [ensureDataReady, finishAuth],
   )
 
   const connectExtension = useCallback(
     async (user: CloudUser) => {
+      if (!ensureDataReady()) return
       await finishAuth(user)
     },
-    [finishAuth],
+    [ensureDataReady, finishAuth],
   )
 
   const logout = useCallback(async () => {
@@ -146,6 +157,7 @@ export function useAccountActions(options: AccountActionsOptions) {
 
   const resolvePending = useCallback(
     async (choice: 'local' | 'cloud') => {
+      if (!ensureDataReady()) return
       const resolution = pending
       const currentUser = userRef.current
       if (!resolution || !currentUser) return
@@ -177,6 +189,7 @@ export function useAccountActions(options: AccountActionsOptions) {
     [
       applySnapshot,
       applyRemote,
+      ensureDataReady,
       lastSyncedSignatureRef,
       pending,
       performSync,
@@ -216,8 +229,9 @@ export function useAccountActions(options: AccountActionsOptions) {
   )
 
   const syncNow = useCallback(async () => {
+    if (!ensureDataReady()) return
     await performSync(true)
-  }, [performSync])
+  }, [ensureDataReady, performSync])
 
   return {
     login,

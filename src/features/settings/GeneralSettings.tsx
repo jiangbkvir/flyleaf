@@ -36,6 +36,7 @@ export function GeneralSettings() {
         {STATIC_MODE ? null : <AccountSection />}
 
         <DataManagementSection
+          disabled={!data.dataReady}
           fileRef={data.fileRef}
           chromeFileRef={data.chromeFileRef}
           onFileChange={data.onFileChange}
@@ -45,7 +46,10 @@ export function GeneralSettings() {
       </SettingsSection>
 
       {STATIC_MODE ? null : <AdminNotesEntry />}
-      <AboutSection onReset={() => data.setConfirmReset(true)} />
+      <AboutSection
+        onReset={() => data.setConfirmReset(true)}
+        resetDisabled={!data.dataReady}
+      />
 
       <BackupImportDialog
         pending={data.pending}

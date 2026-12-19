@@ -1,4 +1,4 @@
-import { readBingCache, writeBingCache } from '@/lib/storage/storage'
+import { readBingCache, writeBingCache } from '@/lib/storage/bing-cache'
 import { bingWallpapersSchema } from '@/lib/storage/schema'
 import { publicAsset } from '@/lib/platform/runtime'
 import type { BingWallpaper } from '@/types'
@@ -53,7 +53,7 @@ async function fetchSnapshot(): Promise<BingWallpaper[]> {
 }
 
 export async function loadBingWallpapers(options: { forceRefresh?: boolean } = {}) {
-  const cache = readBingCache()
+  const cache = await readBingCache()
   const cacheAge = cache ? Date.now() - cache.fetchedAt : Number.POSITIVE_INFINITY
   if (
     !options.forceRefresh &&
@@ -66,7 +66,7 @@ export async function loadBingWallpapers(options: { forceRefresh?: boolean } = {
   try {
     const items = await fetchRemote()
     if (items.length === 0) throw new Error('empty')
-    writeBingCache({ fetchedAt: Date.now(), items })
+    await writeBingCache({ fetchedAt: Date.now(), items })
     return { items, source: 'remote' as const }
   } catch {
     if (cache?.items.length) return { items: cache.items, source: 'cache' as const }
