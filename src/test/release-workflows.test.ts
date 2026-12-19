@@ -26,6 +26,18 @@ function jobBlock(workflow: string, jobId: string): string {
 describe('开发 CI Job 契约', () => {
   const workflow = read('.github/workflows/ci.yml')
 
+  it('artifact Action 使用 Node.js 24 运行时主版本', () => {
+    for (const path of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) {
+      const content = read(path)
+      expect(content, path).not.toMatch(
+        /uses:\s+actions\/(?:upload|download)-artifact@v[1-6]\b/u,
+      )
+    }
+
+    expect(workflow).toContain('actions/upload-artifact@v7')
+    expect(workflow).toContain('actions/download-artifact@v8')
+  })
+
   it('拆分展示代码检查、网页构建、扩展构建、资源检查与浏览器回归', () => {
     for (const jobId of [
       'code_check',
@@ -73,6 +85,11 @@ describe('开发 CI Job 契约', () => {
 
 describe('正式发布 Job 契约', () => {
   const workflow = read('.github/workflows/release.yml')
+
+  it('发布产物统一使用 Node.js 24 的 artifact Action', () => {
+    expect(workflow).toContain('actions/upload-artifact@v7')
+    expect(workflow).toContain('actions/download-artifact@v8')
+  })
 
   it('移除分散的旧发布 workflow，只保留统一 Release 入口', () => {
     expect(existsSync(join(root, '.github/workflows/deploy.yml'))).toBe(false)
