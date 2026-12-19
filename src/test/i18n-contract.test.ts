@@ -415,7 +415,7 @@ describe('小组件语言包契约', () => {
     }
   })
 
-  it('四语 key、占位符与复数类别保持一致', () => {
+  it('四语 key 不允许缺失或多余，占位符与复数类别保持一致', () => {
     for (const widgetId of WIDGET_IDS) {
       const packs = modules.get(widgetId)
       if (!packs) continue

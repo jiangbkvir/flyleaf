@@ -7,7 +7,6 @@ import { dailyColumnCount, skeletonCount } from '@/widgets/kit/fit'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useSixtyFeed } from '@/widgets/kit/use-sixty-feed'
-import { useWidgetText } from '@/widgets/kit/use-widget-text'
 import { useI18n } from '@/lib/i18n'
 import type { SupportedLocale } from '@/types'
 import { formatDailyDate } from './daily-date'
@@ -124,8 +123,12 @@ export function DailyBody({
   )
 }
 
-export function DailyWidgetBody({ widgetId = '60s' }: { widgetId?: string }) {
-  const t = useWidgetText(widgetId)
+export function DailyWidgetBody({
+  translate,
+}: {
+  translate: MessageTranslator
+}) {
+  const t = translate
   const { locale } = useI18n()
   const { loading, refreshing, error, data, retry } = useSixtyFeed(
     SIXTY_FEEDS[0],

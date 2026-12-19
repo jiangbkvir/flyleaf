@@ -47,6 +47,11 @@ src/widgets/components/<id>/
   widget.config.ts   必需，默认导出 defineWidget({...})
   body.tsx           必需，默认导出卡片正文组件
   settings.tsx       可选，默认导出组件设置
+  i18n/
+    zh-CN.ts         必需，组件私有源语言包，同时是 t() 的类型源
+    zh-TW.ts         必需，与 zh-CN key 完全一致
+    en-US.ts         必需，与 zh-CN key 完全一致
+    ja-JP.ts         必需，与 zh-CN key 完全一致
   ...                仅属于该组件的私有实现
 ```
 
@@ -56,6 +61,15 @@ src/widgets/components/<id>/
 - `defineWidget` 与注册表都会执行运行时校验：id 必须为 kebab-case，尺寸、`maxRows`、版本必须是有限正整数。
 - 多个组件共用的逻辑放在 `src/widgets/kit/`，不要复制到各组件目录。
 - 新增组件只需创建上述文件夹并补测试，不修改注册表、路由或菜单。
+
+### 小组件国际化
+
+- 每个组件必须独占 `i18n/{zh-CN,zh-TW,en-US,ja-JP}.ts` 四份语言包，不得复用其他组件语言包或把组件文案集中到公共语言包。
+- 正文、设置及组件私有子模块必须直接调用 `useWidgetI18n<typeof zhCNMessages>('<组件 id>')`；`zh-CN.ts` 是 `t()` 的类型源，类型参数不得省略。
+- 四语 key 必须完全一致，不允许缺失、多余或空文案；插值名称、复数类别和 `meta.title`/`meta.description` 也必须一致。新增或删除 key 时四份文件必须在同一提交中同步修改。
+- 共享 `kit` 只接收组件传入的 `MessageTranslator`，不得接收 `widgetId` 后再查包，也不得使用 `useWidgetText` 或其他“找不到 key 就回退公共语言包”的静默回退路径。
+- 直接调用 `t('字面量 key')` 由 TypeScript 根据 `zh-CN.ts` 校验；`src/test/i18n-contract.test.ts` 负责校验四语 key 完整性，`src/test/widget-registry-contract.test.ts` 负责校验每个组件直连自己的类型化语言包。
+- 共享组件同时服务于独立看板页面时，独立页面可显式使用公共文案；组件入口必须显式传入自己的翻译函数，不能依赖共享层的隐式回退。
 
 ## 数据契约
 

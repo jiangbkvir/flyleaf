@@ -82,6 +82,8 @@ import { SettingsSheet } from '@/features/settings'
 
 - 支持 `zh-CN`、`zh-TW`、`en-US`、`ja-JP`。源语言为 `zh-CN`，新安装和未知浏览器语言回退 `en-US`。
 - 公共文案按功能拆分在 `src/lib/i18n/messages/<locale>.ts`；每个小组件必须独占 `i18n/{zh-CN,zh-TW,en-US,ja-JP}.ts` 四份语言包，不得把组件文案集中到全局文件。
+- 小组件正文、设置和私有子模块必须直接使用 `useWidgetI18n<typeof zhCNMessages>('<id>')`，以 `zh-CN` 作为 key 类型源；共享 `kit` 只接收调用方传入的翻译函数，不得通过 `widgetId` 查包或静默回退公共文案。
+- 组件语言包四语 key 必须完全一致，不允许缺失、多余或空文案，插值与复数类别也须一致；组件直连关系和 key 完整性分别由 `widget-registry-contract` 与 `i18n-contract` 测试约束。
 - `index.html` 先执行 `public/locale-init.js` 读取语言偏好并设置首屏 `lang`、标题、说明与启动文案，避免 React 加载前闪烁；`src/main.tsx` 随后通过 `I18nProvider` 和 `loadLocaleBundle()` 按需加载核心与小组件语言包。`public/privacy.html` 使用 `privacy-locale.js` 提供同等的静态语言切换。
 - 语言偏好写入 `STORAGE_KEYS.locale`，值只能是 `system` 或受支持的语言。没有该键但检测到其他 `flyleaf.*` 数据时，视为旧安装并迁移为 `zh-CN`；新安装保持 `system`。
 - `/u/:slug`、`/u/:slug/tools` 与 `/extension-auth` 属于访客或扩展授权路由，始终跟随浏览器语言，不读取也不写入本机语言偏好，避免泄露访客设备设置。

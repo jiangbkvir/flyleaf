@@ -19,11 +19,11 @@ import { ArrowLeft, GripVertical, Loader2, Pencil, Plus, Trash2 } from 'lucide-r
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { memoExcerpt, memoTitle, sortMemos } from '@/lib/model/board/board'
-import { useI18n } from '@/lib/i18n'
+import { useI18n, type MessageTranslator } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import type { MemoItem } from '@/types'
-import { useWidgetText } from '@/widgets/kit/use-widget-text'
+import { createMessageTranslator } from '@/widgets/i18n/meta'
 import { MarkdownView } from './MarkdownView'
 
 const MarkdownEditor = lazy(() => import('./MarkdownEditor'))
@@ -113,9 +113,13 @@ function MemoRow({
   )
 }
 
-export function MemosTab({ widgetId }: { widgetId?: string }) {
+export function MemosTab({ translate }: { translate?: MessageTranslator }) {
   const i18n = useI18n()
-  const t = useWidgetText(widgetId)
+  const fallbackTranslate = useMemo(
+    () => createMessageTranslator(i18n.t),
+    [i18n.t],
+  )
+  const t = translate ?? fallbackTranslate
   const { board, addMemo, updateMemo, deleteMemo, moveMemo } = useApp()
   const memos = useMemo(() => sortMemos(board.memos), [board.memos])
   const [selectedId, setSelectedId] = useState<string | null>(null)
