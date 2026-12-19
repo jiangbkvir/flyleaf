@@ -521,11 +521,31 @@ jobs:
       contents: write
 
     steps:
+      - name: Checkout release history
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
       - name: Download extension package
         uses: actions/download-artifact@v8
         with:
           name: release-extension
           path: release-assets
+
+      - name: Generate release notes
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          TAG: ${{ needs.preflight.outputs.tag }}
+          ARCHIVE: ${{ needs.package_extension.outputs.archive }}
+        run: |
+          set -euo pipefail
+          node scripts/release-notes.mjs \
+            --version "$VERSION" \
+            --tag "$TAG" \
+            --archive "$ARCHIVE" \
+            --output "$RUNNER_TEMP/release-notes.md"
+          test -s "$RUNNER_TEMP/release-notes.md"
 
       - name: Publish GitHub Release
         shell: bash
@@ -558,21 +578,11 @@ jobs:
               echo "::error::Release ${TAG} 指向 ${release_target}，拒绝将其覆盖为 ${GITHUB_SHA}"
               exit 1
             fi
+            gh release edit "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "扉页 Flyleaf v${VERSION}" \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
           elif [[ "$release_status" == '404' ]]; then
-            cat > "$RUNNER_TEMP/release-notes.md" <<EOF
-          ## 扉页 Flyleaf v${VERSION}
-
-          此版本由 GitHub Actions 自动构建，与当前 main 分支 package.json 的版本一致。
-
-          ### Chrome / Edge 手动安装
-
-          1. 下载并解压 \`flyleaf-extension-v${VERSION}.zip\`。
-          2. 打开 \`chrome://extensions\`（Edge 为 \`edge://extensions\`），开启「开发者模式」。
-          3. 点击「加载已解压的扩展程序」，选择包含 \`manifest.json\` 的目录。
-          4. 安装后新建标签页即可使用扉页；登录后通过账号同步数据。
-
-          > 正式发布前已完成质量检查、Tag 校验和扩展构建校验。Chrome Web Store 自动上传与提审仅在商店凭据配置后执行，最终发布取决于 Google 审核结果。
-          EOF
             gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
