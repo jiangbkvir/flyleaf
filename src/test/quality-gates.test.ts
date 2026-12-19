@@ -271,6 +271,13 @@ describe('工程版本与测试命令契约', () => {
     expect(source).toContain('git push --atomic "$REMOTE" "$MAIN" "$DEV"')
   })
 
+  it('合并提交标题与正文根据 dev 历史动态生成', () => {
+    const source = read('puss.command')
+    expect(source).not.toContain('合并 dev 分支（v')
+    expect(source).toContain('node scripts/release-message.mjs')
+    expect(source).toContain('-m "$RELEASE_MERGE_MESSAGE" "$DEV"')
+  })
+
   it('Vitest 收集前端、Worker 与脚本测试', () => {
     const config = read('vitest.config.ts')
     expect(config).toContain("'src/**/*.test.{ts,tsx}'")

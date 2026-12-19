@@ -53,7 +53,7 @@ npm run build:extension
 - 版本门禁首次启用时，仓库基线统一提升到 `3.0.0`，以确保高于 Chrome 应用商店此前按运行编号生成的 `2.x` 版本；后续版本仍由 `./puss.command` 自动递增。
 - `dev` 上的业务改动应先由 AI 或开发者提交。`puss.command` 发现脏工作树会直接退出，不会代提交。
 - 运行 `./puss.command` 时，代码改动必须交互升级 `patch`、`minor`、`major` 或自定义 `X.Y.Z`；纯文档改动可以选择不升版本。
-- 版本提升时，脚本在完整验证后以 `--no-ff` 合并 `dev → main`，先把本地 `dev` 指向该合并提交，再创建 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；纯文档选择 `skip` 时原子推送 `main` 与 `dev`，不创建 Tag。
+- 版本提升时，脚本在完整验证后以 `--no-ff` 合并 `dev → main`，按本次 `dev` 提交自动生成包含版本号和主要更新摘要的中文合并标题及完整变更清单，先把本地 `dev` 指向该合并提交，再创建 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；纯文档选择 `skip` 时生成不带版本号的文档合并说明，原子推送 `main` 与 `dev`，不创建 Tag。
 - `main` 推送后，GitHub Actions 的统一 Release 流程按“版本检查 → 代码检查 → 创建或校验 Tag → 打包 Cloudflare / GitHub Pages / 扩展 → 发布门禁 → 发布 Cloudflare / GitHub Pages / GitHub Release / Chrome 应用商店”执行。所有打包和部署都依赖 Tag Job 成功；三个平台全部打包成功后，发布门禁还会确认 `main` 未前进到更高版本，才会启动部署。
 - 版本未变化时不得重复发布。同名 Tag 已存在但指向其他提交、Tag 与当前 `main` 不一致或 Release 状态冲突时必须失败，不能覆盖 Tag、Release 或手动降低版本号。
 - 统一 Release 使用同一并发组串行执行，避免不同版本同时上传或发布。Chrome 商店审核失败会让该 Release run 标记失败，但不会回滚已经完成的网站发布。

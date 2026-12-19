@@ -11,7 +11,7 @@
 | 统一 Release | `main` 的 `package.json` 发生变化，且版本严格高于推送前版本 | 代码检查 → 创建或校验 `vX.Y.Z` Tag → 分别打包 → 全部打包成功且 main 版本未前进 → 发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店 |
 | 纯文档合并 | `puss.command` 选择不升级版本 | 合并到 `main` 并同步 `dev`，不创建 Tag，不部署 |
 
-`package.json` 的 `version` 是唯一版本源，当前固定版本同时用于网站、扩展 manifest、Tag、Release 和安装包名称。不要通过 Actions 运行编号或时间临时生成版本。`package-lock.json` 根版本由版本脚本同步，AI 不手工修改版本号。版本提升时，`puss.command` 先把本地 `dev` 指向 `main` 合并提交，再创建指向该提交的注释 Tag，并用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；`pre-push` 会要求 `dev` 与 `main` 指向同一个提交，并校验远程快进关系。同名 Tag 指向其他提交时发布流程失败，禁止覆盖。
+`package.json` 的 `version` 是唯一版本源，当前固定版本同时用于网站、扩展 manifest、Tag、Release 和安装包名称。不要通过 Actions 运行编号或时间临时生成版本。`package-lock.json` 根版本由版本脚本同步，AI 不手工修改版本号。版本提升时，`puss.command` 会根据本次 `dev` 提交自动生成中文合并标题与完整变更清单，先把本地 `dev` 指向 `main` 合并提交，再创建指向该提交的注释 Tag，并用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；`pre-push` 会要求 `dev` 与 `main` 指向同一个提交，并校验远程快进关系。同名 Tag 指向其他提交时发布流程失败，禁止覆盖。
 
 三个平台的打包 Job 全部成功后，统一“发布门禁”会重新读取 `origin/main`：只有当前发布提交仍在 `main` 历史中、且 `main` 的 `package.json` 版本仍等于本次发布版本时，才会启动任何平台部署。任一打包失败都会阻止所有部署；旧运行重跑时若 `main` 已升级到更高版本，也只保留打包产物并跳过部署，避免旧版本覆盖新版本。
 
