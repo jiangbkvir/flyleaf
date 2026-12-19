@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import '@/styles/clock-display.css'
 import { useClock } from '@/lib/ui/use-clock'
 import {
   formatClockDisplayTime,

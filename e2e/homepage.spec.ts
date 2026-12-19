@@ -200,6 +200,7 @@ test('浏览器拒绝原生全屏时使用页面内全屏并保持焦点隔离',
 })
 
 test('时间展示卡片提供快捷设置、全屏和弹窗设置入口', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/tools')
 
   const card = page.locator('[data-tool-card-id="clock-display"]')
@@ -217,6 +218,51 @@ test('时间展示卡片提供快捷设置、全屏和弹窗设置入口', async
   await expect(hourButton).toHaveAttribute('aria-pressed', 'false')
   await expect(secondsButton).toHaveAttribute('aria-pressed', 'false')
   await expect(themeButton).toBeVisible()
+
+  const compactLayout = await page.evaluate(() => {
+    const stage = document.querySelector<HTMLElement>(
+      '[data-tool-card-id="clock-display"] .clock-display-stage',
+    )
+    const scene = stage?.querySelector<HTMLElement>('.clock-display-scene')
+    const timeRow = scene?.querySelector<HTMLElement>('.clock-default-time-row')
+    const dateLabel = scene?.querySelector<HTMLElement>('.clock-date-label')
+    const actions = stage?.querySelector<HTMLElement>('.clock-card-actions')
+    const action = actions?.querySelector<HTMLElement>('.clock-card-action')
+    if (!stage || !scene || !timeRow || !dateLabel || !actions || !action) {
+      return null
+    }
+
+    const stageStyle = getComputedStyle(stage)
+    const sceneBox = scene.getBoundingClientRect()
+    const timeBox = timeRow.getBoundingClientRect()
+    const dateBox = dateLabel.getBoundingClientRect()
+    const actionsBox = actions.getBoundingClientRect()
+    const contentTop = Math.min(timeBox.top, dateBox.top)
+    const contentBottom = Math.max(timeBox.bottom, dateBox.bottom)
+    return {
+      display: stageStyle.display,
+      backgroundColor: stageStyle.backgroundColor,
+      actionsDisplay: getComputedStyle(actions).display,
+      actionHeight: Math.round(action.getBoundingClientRect().height),
+      actionsBelowScene: actionsBox.top >= sceneBox.bottom - 1,
+      timeCenteredX: Math.abs(
+        timeBox.left + timeBox.width / 2 - (sceneBox.left + sceneBox.width / 2),
+      ),
+      timeCenteredY: Math.abs(
+        (contentTop + contentBottom) / 2 - (sceneBox.top + sceneBox.height / 2),
+      ),
+    }
+  })
+  expect(compactLayout).not.toBeNull()
+  expect(compactLayout).toMatchObject({
+    display: 'grid',
+    backgroundColor: 'rgb(9, 11, 14)',
+    actionsDisplay: 'flex',
+    actionHeight: 30,
+    actionsBelowScene: true,
+  })
+  expect(compactLayout!.timeCenteredX).toBeLessThan(2)
+  expect(compactLayout!.timeCenteredY).toBeLessThan(2)
 
   await toneButton.click()
   await expect(toneButton).toHaveText('浅色模式')
