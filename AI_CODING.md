@@ -8,9 +8,9 @@
 2. 所有提交标题必须使用中文 Conventional Commits，格式为 `<type>(<scope>)!: 中文描述`。`type` 只能是 `feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`build`、`ci`、`chore`、`revert`；`scope` 可省略，冒号后必须有一个空格，中文描述必须以汉字开头。
 3. 推荐提交示例：`feat(settings): 重新设计关于模块`、`fix: 修复移动端搜索框布局`、`chore(release): 发布 v3.1.0`。禁止 `feat: add about links`、`update: 更新模块`、`修复模块` 等英文、未知类型或缺少规范前缀的标题。
 4. `commit-msg` hook 会调用 `scripts/commit-message.mjs` 校验标题；正文和页脚可选，需要编写时同样使用中文说明，代码、命令、URL、版本号等技术内容可保留英文。
-5. AI 不得直接修改 `main`，不得执行 `git push`、`git merge main`、创建 Release/Tag、提交 Chrome 应用商店，或运行 `./puss.command`。
-6. 发布只能由仓库所有者检查改动后手动运行 `./puss.command`。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
-7. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。
+5. AI 可以在 `dev` 分支创建提交，并且只允许将 `dev` 快进推送到 `origin/dev`；不得直接修改或推送 `main`、主动把 `dev` 合并到 `main`、推送其他分支或 Tag、创建 Release、提交 Chrome 应用商店，或运行 `./puss.command`。
+6. 所有正式发布只能由仓库所有者检查 `dev` 改动后手动运行 `./puss.command` 触发；合并 `dev → main`、版本升级、创建发布 Tag 与推送 `main` 都由该脚本完成。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
+7. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。普通推送门禁只放行 `origin/dev`；发布门禁只由 `./puss.command` 授权。
 8. `pre-commit` 会在每次提交前执行全量 `npm test`。任何失败都必须修复根因；不得提交 `.only`、无条件 `.skip`、空断言或删除失败测试。
 
 ## 开发前检查
@@ -64,8 +64,9 @@ npm run build:extension
 - `dev` 落后于 `origin/main`：在 `dev` 上整理历史或合并 `origin/main`，解决冲突并完成验证后再运行发布脚本。
 - 版本冲突：只在 `dev` 修正版本，确保新版本严格高于当前 `main` 与 Chrome 商店已发布版本。
 - 合并或推送失败：检查脚本输出的本地恢复结果和 `git status`，确认远程状态后再决定是否重试。
+- 远端拒绝了 `main` 更新：不要尝试强推或绕过分支保护。确认本次操作是否确实应由管理员通过 `./puss.command` 执行，并检查[GitHub 主分支保护](docs/github-main-protection.md)。
 - 发现既有问题但不属于当前任务时，记录并告知用户，不顺带修复无关代码。
 
 ## 完成汇报
 
-汇报应包含：改了什么、关键文件位置、执行过哪些验证、是否仍有风险或未完成项。未得到明确指令时，不推送、不发布、不创建 GitHub Release。
+汇报应包含：改了什么、关键文件位置、执行过哪些验证、是否仍有风险或未完成项。AI 只在任务明确要求时推送 `origin/dev`，不得推送 `main`、创建 Tag/Release、运行发布脚本或提交 Chrome 应用商店。

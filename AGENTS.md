@@ -19,10 +19,12 @@ npm run verify           # 校验版本并执行测试、构建、Lint 与 Worke
 
 ## 分支与发布红线
 
-- 日常开发与本地提交只在 `dev` 分支进行；不得直接修改 `main`、执行 `git push`、创建 Tag/Release 或发布 Chrome 应用商店。
+- 日常开发与本地提交只在 `dev` 分支进行；AI 只允许将 `dev` 快进推送到 `origin/dev`，不得直接修改或推送 `main`、主动合并 `dev → main`、推送其他分支或 Tag、创建 Release 或发布 Chrome 应用商店。
 - 提交标题必须使用中文 Conventional Commits：`<type>(<scope>)!: 中文描述`。`type` 仅限常规类型，描述必须以汉字开头；`commit-msg` hook 会自动拒绝不合规提交。
 - `pre-commit` 会在每次本地提交前运行全量 `npm test`；任何业务、产品交互或工程契约测试失败都会拒绝提交，禁止用 `--no-verify` 绕过。
 - AI 不得运行 `./puss.command`；发布只能由仓库所有者检查 `dev` 改动后手动执行。
+- `pre-push` 默认只允许当前 `dev` 快进推送到 `origin/dev`；`main`、Tag 与原子发布只能由 `./puss.command` 授权，不能手工设置 `PUSS_COMMAND_ALLOW_PUSH` 绕过。
+- GitHub 仓库的 `main` 分支保护必须禁止非管理员直接推送、强推和删除；管理员绕过仅用于手动运行 `./puss.command`。配置与限制见 [GitHub 主分支保护](docs/github-main-protection.md)。
 - `package.json` 的 `version` 是唯一版本源。版本升级由 `puss.command` 调用版本脚本同步到 `package.json` 与 `package-lock.json`，不得夹带在业务提交中或手工降低。
 - 不得使用 `--no-verify`、删除 hooks、篡改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量绕过门禁。
 - 版本提升时，`puss.command` 会先把本地 `dev` 指向本次 `main` 合并提交，再为该提交创建 `vX.Y.Z` 注释 Tag，并以原子推送同时更新 `main`、`dev` 与 Tag；纯文档跳过版本时不创建 Tag，但仍同步 `main` 与 `dev`。

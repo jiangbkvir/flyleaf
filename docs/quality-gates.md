@@ -7,6 +7,7 @@
 | 入口 | 触发条件 | 结果 |
 | --- | --- | --- |
 | 本地 `pre-commit` | `dev` 的每次提交，以及发布脚本允许的 `main` 合并 | 全量 `npm test`，失败即拒绝提交 |
+| 本地 `pre-push` | 普通模式只接受当前 `dev` 到 `origin/dev` 的快进推送；发布模式由 `puss.command` 设置专用授权 | 普通推送拒绝 `main`、Tag、其他引用、删除与非快进；发布模式继续校验 `main + dev + Tag` 原子推送 |
 | `Frontend CI` | 推送 `dev`、面向 `main` 的 PR，或手动触发 | 分别执行“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”；不部署 |
 | 统一 Release | `main` 的 `package.json` 发生变化，且版本严格高于推送前版本 | 代码检查 → 创建或校验 `vX.Y.Z` Tag → 分别打包 → 全部打包成功且 main 版本未前进 → 发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店 |
 | 纯文档合并 | `puss.command` 选择不升级版本 | 合并到 `main` 并同步 `dev`，不创建 Tag，不部署 |
@@ -74,4 +75,4 @@ node scripts/smoke-check.mjs --url http://127.0.0.1:4174/
 
 ## 完成要求
 
-门禁失败时修复根因，不使用 `--no-verify`、禁用架构约束或伪造发布环境变量绕过。浏览器检查新增、修改可见交互时再补充有意义的场景；外部接口不稳定应通过 mock 隔离，真实服务的可用性另外检查。验证完成后由仓库所有者执行发布脚本；AI 不运行发布脚本、不推送、不创建 Tag 或 Release。
+门禁失败时修复根因，不使用 `--no-verify`、禁用架构约束或伪造发布环境变量绕过。浏览器检查新增、修改可见交互时再补充有意义的场景；外部接口不稳定应通过 mock 隔离，真实服务的可用性另外检查。AI 只能按任务授权推送 `origin/dev`，不运行发布脚本，不推 `main`，不创建 Tag 或 Release；正式发布由仓库所有者手动运行 `./puss.command`。GitHub 服务端保护与无法由仓库配置区分的边界见 [GitHub 主分支保护](github-main-protection.md)。

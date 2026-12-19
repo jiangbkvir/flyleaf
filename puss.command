@@ -58,7 +58,8 @@ usage() {
     与 Chrome 应用商店发布；纯文档改动可选择不升级版本。
   - 版本提升时会在 main 合并提交上创建 vX.Y.Z 注释 Tag，并用 --atomic 同时
     推送 main、dev 与 Tag；纯文档不升级版本时原子推送 main 与 dev。
-  - 所有 push 必须经过本脚本，Git hooks 会拒绝普通 git push。
+  - 日常只允许将 dev 快进推送到 origin/dev；main、Tag 与正式发布必须由管理员
+    手动运行本脚本，Git hooks 会拒绝普通 push 更新 main 或 Tag。
 
 用法：
   ./puss.command
