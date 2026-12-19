@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-<title>潮汐线</title>
+<title>Tide Line</title>
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop stop-color="#EAF1EF"/><stop offset=".55" stop-color="#C3D8D7"/><stop offset="1" stop-color="#7FA6A8"/>
   </linearGradient>

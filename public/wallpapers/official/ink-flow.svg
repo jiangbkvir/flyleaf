@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-<title>墨流</title>
+<title>Ink Flow</title>
 <defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
     <stop stop-color="#F8F5ED"/><stop offset=".55" stop-color="#F0ECE2"/><stop offset="1" stop-color="#E5E0D4"/>
   </linearGradient>
