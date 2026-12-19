@@ -38,6 +38,12 @@ const manifest = {
   version: readPackageVersion(root),
 }
 await writeFile(path.join(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+for (const script of ['background.js', 'extension-update.js']) {
+  await copyFile(
+    path.join(root, 'extension', script),
+    path.join(output, script),
+  )
+}
 await cp(path.join(root, 'extension', 'icons'), path.join(output, 'icons'), {
   recursive: true,
 })

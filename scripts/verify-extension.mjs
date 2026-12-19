@@ -16,6 +16,11 @@ assert(manifest.manifest_version === 3, 'manifest_version 必须为 3')
 assert(manifest.version === expectedVersion, `manifest 版本必须为 ${expectedVersion}`)
 assert(manifest.chrome_url_overrides?.newtab === 'index.html', '必须接管新标签页')
 assert(
+  manifest.background?.service_worker === 'background.js' &&
+    manifest.background?.type === 'module',
+  '后台脚本必须配置为模块化 service worker',
+)
+assert(
   manifest.content_security_policy?.extension_pages?.includes("script-src 'self'"),
   '必须禁止扩展页面执行远程脚本',
 )
@@ -28,6 +33,9 @@ for (const size of [16, 32, 48, 128]) {
   const icon = manifest.icons?.[String(size)]
   assert(typeof icon === 'string' && icon.length > 0, `缺少 ${size}px 图标配置`)
   await access(path.join(output, icon))
+}
+for (const script of ['background.js', 'extension-update.js']) {
+  await access(path.join(output, script))
 }
 
 const html = await readFile(path.join(output, 'index.html'), 'utf8')
