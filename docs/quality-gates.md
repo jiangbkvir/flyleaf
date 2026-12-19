@@ -26,6 +26,8 @@
 
 本地提交门禁只运行 Vitest，以保证反馈速度；`npm run verify` 与 `Frontend CI` 继续执行构建、Lint、Worker 类型检查、扩展构建、预算、E2E 和冒烟。CI 将这些检查拆成独立 Job，便于从 Actions 页面直接定位失败环节。任一层失败都不得通过 `--no-verify`、`.only` 或删除测试绕过。
 
+新增业务功能、交互、接口或可配置能力时，必须在同一任务中补充对应单元测试，覆盖正常路径、关键边界与失败路径。没有配套测试的功能改动不得提交或合并。`pre-commit` 的全量 `npm test` 与正式发布前 `./puss.command` 执行的 `npm run verify` 是强制前置条件；任一测试失败都会阻止提交和正式打包发布。
+
 GitHub Actions 中的官方 Action 使用 Node.js 24 运行时；artifact 上传与下载固定使用 `actions/upload-artifact@v7` 和 `actions/download-artifact@v8`，避免 GitHub 将 Node.js 20 Action 强制迁移时产生弃用告警。`release-workflows.test.ts` 会校验两个 workflow 不重新引入旧主版本。
 
 Cloudflare token 只传给统一 Release 中负责远程 Wrangler / R2 操作的发布 Job；依赖安装、代码检查、打包、Lint 与浏览器检查都不读取此 token。CI workflow 没有任何部署 Secret。正式 Cloudflare Job 会在 D1 迁移后调用 `scripts/sync-wallpapers.mjs --remote --prune-dist` 同步官方动态壁纸到 R2，并从构建产物删除重复视频，再发布 Worker。Worker 读取的 R2 对象键固定为 `wallpapers/dynamic/video/<文件名>`，不能把桶名写进对象键；Wrangler CLI 上传时会把 `wrangler.jsonc` 中绑定的桶名作为 `<桶名>/<对象键>` 前缀。`scripts/wallpaper-media.test.mjs` 会校验上传目标、桶配置与 Worker 读取路径一致。
