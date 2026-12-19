@@ -14,6 +14,16 @@ import {
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { CardTabs } from '@/components/CardTabs'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
+
+const DOUBAN_TAB_KEYS = {
+  movie: 'movie',
+  'tv-chinese': 'tvChinese',
+  'tv-global': 'tvGlobal',
+  'show-chinese': 'showChinese',
+  'show-global': 'showGlobal',
+} as const
 
 interface DoubanTabState {
   loading: boolean
@@ -90,6 +100,7 @@ function DoubanSkeleton({ dense }: { dense: boolean }) {
 }
 
 export default function DoubanBody() {
+  const { t, locale } = useWidgetI18n<typeof zhCNMessages>('douban')
   const { settings } = useApp()
   const api = settings.quote?.api
   const { width, height } = useCardViewport()
@@ -166,15 +177,15 @@ export default function DoubanBody() {
       <div className="flex shrink-0 items-center gap-1.5">
         <CardTabs
           value={activeTab}
-          options={DOUBAN_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+          options={DOUBAN_TABS.map((tab) => ({ value: tab.id, label: t(`tabs.${DOUBAN_TAB_KEYS[tab.id]}`) }))}
           onChange={setActiveTab}
-          label="豆瓣榜单分类"
+          label={t('meta.title')}
           className="min-w-0 shrink"
         />
         <WidgetRefreshButton
           onRefresh={() => load(activeTab, true)}
           loading={state.loading}
-          label="刷新豆瓣榜单"
+          label={t('actions.refresh')}
           className="ml-auto"
         />
       </div>
@@ -184,19 +195,19 @@ export default function DoubanBody() {
           <DoubanSkeleton dense={dense} />
         ) : state.error && state.items.length === 0 ? (
           <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 text-center">
-            <p className="text-xs text-fg-subtle">豆瓣榜单加载失败</p>
+            <p className="text-xs text-fg-subtle">{t('states.error')}</p>
             <button
               type="button"
               onClick={() => load(activeTab, true)}
               className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-tile/60 px-2.5 py-1 text-[11px] text-fg-muted transition hover:text-fg"
             >
               <RefreshCw className="size-3" />
-              重试
+              {t('states.retry')}
             </button>
           </div>
         ) : state.items.length === 0 ? (
           <div className="flex h-full min-h-[96px] items-center justify-center text-center text-xs text-fg-subtle">
-            暂无推荐
+            {t('states.empty')}
           </div>
         ) : (
           <ol className="space-y-0.5">
@@ -248,7 +259,7 @@ export default function DoubanBody() {
                         <span className="min-w-0 flex-1 truncate">{movie.subtitle}</span>
                         {movie.ratingCount ? (
                           <span className="shrink-0 tabular-nums">
-                            {formatDoubanRatingCount(movie.ratingCount)}人评
+                            {t('ratingCount', { count: formatDoubanRatingCount(movie.ratingCount, locale) })}
                           </span>
                         ) : null}
                       </span>

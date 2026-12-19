@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'memos',
-  title: '备忘录',
-  description: '支持 Markdown 的快速备忘录',
   icon: StickyNote,
-  category: '效率',
+  category: 'productivity',
   order: 240,
   autoAdd: true,
   size: { w: 6, h: 6 },

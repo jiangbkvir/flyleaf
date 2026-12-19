@@ -3,8 +3,7 @@ import { useApp } from '@/store/app-store'
 import { formatClockDate } from '@/lib/format/date-format'
 import { lunarDateText } from '@/lib/model/widgets/lunar'
 import { cn } from '@/lib/utils'
-
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+import { useI18n } from '@/lib/i18n'
 
 function pad(value: number) {
   return String(value).padStart(2, '0')
@@ -18,6 +17,7 @@ export function Clock({
   dense?: boolean
 }) {
   const { settings, updateLayout } = useApp()
+  const { t, locale } = useI18n()
   const { clock } = settings
   const now = useClock(clock.showTime && clock.showSeconds)
 
@@ -25,13 +25,15 @@ export function Clock({
 
   const hour24 = now.getHours()
   const hour = clock.hour12 ? hour24 % 12 || 12 : hour24
-  const period = hour24 < 12 ? '上午' : '下午'
+  const period = hour24 < 12 ? t('clock.am') : t('clock.pm')
   const time = clock.showSeconds
     ? `${pad(hour)}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
     : `${pad(hour)}:${pad(now.getMinutes())}`
 
-  const dateText = formatClockDate(now, clock.dateFormat)
-  const weekdayText = clock.showWeekday ? WEEKDAYS[now.getDay()] : ''
+  const dateText = formatClockDate(now, clock.dateFormat, locale)
+  const weekdayText = clock.showWeekday
+    ? t((['clock.sunday', 'clock.monday', 'clock.tuesday', 'clock.wednesday', 'clock.thursday', 'clock.friday', 'clock.saturday'][now.getDay()]) as Parameters<typeof t>[0])
+    : ''
   const lunarText = clock.showLunar === false ? '' : lunarDateText(now)
   const card = (clock.template ?? 'card') === 'card'
 
@@ -55,8 +57,8 @@ export function Clock({
             type="button"
             onClick={() => updateLayout({ showNavOnHome: !settings.layout.showNavOnHome })}
             className="flex cursor-pointer rounded-2xl leading-none transition-opacity duration-200 hover:opacity-80 active:opacity-65 focus-visible:outline-none"
-            title="点击切换首页网址导航栏"
-            aria-label="切换首页网址导航栏显示"
+            title={t('clock.toggleNavTitle')}
+            aria-label={t('clock.toggleNavLabel')}
           >
             <time
               className={cn(

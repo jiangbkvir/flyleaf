@@ -44,7 +44,7 @@ function contentLines(content: string) {
     .filter((line) => Boolean(line) && !/^[-\s:]+$/.test(line))
 }
 
-export function memoTitle(content: string) {
+export function memoTitle(content: string, untitled = UNTITLED_MEMO) {
   for (const line of content.split('\n')) {
     const trimmed = line.trim()
     if (!trimmed || /^```/.test(trimmed)) continue
@@ -52,10 +52,19 @@ export function memoTitle(content: string) {
     const text = stripInline(heading ? heading[1] : stripBlockPrefix(trimmed))
     if (text) return truncate(text, MEMO_TITLE_LIMIT)
   }
-  return UNTITLED_MEMO
+  return untitled
 }
 
-export function memoExcerpt(content: string) {
+export interface MemoExcerptLabels {
+  untitled?: string
+  blank?: string
+  titleOnly?: string
+}
+
+export function memoExcerpt(
+  content: string,
+  labels: MemoExcerptLabels = {},
+) {
   const lines = contentLines(content)
   const firstLine = content
     .split('\n')
@@ -64,7 +73,9 @@ export function memoExcerpt(content: string) {
   if (firstLine && /^#{1,6}\s+/.test(firstLine)) lines.shift()
   const text = lines.join(' ')
   if (!text) {
-    return memoTitle(content) === UNTITLED_MEMO ? '空白备忘录' : '仅标题'
+    return memoTitle(content, labels.untitled) === (labels.untitled ?? UNTITLED_MEMO)
+      ? (labels.blank ?? '空白备忘录')
+      : (labels.titleOnly ?? '仅标题')
   }
   return truncate(text, MEMO_EXCERPT_LIMIT)
 }

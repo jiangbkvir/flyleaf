@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import type { LinkItem } from '@/types'
+import { useI18n } from '@/lib/i18n'
 
 export function LinkCard({
   link,
@@ -34,6 +35,7 @@ export function LinkCard({
   className?: string
   style?: CSSProperties
 }) {
+  const { t } = useI18n()
   const manage = showManage && !readOnly
   return (
     <div className={cn('link-card group relative', className)} style={style}>
@@ -62,7 +64,7 @@ export function LinkCard({
           <button
             type="button"
             className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 scale-90 items-center justify-center rounded-full text-fg-subtle opacity-0 transition-[opacity,transform,background-color,color] duration-200 hover:bg-black/10 hover:text-fg focus-visible:opacity-100 group-hover:scale-100 group-hover:opacity-100 data-[state=open]:scale-100 data-[state=open]:opacity-100"
-            aria-label={`管理 ${link.title}`}
+            aria-label={t('bookmarks.manage', { title: link.title })}
           >
             <MoreHorizontal className="size-4" />
           </button>
@@ -70,11 +72,11 @@ export function LinkCard({
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => onEdit(link)}>
             <Pencil className="size-3.5" />
-            编辑
+            {t('bookmarks.edit')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onHide(link)}>
             <span className="size-3.5 rounded border border-current" />
-            在首页隐藏
+            {t('bookmarks.hide')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -82,7 +84,7 @@ export function LinkCard({
             className="text-red-500 focus:text-red-500"
           >
             <Trash2 className="size-3.5" />
-            删除
+            {t('bookmarks.delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

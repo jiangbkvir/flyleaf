@@ -8,6 +8,7 @@ import {
   parseChromeBookmarksHtml,
 } from '@/lib/model/bookmarks/chrome-bookmarks'
 import { downloadJson, todayStamp } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import type { BackupFile, BookmarkCategory } from '@/types'
 
 export interface BookmarkCategoryImport {
@@ -17,6 +18,7 @@ export interface BookmarkCategoryImport {
 }
 
 export function useDataManagement() {
+  const { t, formatList } = useI18n()
   const {
     settings,
     sites,
@@ -37,7 +39,7 @@ export function useDataManagement() {
 
   function ensureDataReady() {
     if (dataReady) return true
-    toast.info('本地数据正在加载，请稍候')
+    toast.info(t('settingsData.loading'))
     return false
   }
 
@@ -50,10 +52,12 @@ export function useDataManagement() {
         const { backup, warnings } = parseBackupArchive(new Uint8Array(buffer))
         setPending(backup)
         if (warnings.length > 0) {
-          toast.warning(`备份已读取，但跳过了 ${warnings.length} 项损坏内容`)
+          toast.warning(t('settingsData.warning', { count: warnings.length }))
         }
       } catch (reason) {
-        toast.error(reason instanceof Error ? reason.message : '无法读取 ZIP 备份')
+        toast.error(
+          reason instanceof Error ? reason.message : t('settingsData.unreadableZip'),
+        )
       }
       return
     }
@@ -62,12 +66,12 @@ export function useDataManagement() {
       try {
         const parsed = backupSchema.safeParse(JSON.parse(String(reader.result)))
         if (!parsed.success) {
-          toast.error('备份文件格式不正确')
+          toast.error(t('settingsData.invalidBackup'))
           return
         }
         setPending(parsed.data as BackupFile)
       } catch {
-        toast.error('无法读取备份文件')
+        toast.error(t('settingsData.unreadableBackup'))
       }
     }
     reader.readAsText(file)
@@ -87,7 +91,7 @@ export function useDataManagement() {
     anchor.download = `flyleaf-backup-${todayStamp()}.zip`
     anchor.click()
     URL.revokeObjectURL(url)
-    toast.success('备份已导出')
+    toast.success(t('settingsData.backupExported'))
   }
 
   function onChromeFileChange(file: File | undefined) {
@@ -98,7 +102,7 @@ export function useDataManagement() {
       try {
         const result = parseChromeBookmarksHtml(String(reader.result))
         if (result.categories.length === 0 || result.totalLinks === 0) {
-          toast.error('未找到可导入的书签，请确认是 Chrome 导出的书签 HTML 文件')
+          toast.error(t('settingsData.noChromeBookmarks'))
           return
         }
         setChromePending({
@@ -107,7 +111,7 @@ export function useDataManagement() {
           topLevelFolders: result.topLevelFolders,
         })
       } catch {
-        toast.error('无法解析书签文件，请确认是 Chrome 导出的 HTML 格式')
+        toast.error(t('settingsData.parseChromeFailed'))
       }
     }
     reader.readAsText(file)
@@ -120,19 +124,29 @@ export function useDataManagement() {
     applyBookmarksOnly(result.categories)
     setChromePending(null)
     const summary = [
-      result.addedCategories > 0 ? `新增 ${result.addedCategories} 个分类` : '',
-      result.mergedCategories > 0 ? `合并 ${result.mergedCategories} 个同名分类` : '',
-      `新增 ${result.addedLinks} 个网址`,
-      result.skippedLinks > 0 ? `跳过 ${result.skippedLinks} 个重复网址` : '',
+      result.addedCategories > 0
+        ? t('settingsData.addedCategories', { count: result.addedCategories })
+        : '',
+      result.mergedCategories > 0
+        ? t('settingsData.mergedCategories', { count: result.mergedCategories })
+        : '',
+      t('settingsData.addedLinks', { count: result.addedLinks }),
+      result.skippedLinks > 0
+        ? t('settingsData.skippedLinks', { count: result.skippedLinks })
+        : '',
     ].filter(Boolean)
-    toast.success(`Chrome 书签已导入：${summary.join('，')}`)
+    toast.success(
+      t('settingsData.chromeImported', {
+        summary: formatList(summary, { type: 'unit' }),
+      }),
+    )
   }
 
   function mergePending() {
     if (!ensureDataReady()) return
     if (pending) importBackup(pending, 'merge')
     setPending(null)
-    toast.success('已合并导入备份')
+    toast.success(t('settingsData.mergeImported'))
   }
 
   function requestReplacePending() {
@@ -145,7 +159,7 @@ export function useDataManagement() {
     if (!ensureDataReady()) return
     if (replaceTarget) importBackup(replaceTarget, 'replace')
     setReplaceTarget(null)
-    toast.success('已覆盖导入备份')
+    toast.success(t('settingsData.replaceImported'))
   }
 
   function downloadChromeJson() {
@@ -159,7 +173,7 @@ export function useDataManagement() {
       sites: { schemaVersion: 1, categories: chromePending.categories },
       engines,
     })
-    toast.success('Chrome 书签 JSON 已导出')
+    toast.success(t('settingsData.chromeJsonExported'))
   }
 
   return {

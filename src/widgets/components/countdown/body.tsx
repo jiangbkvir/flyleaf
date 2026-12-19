@@ -25,12 +25,12 @@ import {
 import {
   LUNAR_DAY_NAMES,
   LUNAR_MONTH_NAMES,
-  lunarDayLabel,
-  lunarMonthLabel,
 } from '@/lib/model/widgets/lunar'
+import { useWidgetI18n } from '@/lib/i18n'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { HolidayCalendarBody } from '@/widgets/kit/holiday-card'
 import { useWidgetCard } from '@/widgets/kit/card-context'
+import zhCNMessages from './i18n/zh-CN'
 
 const EMPTY_COUNTDOWN_ITEMS: CountdownItem[] = []
 
@@ -53,6 +53,7 @@ function CountdownForm({
   onSubmit: (draft: CountdownDraft) => void
   onCancel: () => void
 }) {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('countdown')
   const [title, setTitle] = useState(initial.title)
   const [calendar, setCalendar] = useState<CountdownCalendar>(initial.calendar)
   const [date, setDate] = useState(initial.date)
@@ -92,7 +93,7 @@ function CountdownForm({
               : 'text-fg-muted hover:text-fg',
           )}
         >
-          {value === 'solar' ? '公历' : '农历'}
+          {value === 'solar' ? t('calendar.solar') : t('calendar.lunar')}
         </button>
       ))}
     </div>
@@ -100,8 +101,8 @@ function CountdownForm({
     <SegmentedControl
       value={calendar}
       options={[
-        { value: 'solar', label: '公历' },
-        { value: 'lunar', label: '农历' },
+        { value: 'solar', label: t('calendar.solar') },
+        { value: 'lunar', label: t('calendar.lunar') },
       ]}
       onChange={setCalendar}
       size="compact"
@@ -119,24 +120,24 @@ function CountdownForm({
         onValueChange={(value) => setLunarMonth(Number(value))}
       >
         <SelectTrigger className={selectTriggerClass}>
-          <SelectValue placeholder="月份" />
+          <SelectValue placeholder={t('fields.month')} />
         </SelectTrigger>
         <SelectContent>
           {LUNAR_MONTH_NAMES.map((name, index) => (
             <SelectItem key={name} value={String(index + 1)}>
-              {name}
+              {t('lunar.month', { count: index + 1 })}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       <Select value={String(lunarDay)} onValueChange={(value) => setLunarDay(Number(value))}>
         <SelectTrigger className={selectTriggerClass}>
-          <SelectValue placeholder="日期" />
+          <SelectValue placeholder={t('fields.day')} />
         </SelectTrigger>
         <SelectContent>
           {LUNAR_DAY_NAMES.map((name, index) => (
             <SelectItem key={name} value={String(index + 1)}>
-              {name}
+              {t('lunar.day', { count: index + 1 })}
             </SelectItem>
           ))}
         </SelectContent>
@@ -155,7 +156,7 @@ function CountdownForm({
               className="size-6"
               onClick={submit}
               disabled={!canSubmit}
-              aria-label="保存"
+              aria-label={t('actions.save')}
             >
               <Check className="size-3" />
             </Button>
@@ -164,7 +165,7 @@ function CountdownForm({
               size="icon-sm"
               className="size-6"
               onClick={onCancel}
-              aria-label="取消"
+              aria-label={t('actions.cancel')}
             >
               <X className="size-3" />
             </Button>
@@ -178,7 +179,7 @@ function CountdownForm({
             className="h-7 w-full text-xs"
           />
         ) : (
-          <div title={lunarPreview ? `农历每年重复 · 下次 ${lunarPreview}` : undefined}>
+          <div title={lunarPreview ? `${t('lunar.repeat')} · ${t('lunar.next', { date: lunarPreview })}` : undefined}>
             {lunarSelects}
           </div>
         )}
@@ -191,7 +192,7 @@ function CountdownForm({
       <Input
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="名称（可选）"
+        placeholder={t('fields.title')}
         className="h-8 text-xs"
       />
       {calendarToggle}
@@ -204,9 +205,9 @@ function CountdownForm({
             className="h-8 flex-1 text-xs"
           />
           <Button size="sm" onClick={submit} disabled={!canSubmit}>
-            保存
+            {t('actions.save')}
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label="取消">
+          <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label={t('actions.cancel')}>
             <X className="size-3.5" />
           </Button>
         </div>
@@ -215,12 +216,12 @@ function CountdownForm({
           {lunarSelects}
           <div className="flex items-center gap-1.5">
             <p className="min-w-0 flex-1 truncate text-[10px] text-fg-subtle">
-              农历每年重复{lunarPreview ? ` · 下次 ${lunarPreview}` : ''}
+              {t('lunar.repeat')}{lunarPreview ? ` · ${t('lunar.next', { date: lunarPreview })}` : ''}
             </p>
             <Button size="sm" onClick={submit}>
-              保存
+              {t('actions.save')}
             </Button>
-            <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label="取消">
+            <Button variant="ghost" size="icon-sm" onClick={onCancel} aria-label={t('actions.cancel')}>
               <X className="size-3.5" />
             </Button>
           </div>
@@ -231,6 +232,7 @@ function CountdownForm({
 }
 
 export default function CountdownBody() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('countdown')
   const { height } = useCardViewport()
   const today = useMemo(() => todayISO(), [])
   const { data: config, update } = useWidgetCard({ items: EMPTY_COUNTDOWN_ITEMS })
@@ -262,8 +264,8 @@ export default function CountdownBody() {
       <div className="glass-tile mb-1.5 inline-flex w-full shrink-0 items-center gap-0.5 rounded-full p-0.5">
         {(
           [
-            ['mine', '我的倒数日'],
-            ['holiday', '法定节假日'],
+            ['mine', t('tabs.mine')],
+            ['holiday', t('tabs.holiday')],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -292,10 +294,10 @@ export default function CountdownBody() {
               compact && (adding || editingId) && 'hidden',
             )}
           >
-            <span className="text-[11px] text-fg-subtle">共 {items.length} 项</span>
-            <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={adding}>
+            <span className="text-[11px] text-fg-subtle">{t('status.count', { count: items.length })}</span>
+            <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={adding} aria-label={t('actions.add')}>
               <Plus className="size-3.5" />
-              添加
+              {t('actions.add')}
             </Button>
           </div>
 
@@ -321,7 +323,7 @@ export default function CountdownBody() {
               onClick={() => setAdding(true)}
               className="mt-2 flex min-h-[72px] w-full flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--line)] px-4 text-center text-xs text-fg-subtle transition hover:border-accent/50 hover:text-fg"
             >
-              添加第一个倒数日或纪念日
+              {t('empty')}
             </button>
           ) : null}
 
@@ -338,7 +340,10 @@ export default function CountdownBody() {
                 const isLunar = item.calendar === 'lunar'
                 const displayDate = resolveCountdownDate(item)
                 const lunarLabel = isLunar
-                  ? `${lunarMonthLabel(item.lunarMonth ?? 1)}${lunarDayLabel(item.lunarDay ?? 1)}`
+                  ? t('lunar.date', {
+                      month: item.lunarMonth ?? 1,
+                      day: item.lunarDay ?? 1,
+                    })
                   : ''
                 if (editingId === item.id) {
                   return (
@@ -376,8 +381,8 @@ export default function CountdownBody() {
                       <p className="truncate text-[10px] text-fg-subtle">
                         {isLunar
                           ? compact
-                            ? `${item.title ? lunarLabel : '农历'}·${displayDate.slice(5)}`
-                            : `农历 ${lunarLabel} · ${displayDate}`
+                            ? `${item.title ? lunarLabel : t('calendar.lunar')} · ${displayDate.slice(5)}`
+                            : `${t('calendar.lunar')} ${lunarLabel} · ${displayDate}`
                           : item.date}
                       </p>
                     </div>
@@ -391,7 +396,13 @@ export default function CountdownBody() {
                       >
                         {info.days}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-fg-subtle">{info.text}</p>
+                      <p className="mt-0.5 text-[10px] text-fg-subtle">
+                        {info.kind === 'future'
+                          ? t('countdown.daysAfter')
+                          : info.kind === 'past'
+                            ? t('countdown.daysBefore')
+                            : t('countdown.today')}
+                      </p>
                     </div>
                     <div
                       className={cn(
@@ -404,7 +415,7 @@ export default function CountdownBody() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => setEditingId(item.id)}
-                        aria-label="编辑"
+                        aria-label={t('actions.edit')}
                       >
                         <Pencil className="size-3.5" />
                       </Button>
@@ -412,7 +423,7 @@ export default function CountdownBody() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => remove(item.id)}
-                        aria-label="删除"
+                        aria-label={t('actions.delete')}
                       >
                         <Trash2 className="size-3.5 text-red-500" />
                       </Button>

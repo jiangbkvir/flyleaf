@@ -1,6 +1,12 @@
 import { Heart } from 'lucide-react'
 import type { WallpaperState } from '@/types'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import {
+  typedWallpaperKey,
+  wallpaperKindLabel,
+  wallpaperTitle,
+} from '../model/wallpaper-display'
 
 export function CurrentWallpaperBar({
   wallpaper,
@@ -13,6 +19,7 @@ export function CurrentWallpaperBar({
   favorite: boolean
   onToggleFavorite: () => void
 }) {
+  const { t } = useI18n()
   const thumb =
     wallpaper.kind === 'color'
       ? null
@@ -34,17 +41,17 @@ export function CurrentWallpaperBar({
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[11px] font-medium text-fg">
-          {wallpaper.title || '当前壁纸'}
+          {wallpaperTitle(t, wallpaper)}
         </p>
         <p className="text-[9px] uppercase tracking-wide text-fg-subtle">
-          {wallpaper.kind}
+          {wallpaperKindLabel(t, wallpaper.kind)}
         </p>
       </div>
       <button
         type="button"
         onClick={onToggleFavorite}
         className="flex size-8 items-center justify-center rounded-full text-fg-subtle transition hover:bg-tile hover:text-fg"
-        aria-label="收藏当前壁纸"
+        aria-label={t(typedWallpaperKey('wallpaper.current.favorite'))}
       >
         <Heart className={cn('size-4', favorite && 'fill-current text-rose-400')} />
       </button>

@@ -3,22 +3,25 @@ import type { LucideIcon } from 'lucide-react'
 import type { ZodType } from 'zod'
 import type { ToolSize } from '@/lib/model/tools/layout'
 
-export type WidgetCategory = '资讯' | '效率' | '生活' | '工具' | '其他'
+export type WidgetCategory =
+  | 'news'
+  | 'productivity'
+  | 'life'
+  | 'tools'
+  | 'other'
 
 export type WidgetFullscreenPresentation = 'card' | 'immersive'
 
 export const WIDGET_CATEGORY_ORDER: WidgetCategory[] = [
-  '资讯',
-  '效率',
-  '生活',
-  '工具',
-  '其他',
+  'news',
+  'productivity',
+  'life',
+  'tools',
+  'other',
 ]
 
 export interface WidgetDefinition {
   id: string
-  title: string
-  description?: string
   icon: LucideIcon
   category?: WidgetCategory
   /** 排序值，越小越靠前；未设置时排在末尾。 */

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import '@/styles/clock-display.css'
+import { useI18n } from '@/lib/i18n'
 import { useClock } from '@/lib/ui/use-clock'
 import {
   formatClockDisplayTime,
@@ -39,13 +40,14 @@ export function ClockDisplayStage({
   height?: number
   children?: ReactNode
 }) {
+  const { locale } = useI18n()
   const now = useClock(true)
   const theme = isClockDisplayTheme(data.theme) ? data.theme : 'default'
   const Theme = THEME_COMPONENTS[theme]
   const compact =
     !isFullscreen && ((width > 0 && width < 340) || (height > 0 && height < 230))
   const tone = data.fullscreenTone === 'light' ? 'light' : 'dark'
-  const time = formatClockDisplayTime(now, data.hour12 === true)
+  const time = formatClockDisplayTime(now, data.hour12 === true, locale)
   const style: ClockStageStyle = {
     '--clock-width': width > 0 ? `${width}px` : '100%',
     '--clock-height': height > 0 ? `${height}px` : '100%',

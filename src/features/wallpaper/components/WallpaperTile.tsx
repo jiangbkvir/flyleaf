@@ -1,8 +1,10 @@
 import { Heart, Image as ImageIcon, Play, Trash2 } from 'lucide-react'
 import type { BackgroundEffect } from '@/types'
 import { effectStyle } from '@/config/themes'
+import { useI18n } from '@/lib/i18n'
 import { useInViewOnce } from '@/lib/ui/use-in-view-once'
 import { cn } from '@/lib/utils'
+import { typedWallpaperKey } from '../model/wallpaper-display'
 
 export function WallpaperTile({
   title,
@@ -31,6 +33,7 @@ export function WallpaperTile({
   onFavorite: () => void
   onRemove?: () => void
 }) {
+  const { t } = useI18n()
   const { ref, inView } = useInViewOnce<HTMLDivElement>('120px 0px')
   return (
     <div
@@ -77,12 +80,12 @@ export function WallpaperTile({
           {video ? (
             <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-1.5 py-0.5 text-[9px] font-medium text-white backdrop-blur-md">
               <Play className="size-2.5 fill-current" />
-              动态
+              {t(typedWallpaperKey('wallpaper.badges.video'))}
             </span>
           ) : null}
           {active ? (
             <span className="absolute left-2 top-2 rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--accent-fg)]">
-              使用中
+              {t(typedWallpaperKey('wallpaper.badges.active'))}
             </span>
           ) : null}
           <div className="absolute inset-x-0 bottom-0 p-2 text-white">
@@ -98,7 +101,11 @@ export function WallpaperTile({
         onClick={onFavorite}
         className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/30 text-white opacity-0 backdrop-blur-md transition hover:bg-black/50 group-hover:opacity-100 data-[active=true]:opacity-100"
         data-active={favorite}
-        aria-label={favorite ? '取消收藏' : '收藏壁纸'}
+        aria-label={t(
+          typedWallpaperKey(
+            favorite ? 'wallpaper.badges.unfavorite' : 'wallpaper.badges.favorite',
+          ),
+        )}
       >
         <Heart className={cn('size-3.5', favorite && 'fill-current text-rose-400')} />
       </button>
@@ -107,7 +114,7 @@ export function WallpaperTile({
           type="button"
           onClick={onRemove}
           className="absolute bottom-2 right-2 flex size-6 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white opacity-0 backdrop-blur-md transition hover:bg-red-500 group-hover:opacity-100"
-          aria-label="删除本机壁纸"
+          aria-label={t(typedWallpaperKey('wallpaper.badges.deleteLocal'))}
         >
           <Trash2 className="size-3" />
         </button>

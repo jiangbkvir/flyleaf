@@ -11,10 +11,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'clock-display',
-  title: '时间展示',
-  description: '七种主题、日期切换与沉浸式全屏时钟',
   icon: Clock4,
-  category: '生活',
+  category: 'life',
   order: 215,
   autoAdd: false,
   size: { w: 4, h: 4 },

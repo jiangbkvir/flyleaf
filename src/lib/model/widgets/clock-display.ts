@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { ToolPageData, ToolsData } from '@/types'
+import type { SupportedLocale, ToolPageData, ToolsData } from '@/types'
 import { cardTypeOf } from '@/lib/model/tools/layout'
 
 export const CLOCK_DISPLAY_THEME_IDS = [
@@ -146,20 +146,33 @@ export interface ClockDisplayTime {
   text: string
 }
 
-const WEEKDAYS = [
-  '星期日',
-  '星期一',
-  '星期二',
-  '星期三',
-  '星期四',
-  '星期五',
-  '星期六',
-]
+const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
 const WEEKDAYS_SHORT = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 function pad(value: number) {
   return String(value).padStart(2, '0')
+}
+
+export function formatClockDisplayPeriod(
+  date: Date,
+  locale: SupportedLocale = 'zh-CN',
+): string {
+  try {
+    const parts = new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      hour12: true,
+    }).formatToParts(date)
+    const period = parts.find((part) => part.type === 'dayPeriod')?.value
+    if (period) return period
+  } catch {
+    // 回退到简单判断
+  }
+  if (locale === 'zh-CN' || locale === 'zh-TW') {
+    return date.getHours() < 12 ? '上午' : '下午'
+  }
+  if (locale === 'ja-JP') return date.getHours() < 12 ? '午前' : '午後'
+  return date.getHours() < 12 ? 'AM' : 'PM'
 }
 
 export function isClockDisplayTheme(value: unknown): value is ClockDisplayTheme {
@@ -172,6 +185,7 @@ export function isClockDisplayTheme(value: unknown): value is ClockDisplayTheme 
 export function formatClockDisplayTime(
   date: Date,
   hour12: boolean,
+  locale: SupportedLocale = 'zh-CN',
 ): ClockDisplayTime {
   const hour24 = date.getHours()
   const hour = hour12 ? hour24 % 12 || 12 : hour24
@@ -183,7 +197,7 @@ export function formatClockDisplayTime(
     hourText,
     minuteText,
     secondText,
-    period: hour12 ? (hour24 < 12 ? '上午' : '下午') : '',
+    period: hour12 ? formatClockDisplayPeriod(date, locale) : '',
     text: `${hourText}:${minuteText}`,
   }
 }
@@ -195,11 +209,33 @@ export function formatClockDisplayTimeLabel(
   return `${time.period}${time.text}${showSeconds ? `:${time.secondText}` : ''}`
 }
 
-export function formatClockDisplayDate(date: Date, compact = false) {
+function formatZhClockDate(date: Date, compact: boolean) {
   if (compact) {
     return `${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAYS_SHORT[date.getDay()]}`
   }
   return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${WEEKDAYS[date.getDay()]}`
+}
+
+export function formatClockDisplayDate(
+  date: Date,
+  compact = false,
+  locale: SupportedLocale = 'zh-CN',
+) {
+  if (locale === 'zh-CN') return formatZhClockDate(date, compact)
+
+  const dateText = new Intl.DateTimeFormat(locale, {
+    ...(compact
+      ? { month: 'long', day: 'numeric' }
+      : { year: 'numeric', month: 'long', day: 'numeric' }),
+  }).format(date)
+  const weekday = new Intl.DateTimeFormat(locale, {
+    weekday: compact ? 'short' : 'long',
+  }).format(date)
+
+  if (locale === 'zh-TW' || locale === 'ja-JP') {
+    return `${dateText} ${weekday}`
+  }
+  return `${weekday}, ${dateText}`
 }
 
 export function splitClockDigits(value: string) {

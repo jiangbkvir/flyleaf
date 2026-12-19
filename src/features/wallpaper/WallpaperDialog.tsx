@@ -12,6 +12,7 @@ import {
   useCustomMedia,
   type CustomMediaItem,
 } from './hooks/use-custom-media'
+import { useI18n } from '@/lib/i18n'
 import { useIsMobile } from '@/lib/ui/use-media-query'
 import { useApp } from '@/store/app-store'
 import type { WallpaperItem, WallpaperState } from '@/types'
@@ -24,6 +25,10 @@ import { FavoritesGrid } from './components/FavoritesGrid'
 import { OfficialGrid } from './components/OfficialGrid'
 import { ParamsPanel } from './components/ParamsPanel'
 import { WallpaperTabNav } from './components/WallpaperTabNav'
+import {
+  typedWallpaperKey,
+  wallpaperItemTitle,
+} from './model/wallpaper-display'
 import { type WallpaperTab } from './tabs'
 
 export function WallpaperDialog({
@@ -34,6 +39,7 @@ export function WallpaperDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { settings, applyWallpaper, toggleFavoriteWallpaper, updateAppearance } = useApp()
+  const { t } = useI18n()
   const { appearance } = settings
   const { wallpaper } = appearance
   const [tab, setTab] = useState<WallpaperTab>('official')
@@ -69,7 +75,11 @@ export function WallpaperDialog({
             title: item.title,
           }
     applyWallpaper(state)
-    toast.success(`已应用「${item.title}」`)
+    toast.success(
+      t(typedWallpaperKey('wallpaper.dialog.applied'), {
+        name: wallpaperItemTitle(t, item),
+      }),
+    )
   }
 
   function applyCustom(item: CustomMediaItem) {
@@ -79,7 +89,13 @@ export function WallpaperDialog({
       url: item.url,
       title: item.name,
     })
-    toast.success(item.isVideo ? '动态壁纸已应用' : '壁纸已应用')
+    toast.success(
+      t(
+        typedWallpaperKey(
+          item.isVideo ? 'wallpaper.dialog.appliedVideo' : 'wallpaper.dialog.appliedImage',
+        ),
+      ),
+    )
   }
 
   function removeCustom(item: CustomMediaItem) {
@@ -103,9 +119,11 @@ export function WallpaperDialog({
       <DialogContent className="max-w-5xl p-0" layer={90} aria-describedby="wallpaper-desc">
         <div className="flex h-[min(86svh,780px)] flex-col">
           <DialogHeader className="border-b border-[var(--line)] px-5 py-4 md:px-6">
-            <DialogTitle className="text-lg">壁纸库</DialogTitle>
+            <DialogTitle className="text-lg">
+              {t(typedWallpaperKey('wallpaper.dialog.title'))}
+            </DialogTitle>
             <DialogDescription id="wallpaper-desc" className="text-[11px]">
-              官方自制、必应每日、动态、纯色壁纸与本机媒体，点击即应用。
+              {t(typedWallpaperKey('wallpaper.dialog.description'))}
             </DialogDescription>
             <CurrentWallpaperBar
               wallpaper={wallpaper}
@@ -147,7 +165,12 @@ export function WallpaperDialog({
                   activeId={wallpaper.id}
                   isFavorite={isFavorite}
                   onFavorite={toggleFavoriteWallpaper}
-                  onApply={(state) => applyState(state, '必应壁纸已应用')}
+                  onApply={(state) =>
+                    applyState(
+                      state,
+                      t(typedWallpaperKey('wallpaper.dialog.appliedBing')),
+                    )
+                  }
                 />
               ) : null}
 
@@ -182,7 +205,12 @@ export function WallpaperDialog({
                   appearance={appearance}
                   favorites={appearance.favorites}
                   isActive={isActive}
-                  onApply={(favorite) => applyState(favorite, '收藏壁纸已应用')}
+                  onApply={(favorite) =>
+                    applyState(
+                      favorite,
+                      t(typedWallpaperKey('wallpaper.dialog.appliedFavorite')),
+                    )
+                  }
                   onToggleFavorite={toggleFavoriteWallpaper}
                 />
               ) : null}

@@ -1,6 +1,12 @@
 import { useMemo } from 'react'
 import { OFFICIAL_WALLPAPERS } from '@/config/wallpapers'
 import type { WallpaperState } from '@/types'
+import { useI18n } from '@/lib/i18n'
+import {
+  typedWallpaperKey,
+  wallpaperItemSubtitle,
+  wallpaperItemTitle,
+} from '../model/wallpaper-display'
 import { WallpaperTile } from './WallpaperTile'
 import type { WallpaperGridCommon } from './grid-types'
 
@@ -12,6 +18,7 @@ export function OfficialGrid({
   onApplyItem,
   onToggleFavorite,
 }: WallpaperGridCommon) {
+  const { t } = useI18n()
   const officialTiles = useMemo(
     () =>
       OFFICIAL_WALLPAPERS.map((item) => {
@@ -33,8 +40,8 @@ export function OfficialGrid({
         {officialTiles.map(({ item, state }) => (
           <WallpaperTile
             key={item.key}
-            title={item.title}
-            subtitle={item.tag}
+            title={wallpaperItemTitle(t, item)}
+            subtitle={wallpaperItemSubtitle(t, item)}
             image={item.url}
             effect={effect}
             blur={blur}
@@ -46,7 +53,7 @@ export function OfficialGrid({
         ))}
       </div>
       <p className="text-[10px] text-fg-subtle">
-        官方壁纸为扉页自制矢量素材，可自由用于个人首页。
+        {t(typedWallpaperKey('wallpaper.official.description'))}
       </p>
     </div>
   )

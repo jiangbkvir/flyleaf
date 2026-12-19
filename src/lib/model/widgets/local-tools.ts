@@ -113,14 +113,14 @@ export function convertTemperature(value: number, from: TempUnit, to: TempUnit):
   return celsius + 273.15
 }
 
-export function formatConvertedValue(value: number): string {
+export function formatConvertedValue(value: number, locale = 'zh-CN'): string {
   if (!Number.isFinite(value)) return '—'
   if (value === 0) return '0'
   const absolute = Math.abs(value)
   if (absolute >= 1e12 || absolute < 1e-6) {
     return value.toExponential(6).replace(/\.?0+e/, 'e')
   }
-  return value.toLocaleString('zh-CN', { maximumSignificantDigits: 10 })
+  return value.toLocaleString(locale, { maximumSignificantDigits: 10 })
 }
 
 export type HealthSex = 'male' | 'female'

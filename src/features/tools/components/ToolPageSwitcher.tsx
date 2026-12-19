@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
+import { useI18n } from '@/lib/i18n'
 import { pageLabel } from '../model/labels'
 import { PageDialogs } from './PageDialogs'
 
@@ -43,6 +44,8 @@ export function ToolPageSwitcher({
   onClear,
   onDelete,
 }: ToolPageSwitcherProps) {
+  const i18n = useI18n()
+  const { t } = i18n
   const [renameOpen, setRenameOpen] = useState(false)
   const [renameValue, setRenameValue] = useState('')
   const [clearOpen, setClearOpen] = useState(false)
@@ -69,7 +72,9 @@ export function ToolPageSwitcher({
               className="flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-tile/80 px-3 text-xs font-medium text-fg shadow-lg backdrop-blur-md transition-colors hover:bg-tile"
               icon={<Layers2 className="size-3.5 shrink-0 text-accent" />}
             >
-              <span className="max-w-32 truncate">{pageLabel(activePage, activeIndex)}</span>
+              <span className="max-w-32 truncate">
+                {pageLabel(activePage, activeIndex, i18n)}
+              </span>
               <span className="shrink-0 text-[10px] tabular-nums text-fg-subtle">
                 {activeIndex + 1}/{pages.length}
               </span>
@@ -78,7 +83,7 @@ export function ToolPageSwitcher({
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="center" className="w-60">
             <div className="px-2 py-1.5 text-[11px] font-medium tracking-wide text-fg-subtle">
-              工具页 · {pages.length} 页
+              {t('tools.pageMenu', { count: pages.length })}
             </div>
             {pages.map((page, index) => (
               <DropdownMenuItem
@@ -89,7 +94,9 @@ export function ToolPageSwitcher({
                 <span className="flex size-4 shrink-0 items-center justify-center text-accent">
                   {page.id === activePage.id ? <Check className="size-3.5" /> : null}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{pageLabel(page, index)}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {pageLabel(page, index, i18n)}
+                </span>
                 <span className="shrink-0 text-[10px] tabular-nums text-fg-subtle">
                   {index + 1}/{pages.length}
                 </span>
@@ -98,23 +105,23 @@ export function ToolPageSwitcher({
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onAddPage}>
               <Plus className="size-3.5" />
-              新增页面
+              {t('tools.addPage')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onDuplicatePage}>
               <Copy className="size-3.5" />
-              复制当前页为新页
+              {t('tools.duplicatePage')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={openRename}>
               <Pencil className="size-3.5" />
-              重命名当前页
+              {t('tools.renamePage')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => setClearOpen(true)}
               className="text-red-500 focus:text-red-500"
             >
               <Trash2 className="size-3.5" />
-              清空当前页
+              {t('tools.clearPage')}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={pages.length <= 1}
@@ -122,7 +129,7 @@ export function ToolPageSwitcher({
               className="text-red-500 focus:text-red-500 data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
             >
               <Trash2 className="size-3.5" />
-              删除当前页
+              {t('tools.deletePage')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

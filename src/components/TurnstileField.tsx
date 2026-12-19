@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '@/lib/i18n'
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 const SCRIPT_ID = 'cf-turnstile-script'
@@ -8,6 +9,7 @@ export function TurnstileField({
 }: {
   onToken: (token: string) => void
 }) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetRef = useRef<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -68,7 +70,7 @@ export function TurnstileField({
       <div ref={containerRef} className="min-h-[65px]" />
       {failed ? (
         <p className="text-[11px] text-amber-600 dark:text-amber-400">
-          人机验证加载失败，请刷新页面或关闭广告拦截后重试。
+          {t('components.turnstile.failed')}
         </p>
       ) : null}
     </div>

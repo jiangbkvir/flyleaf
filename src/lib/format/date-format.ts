@@ -8,10 +8,26 @@ function pad(value: number) {
 export function formatClockDate(
   date: Date,
   format: ClockDateFormat | undefined,
+  locale = 'zh-CN',
 ): string {
   const year = date.getFullYear()
   const month = date.getMonth() + 1
   const day = date.getDate()
+
+  if (locale !== 'zh-CN' && locale !== 'zh-TW') {
+    if (format === 'dash' || format === 'slash' || format === 'compact') {
+      return new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: format === 'compact' ? '2-digit' : '2-digit',
+        day: '2-digit',
+      }).format(date)
+    }
+    return new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      day: 'numeric',
+      year: format === 'cn' ? 'numeric' : undefined,
+    }).format(date)
+  }
 
   switch (format ?? DEFAULT_DATE_FORMAT) {
     case 'cn':

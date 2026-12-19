@@ -6,10 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 
 export function AccountAuthForm() {
   const { login, register } = useAccount()
+  const { t } = useI18n()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,20 +24,22 @@ export function AccountAuthForm() {
     event.preventDefault()
     if (busy) return
     if (tab === 'register' && password !== confirmPassword) {
-      toast.error('两次输入的密码不一致')
+      toast.error(t('account.auth.passwordMismatch'))
       return
     }
     setBusy(true)
     try {
       if (tab === 'login') {
         await login({ email, password, turnstileToken })
-        toast.success('登录成功')
+        toast.success(t('account.auth.loginSuccess'))
       } else {
         await register({ email, password, displayName, turnstileToken })
-        toast.success('账户已创建')
+        toast.success(t('account.auth.registerSuccess'))
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '操作失败，请稍后重试')
+      toast.error(
+        error instanceof Error ? error.message : t('account.auth.fallbackError'),
+      )
     } finally {
       setBusy(false)
     }
@@ -44,25 +48,25 @@ export function AccountAuthForm() {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as 'login' | 'register')}>
       <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="login">登录</TabsTrigger>
-        <TabsTrigger value="register">注册</TabsTrigger>
+        <TabsTrigger value="login">{t('account.auth.loginTab')}</TabsTrigger>
+        <TabsTrigger value="register">{t('account.auth.registerTab')}</TabsTrigger>
       </TabsList>
 
       <form onSubmit={submit} className="mt-5 space-y-4">
         <TabsContent value="register" className="mt-0 space-y-1.5">
-          <Label htmlFor="account-name">昵称</Label>
+          <Label htmlFor="account-name">{t('account.auth.name')}</Label>
           <Input
             id="account-name"
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="公开主页会显示这个名字"
+            placeholder={t('account.auth.namePlaceholder')}
             maxLength={32}
             autoComplete="nickname"
           />
         </TabsContent>
 
         <div className="space-y-1.5">
-          <Label htmlFor="account-email">邮箱</Label>
+          <Label htmlFor="account-email">{t('account.auth.email')}</Label>
           <Input
             id="account-email"
             type="email"
@@ -75,13 +79,17 @@ export function AccountAuthForm() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="account-password">密码</Label>
+          <Label htmlFor="account-password">{t('account.auth.password')}</Label>
           <Input
             id="account-password"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder={tab === 'register' ? '至少 8 个字符' : '请输入密码'}
+            placeholder={
+              tab === 'register'
+                ? t('account.auth.passwordRegisterPlaceholder')
+                : t('account.auth.passwordLoginPlaceholder')
+            }
             autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
             required
             minLength={tab === 'register' ? 8 : undefined}
@@ -89,13 +97,15 @@ export function AccountAuthForm() {
         </div>
 
         <TabsContent value="register" className="mt-0 space-y-1.5">
-          <Label htmlFor="account-password-confirm">确认密码</Label>
+          <Label htmlFor="account-password-confirm">
+            {t('account.auth.confirmPassword')}
+          </Label>
           <Input
             id="account-password-confirm"
             type="password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
-            placeholder="再输入一次密码"
+            placeholder={t('account.auth.confirmPasswordPlaceholder')}
             autoComplete="new-password"
             required
           />
@@ -105,12 +115,13 @@ export function AccountAuthForm() {
 
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-          {tab === 'login' ? '登录' : '创建账户'}
+          {tab === 'login'
+            ? t('account.auth.login')
+            : t('account.auth.createAccount')}
         </Button>
 
         <p className="text-center text-[10px] leading-relaxed text-fg-subtle">
-          不登录也能完整使用本地功能。登录只用于多设备同步与公开分享：
-          设置与网址同步到 Cloudflare D1，上传的图片与视频存入 R2。
+          {t('account.auth.footnote')}
         </p>
       </form>
     </Tabs>

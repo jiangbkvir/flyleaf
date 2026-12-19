@@ -10,6 +10,7 @@ import {
 } from '@/lib/model/bookmarks/frequent-links'
 import { cn } from '@/lib/utils'
 import { LinkCard } from './LinkCard'
+import { useI18n } from '@/lib/i18n'
 
 export function SiteNav({
   className,
@@ -31,6 +32,7 @@ export function SiteNav({
     moveLink,
     addLink,
   } = useApp()
+  const { t } = useI18n()
   const showFrequent = settings.layout.showFrequent !== false
   const frequentLinks = useMemo(() => buildFrequentLinks(visibleCategories), [visibleCategories])
   const defaultTabId =
@@ -124,7 +126,7 @@ export function SiteNav({
         className="group flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-fg-subtle transition-colors duration-200 hover:bg-tile hover:text-fg"
       >
         <Plus className="size-3.5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
-        快捷添加网址
+        {t('bookmarks.quickAdd')}
       </button>
     </div>
   )
@@ -141,12 +143,12 @@ export function SiteNav({
       >
         <div className="glass-panel rounded-3xl px-6 py-12 text-center">
           <p className="text-sm text-fg-muted">
-            {readOnly ? '这个主页还没有公开的网址' : '还没有可展示的网址'}
+            {readOnly ? t('bookmarks.publicEmptyTitle') : t('bookmarks.privateEmptyTitle')}
           </p>
           <p className="mt-1 text-xs text-fg-subtle">
             {readOnly
-              ? '主人添加并公开网址后，会显示在这里。'
-              : '打开右上角设置，在「网址管理」中添加你的常用站点。'}
+              ? t('bookmarks.publicEmptyDescription')
+              : t('bookmarks.privateEmptyDescription')}
           </p>
         </div>
       </section>
@@ -188,7 +190,7 @@ export function SiteNav({
                   : 'text-fg-muted hover:bg-tile hover:text-fg',
               )}
             >
-              常用
+              {t('bookmarks.frequent')}
             </button>
           ) : null}
           {visibleCategories.map((category) => (
@@ -251,8 +253,8 @@ export function SiteNav({
           {links.length === 0 ? (
             <div className="flex h-[52px] items-center justify-center rounded-[15px] border border-dashed border-[var(--line)] text-xs text-fg-subtle">
               {isFrequent
-                ? '还没有常用记录，点击任意书签后会自动出现在这里'
-                : '这个分类还是空的'}
+                ? t('bookmarks.frequentEmpty')
+                : t('bookmarks.categoryEmpty')}
             </div>
           ) : null}
           {dense ? addButton : null}
@@ -309,8 +311,8 @@ export function SiteNav({
         onOpenChange={(open) => {
           if (!open) setDeleting(null)
         }}
-        title={`删除「${deleting?.title ?? ''}」？`}
-        description="删除后无法恢复，可在导入的备份中找回。"
+        title={t('bookmarks.deleteTitle', { title: deleting?.title ?? '' })}
+        description={t('bookmarks.deleteDescription')}
         onConfirm={() => {
           if (deleting) deleteLink(deleting.id)
           setDeleting(null)

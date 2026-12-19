@@ -28,6 +28,7 @@ import {
 import type { LegacyReadResult } from './legacy-read'
 
 export const STORAGE_KEYS = {
+  locale: 'flyleaf.v1.locale',
   settings: 'flyleaf.v1.settings',
   sites: 'flyleaf.v1.sites',
   engines: 'flyleaf.v1.engines',
@@ -270,7 +271,9 @@ export function writeLegacyBingCache(cache: BingCache) {
 
 export function resetLocalData() {
   if (!canUseStorage()) return
-  Object.values(STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key))
+  Object.values(STORAGE_KEYS).forEach((key) => {
+    if (key !== STORAGE_KEYS.locale) window.localStorage.removeItem(key)
+  })
   ;[
     TOOLS_DATA_KEY,
     TOOLS_LAYOUT_KEY,

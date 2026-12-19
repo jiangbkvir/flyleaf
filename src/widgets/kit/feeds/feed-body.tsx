@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import { SIXTY_FEEDS, type FeedRow, type SixtyFeed } from '@/lib/api/sixty'
 import { skeletonCount } from '@/widgets/kit/fit'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
@@ -29,7 +30,7 @@ export function FeedBody({
   error,
   onRefresh,
   onRetry,
-  emptyText = '暂无数据',
+  emptyText,
   maxItems,
 }: {
   rows: FeedRow[]
@@ -41,10 +42,12 @@ export function FeedBody({
   emptyText?: string
   maxItems?: number
 }) {
+  const { t } = useI18n()
   const { height } = useCardViewport()
   const limit = maxItems ?? Number.POSITIVE_INFINITY
   const dense = height > 0 && height < 170
   const busy = loading || refreshing
+  const resolvedEmptyText = emptyText ?? t('widgets.feeds.empty')
 
   let content: ReactNode
 
@@ -53,9 +56,9 @@ export function FeedBody({
   } else if (error && rows.length === 0) {
     content = (
       <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 text-center">
-        <p className="text-xs text-fg-subtle">加载失败，请稍后重试</p>
+        <p className="text-xs text-fg-subtle">{t('widgets.feeds.loadFailed')}</p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          重试
+          {t('widgets.feeds.retry')}
         </Button>
       </div>
     )
@@ -64,7 +67,7 @@ export function FeedBody({
     content =
       visible.length === 0 ? (
         <div className="flex h-full min-h-[96px] items-center justify-center text-center text-xs text-fg-subtle">
-          {emptyText}
+          {resolvedEmptyText}
         </div>
       ) : (
         <ol className="no-scrollbar flex h-full min-h-0 flex-col justify-between gap-0.5 overflow-y-auto">
@@ -112,7 +115,7 @@ export function FeedBody({
         <WidgetRefreshButton
           onRefresh={onRefresh}
           loading={busy}
-          label="刷新资讯"
+          label={t('widgets.feeds.refresh')}
         />
       </div>
       <div className="min-h-0 flex-1">{content}</div>

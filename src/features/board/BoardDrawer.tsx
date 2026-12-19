@@ -7,6 +7,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import type { BoardTab } from '@/types'
+import { useI18n } from '@/lib/i18n'
 import { BoardBody, BoardTabs } from './BoardContent'
 import { readPanelState, writePanelState } from './panel-state'
 
@@ -17,6 +18,7 @@ export function BoardDrawer({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const { t } = useI18n()
   const [tab, setTab] = useState<BoardTab>(() => readPanelState().tab)
 
   function changeTab(next: BoardTab) {
@@ -35,12 +37,12 @@ export function BoardDrawer({
             <StickyNote className="size-3.5" strokeWidth={1.9} />
           </span>
           <SheetTitle className="text-[13px] font-semibold tracking-wide text-fg">
-            备忘板
+            {t('boardPanel.title')}
           </SheetTitle>
           <BoardTabs tab={tab} onChange={changeTab} />
         </div>
         <SheetDescription className="sr-only">
-          记录支持 Markdown 的备忘录，并管理每日待办。
+          {t('boardPanel.description')}
         </SheetDescription>
         <div className="min-h-0 flex-1">
           <BoardBody tab={tab} />

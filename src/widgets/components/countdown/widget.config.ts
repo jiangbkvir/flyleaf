@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'countdown',
-  title: '倒数日 · 节假日',
-  description: '倒数日、节假日与农历日期',
   icon: CalendarDays,
-  category: '效率',
+  category: 'productivity',
   order: 170,
   autoAdd: true,
   size: { w: 6, h: 5 },

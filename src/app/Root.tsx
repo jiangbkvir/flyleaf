@@ -7,6 +7,7 @@ import { LazyBoundary } from '@/components/async/LazyBoundary'
 import { publicAsset, STATIC_MODE } from '@/lib/platform/runtime'
 import { currentAppPath, NAVIGATE_EVENT } from '@/lib/platform/navigation'
 import HomePage from './HomePage'
+import { useI18n } from '@/lib/i18n'
 
 function loadPublicPage() {
   return import('@/features/public')
@@ -43,6 +44,7 @@ function isExtensionAuthPath(route: string) {
 }
 
 export function Root() {
+  const { t } = useI18n()
   const [route, setRoute] = useState(currentAppPath)
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function Root() {
   if (publicMatch) {
     return (
       <MotionProvider>
-        <LazyBoundary label="公开主页" resetKey={route}>
+        <LazyBoundary label={t('routes.publicHome')} resetKey={route}>
           <PublicPage
             slug={publicMatch[1].toLowerCase()}
             view={publicMatch[2] ? 'tools' : 'home'}
@@ -78,11 +80,11 @@ export function Root() {
   }
 
   const page = isExtensionAuthPath(route) ? (
-    <LazyBoundary label="扩展授权页" resetKey={route}>
+    <LazyBoundary label={t('routes.extensionAuth')} resetKey={route}>
       <ExtensionAuthPage />
     </LazyBoundary>
   ) : isToolsPath(route) ? (
-    <LazyBoundary label="工具页" resetKey={route}>
+    <LazyBoundary label={t('routes.tools')} resetKey={route}>
       <ToolsPage />
     </LazyBoundary>
   ) : (

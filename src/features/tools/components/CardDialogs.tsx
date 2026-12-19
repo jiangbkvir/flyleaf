@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/lib/i18n'
+import { widgetTitle } from '@/widgets/i18n/meta'
 
 interface CardDialogsProps {
   store: ToolsData
@@ -42,6 +44,7 @@ export function CardDialogs({
   onWidgetSettingsOpenChange,
   onRenameCard,
 }: CardDialogsProps) {
+  const { t, ...i18n } = useI18n()
   return (
     <>
       <Dialog
@@ -52,14 +55,14 @@ export function CardDialogs({
       >
         <DialogContent className="max-w-sm p-5">
           <DialogHeader>
-            <DialogTitle>重命名合并组</DialogTitle>
-            <DialogDescription>留空则标题栏显示当前激活卡片的名称。</DialogDescription>
+            <DialogTitle>{t('tools.groupRenameTitle')}</DialogTitle>
+            <DialogDescription>{t('tools.groupRenameDescription')}</DialogDescription>
           </DialogHeader>
           <Input
             autoFocus
             value={groupValue}
             maxLength={24}
-            placeholder="组合卡片"
+            placeholder={t('tools.groupNamePlaceholder')}
             onChange={(event) => onGroupValueChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && groupDialog) {
@@ -71,7 +74,7 @@ export function CardDialogs({
           />
           <DialogFooter className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onGroupOpenChange(false)}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={() => {
@@ -79,7 +82,7 @@ export function CardDialogs({
                 onGroupOpenChange(false)
               }}
             >
-              保存
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -93,14 +96,21 @@ export function CardDialogs({
       >
         <DialogContent className="max-w-sm p-5">
           <DialogHeader>
-            <DialogTitle>重命名卡片</DialogTitle>
-            <DialogDescription>留空则恢复为该卡片的默认名称。</DialogDescription>
+            <DialogTitle>{t('tools.cardRenameTitle')}</DialogTitle>
+            <DialogDescription>{t('tools.cardRenameDescription')}</DialogDescription>
           </DialogHeader>
           <Input
             autoFocus
             value={cardValue}
             maxLength={24}
-            placeholder={cardDialog ? getWidget(cardTypeOf(cardDialog))?.title : '卡片名称'}
+            placeholder={
+              cardDialog
+                ? (() => {
+                    const definition = getWidget(cardTypeOf(cardDialog))
+                    return definition ? widgetTitle(i18n, definition.id) : t('tools.cardName')
+                  })()
+                : t('tools.cardName')
+            }
             onChange={(event) => onCardValueChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && cardDialog) {
@@ -112,7 +122,7 @@ export function CardDialogs({
           />
           <DialogFooter className="mt-4 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => onCardOpenChange(false)}>
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={() => {
@@ -120,7 +130,7 @@ export function CardDialogs({
                 onCardOpenChange(false)
               }}
             >
-              保存
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -140,8 +150,10 @@ export function CardDialogs({
             <Dialog open onOpenChange={onWidgetSettingsOpenChange}>
               <DialogContent className="max-w-md p-5">
                 <DialogHeader>
-                  <DialogTitle>{definition.title}设置</DialogTitle>
-                  <DialogDescription>设置会即时保存到当前卡片。</DialogDescription>
+                  <DialogTitle>
+                    {widgetTitle(i18n, definition.id)}{t('tools.settingsSuffix')}
+                  </DialogTitle>
+                  <DialogDescription>{t('tools.settingsDescription')}</DialogDescription>
                 </DialogHeader>
                 <div className="mt-3">
                   <WidgetSettings />

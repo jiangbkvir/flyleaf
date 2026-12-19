@@ -10,6 +10,8 @@ import { CardTabs } from '@/components/CardTabs'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { cardTypeOf, isGroupItem } from '@/lib/model/tools/layout'
 import { cardDisplayTitle } from '../model/labels'
+import { useI18n } from '@/lib/i18n'
+import { widgetTitle } from '@/widgets/i18n/meta'
 
 function SingleToolCard({
   instanceId,
@@ -27,11 +29,12 @@ function SingleToolCard({
   onOpenSettings: (instanceId: string) => void
 }) {
   const { tools } = useApp()
+  const i18n = useI18n()
   const typeId = cardTypeOf(instanceId)
   const def = getWidget(typeId)
   const config = tools.cards[instanceId]
   if (!def) return null
-  const title = config?.name?.trim() || def.title
+  const title = config?.name?.trim() || widgetTitle(i18n, def.id)
   const Icon = def.icon
   return (
     <WidgetCardProvider instanceId={instanceId} type={typeId}>
@@ -78,6 +81,8 @@ export function ToolLayoutCard({
   onOpenSettings: (instanceId: string) => void
 }) {
   const { tools } = useApp()
+  const i18n = useI18n()
+  const { t } = i18n
   if (!isGroupItem(item)) {
     return (
       <SingleToolCard
@@ -97,7 +102,7 @@ export function ToolLayoutCard({
   const activeDef = getWidget(cardTypeOf(activeId))
   if (!activeDef) return null
   const groupName = tools.cards[item.i]?.name?.trim()
-  const title = groupName || cardDisplayTitle(activeId, tools.cards)
+  const title = groupName || cardDisplayTitle(activeId, tools.cards, i18n)
   const ActiveIcon = activeDef.icon
   const ActiveBody = activeDef.Body
 
@@ -122,7 +127,7 @@ export function ToolLayoutCard({
         menuExtra={
           <DropdownMenuItem onSelect={onRenameGroup}>
             <Pencil className="size-3.5" />
-            重命名合并组
+            {t('tools.renameGroup')}
           </DropdownMenuItem>
         }
         bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0"
@@ -132,10 +137,10 @@ export function ToolLayoutCard({
             value={activeId}
             options={item.children.map((childId) => ({
               value: childId,
-              label: cardDisplayTitle(childId, tools.cards),
+              label: cardDisplayTitle(childId, tools.cards, i18n),
             }))}
             onChange={(childId) => onSetActive(item.i, childId)}
-            label="合并卡片"
+            label={t('tools.combineCards')}
             className="max-w-full"
           />
         </div>

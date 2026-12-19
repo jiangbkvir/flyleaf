@@ -14,8 +14,10 @@ import { LinkListCard } from './site/LinkListCard'
 import { SiteLinkDialog } from './site/SiteLinkDialog'
 import { SiteManageDialogs } from './site/SiteManageDialogs'
 import { useSiteSettingsDnd } from './site/use-site-settings-dnd'
+import { useI18n } from '@/lib/i18n'
 
 export function SiteSettings() {
+  const { t } = useI18n()
   const {
     sites,
     addCategory,
@@ -64,8 +66,8 @@ export function SiteSettings() {
   return (
     <div className="space-y-7">
       <SettingsSection
-        title="分类"
-        description="拖动左侧手柄，可调整首页页签顺序。"
+        title={t('settingsPanels.categories')}
+        description={t('settingsPanels.categoriesDescription')}
       >
         <SettingsCard>
           <SettingsRowList>
@@ -79,7 +81,7 @@ export function SiteSettings() {
               onCreate={() => setCategoryDialog(true)}
               onRestoreDefaults={() => {
                 restoreDefaultCategories()
-                toast.success(`已补充 ${missingSeedCount} 个内置分类`)
+                toast.success(t('settingsPanels.categoryRestored', { count: missingSeedCount }))
               }}
             />
           </SettingsRowList>
@@ -88,8 +90,8 @@ export function SiteSettings() {
 
       {selectedCategory ? (
         <SettingsSection
-          title="网址"
-          description="管理当前分类中的网址，拖动左侧手柄可调整顺序。"
+          title={t('settingsPanels.sites')}
+          description={t('settingsPanels.sitesDescription')}
         >
           <SettingsCard>
             <SettingsRowList>
@@ -145,7 +147,7 @@ export function SiteSettings() {
         onCategoryDialogChange={setCategoryDialog}
         onCreateCategory={(name) => {
           addCategory(name)
-          toast.success('分类已创建')
+          toast.success(t('settingsPanels.categoryCreated'))
         }}
         renamingCategory={renamingCategory}
         onRenamingCategoryChange={setRenamingCategory}

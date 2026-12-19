@@ -79,6 +79,7 @@ function pad(value: number) {
 export function formatTimeParts(
   parts: ZonedTimeParts,
   { hour12 = false, showSeconds = true }: FormatTimeOptions = {},
+  locale = 'zh-CN',
 ) {
   const minute = `${pad(parts.minute)}${showSeconds ? `:${pad(parts.second)}` : ''}`
   if (!hour12) {
@@ -86,7 +87,7 @@ export function formatTimeParts(
   }
   return {
     time: `${parts.hour % 12 || 12}:${minute}`,
-    period: parts.hour < 12 ? '上午' : '下午',
+    period: new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true }).formatToParts(new Date(2000, 0, 1, parts.hour)).find((part) => part.type === 'dayPeriod')?.value ?? (parts.hour < 12 ? '上午' : '下午'),
   }
 }
 
@@ -94,10 +95,11 @@ export function formatClockTime(
   date: Date,
   timeZone: string,
   options: FormatTimeOptions = {},
+  locale = 'zh-CN',
 ) {
   const parts = getZonedTimeParts(date, timeZone)
   if (!parts) return '--:--'
-  const { time, period } = formatTimeParts(parts, options)
+  const { time, period } = formatTimeParts(parts, options, locale)
   return period ? `${period} ${time}` : time
 }
 
@@ -120,11 +122,12 @@ export function formatOffsetFromLocal(
   date: Date,
   timeZone: string,
   localOffsetMinutes = -date.getTimezoneOffset(),
+  locale = 'zh-CN',
 ) {
   const offset = getTimeZoneOffsetMinutes(date, timeZone)
   if (offset === null) return '—'
   const diff = offset - localOffsetMinutes
-  if (diff === 0) return '本地'
+  if (diff === 0) return locale === 'ja-JP' ? '現地' : locale === 'en-US' ? 'Local' : locale === 'zh-TW' ? '本地' : '本地'
   const abs = Math.abs(diff)
   const hours = (abs / 60).toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
   return `${diff > 0 ? '+' : '-'}${hours}h`
@@ -150,8 +153,20 @@ export function getCalendarDayOffset(
   return Math.round((targetDay - referenceDay) / 86_400_000)
 }
 
-export function formatDayOffset(offset: number | null) {
+export function formatDayOffset(offset: number | null, locale = 'zh-CN') {
   if (offset === null) return '—'
+  if (locale === 'en-US') {
+    if (offset === 0) return 'Today'
+    if (offset === 1) return 'Tomorrow'
+    if (offset === -1) return 'Yesterday'
+    return `${offset > 0 ? '+' : ''}${offset} days`
+  }
+  if (locale === 'ja-JP') {
+    if (offset === 0) return '今日'
+    if (offset === 1) return '明日'
+    if (offset === -1) return '昨日'
+    return `${offset > 0 ? '+' : ''}${offset}日`
+  }
   if (offset === 0) return '今天'
   if (offset === 1) return '明天'
   if (offset === -1) return '昨天'

@@ -1,5 +1,6 @@
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { TextPromptDialog } from '@/components/TextPromptDialog'
+import { useI18n } from '@/lib/i18n'
 
 interface SiteManageDialogsProps {
   categoryDialog: boolean
@@ -30,15 +31,17 @@ export function SiteManageDialogs({
   onDeletingLinkChange,
   onDeleteLink,
 }: SiteManageDialogsProps) {
+  const { t } = useI18n()
+
   return (
     <>
       <TextPromptDialog
         open={categoryDialog}
         onOpenChange={onCategoryDialogChange}
-        title="新建分类"
-        label="分类名称"
-        placeholder="例如：收藏夹"
-        confirmLabel="创建"
+        title={t('settingsSite.createCategory')}
+        label={t('settingsSite.categoryName')}
+        placeholder={t('settingsSite.categoryPlaceholder')}
+        confirmLabel={t('common.create')}
         onSubmit={onCreateCategory}
       />
 
@@ -47,8 +50,8 @@ export function SiteManageDialogs({
         onOpenChange={(open) => {
           if (!open) onRenamingCategoryChange(null)
         }}
-        title="重命名分类"
-        label="分类名称"
+        title={t('settingsSite.renameCategory')}
+        label={t('settingsSite.categoryName')}
         initialValue={renamingCategory?.name ?? ''}
         onSubmit={(name) => {
           if (renamingCategory) onRenameCategory(renamingCategory.id, name)
@@ -61,8 +64,10 @@ export function SiteManageDialogs({
         onOpenChange={(open) => {
           if (!open) onDeletingCategoryChange(null)
         }}
-        title={`删除分类「${deletingCategory?.name ?? ''}」？`}
-        description="分类下的所有分组与网址都会一并删除。"
+        title={t('settingsSite.deleteCategoryTitle', {
+          name: deletingCategory?.name ?? '',
+        })}
+        description={t('settingsSite.deleteCategoryDescription')}
         onConfirm={() => {
           if (deletingCategory) onDeleteCategory(deletingCategory.id)
           onDeletingCategoryChange(null)
@@ -74,8 +79,10 @@ export function SiteManageDialogs({
         onOpenChange={(open) => {
           if (!open) onDeletingLinkChange(null)
         }}
-        title={`删除「${deletingLink?.title ?? ''}」？`}
-        description="删除后无法撤销，可通过备份恢复。"
+        title={t('settingsSite.deleteLinkTitle', {
+          name: deletingLink?.title ?? '',
+        })}
+        description={t('settingsSite.deleteLinkDescription')}
         onConfirm={() => {
           if (deletingLink) onDeleteLink(deletingLink.id)
           onDeletingLinkChange(null)

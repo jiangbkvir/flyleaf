@@ -34,10 +34,9 @@ describe('小组件注册表', () => {
     expect(WIDGETS.map((definition) => definition.id)).toEqual(EXPECTED_IDS)
   })
 
-  it('组件 id 唯一且都有标题与可用尺寸', () => {
+  it('组件 id 唯一且都有可用尺寸', () => {
     expect(new Set(WIDGETS.map((definition) => definition.id)).size).toBe(WIDGETS.length)
     for (const definition of WIDGETS) {
-      expect(definition.title.trim(), definition.id).not.toBe('')
       expect(definition.maxRows, definition.id).toBeGreaterThanOrEqual(definition.size.h)
       expect(definition.size.w, definition.id).toBeGreaterThan(0)
       expect(definition.size.h, definition.id).toBeGreaterThan(0)

@@ -9,10 +9,13 @@ import { cn } from '@/lib/utils'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useWidgetResource } from '@/widgets/kit/use-widget-resource'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
 
 const EMPTY_KFC: KfcCopy = { index: 0, text: '' }
 
 export default function KfcCopyBody() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('kfc')
   const { settings } = useApp()
   const api = settings.quote?.api
   const { height } = useCardViewport()
@@ -30,24 +33,24 @@ export default function KfcCopyBody() {
     if (!copy.text) return
     const clipboard = navigator.clipboard
     if (!clipboard) {
-      toast.error('当前浏览器不支持自动复制')
+      toast.error(t('states.unsupportedClipboard'))
       return
     }
     void clipboard
       .writeText(copy.text)
       .then(() => {
         setCopied(true)
-        toast.success('疯狂星期四文案已复制')
+        toast.success(t('states.copied'))
         window.setTimeout(() => setCopied(false), 1200)
       })
-      .catch(() => toast.error('复制失败，请手动选择文案'))
+      .catch(() => toast.error(t('states.copyFailed')))
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <span className="min-w-0 truncate text-[10px] tracking-wide text-fg-subtle">
-          {copy.index > 0 ? `60s 文案 #${copy.index}` : 'KFC 疯狂星期四'}
+          {copy.index > 0 ? t('item', { index: copy.index }) : t('title')}
         </span>
         <div className="flex shrink-0 items-center gap-0.5">
           <Button
@@ -55,7 +58,7 @@ export default function KfcCopyBody() {
             size="icon-sm"
             onClick={copyText}
             disabled={!copy.text}
-            aria-label="复制疯狂星期四文案"
+            aria-label={t('actions.copy')}
           >
             {copied ? (
               <Check className="size-3.5 text-accent" />
@@ -66,7 +69,7 @@ export default function KfcCopyBody() {
           <WidgetRefreshButton
             onRefresh={refresh}
             loading={loading || refreshing}
-            label="换一条疯狂星期四文案"
+            label={t('actions.refresh')}
           />
         </div>
       </div>
@@ -80,7 +83,7 @@ export default function KfcCopyBody() {
       ) : error && !data ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1.5 text-center">
           <Drumstick className="size-5 text-fg-subtle" strokeWidth={1.5} />
-          <p className="text-[11px] text-fg-subtle">文案加载失败，点刷新重试</p>
+          <p className="text-[11px] text-fg-subtle">{t('states.loadFailed')}</p>
         </div>
       ) : (
         <div
@@ -95,7 +98,7 @@ export default function KfcCopyBody() {
               compact ? 'text-[12px] leading-relaxed' : 'text-[12.5px] leading-[1.8]',
             )}
           >
-            {copy.text || '暂无文案，点右上角刷新换一条'}
+            {copy.text || t('states.empty')}
           </p>
         </div>
       )}

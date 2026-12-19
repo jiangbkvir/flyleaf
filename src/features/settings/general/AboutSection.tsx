@@ -8,6 +8,7 @@ import {
 } from '@/components/settings/SettingsSection'
 import { SITE } from '@/config/site'
 import { STATIC_MODE } from '@/lib/platform/runtime'
+import { useI18n } from '@/lib/i18n'
 
 function GitHubIcon() {
   return (
@@ -29,8 +30,13 @@ export function AboutSection({
   onReset: () => void
   resetDisabled?: boolean
 }) {
+  const { t } = useI18n()
+
   return (
-    <SettingsSection title="关于" description="版本信息、开源项目与浏览器扩展入口。">
+    <SettingsSection
+      title={t('settingsAbout.title')}
+      description={t('settingsAbout.description')}
+    >
       <SettingsCard padded className="relative">
         <span className="pointer-events-none absolute -right-10 -top-14 size-36 rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] blur-3xl" />
         <span className="pointer-events-none absolute -bottom-16 -left-10 size-32 rounded-full bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] blur-3xl" />
@@ -44,13 +50,20 @@ export function AboutSection({
           <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[15px] font-semibold leading-tight text-fg">
-                {SITE.name} <span className="font-medium text-fg-muted">{SITE.latin}</span>
+                {t('common.appName')}{' '}
+                <span className="font-medium text-fg-muted">
+                  {t('common.brandLatin')}
+                </span>
               </p>
-              <p className="mt-1 text-[11px] text-fg-muted">{SITE.slogan}</p>
+              <p className="mt-1 text-[11px] text-fg-muted">
+                {t('home.tagline')}
+              </p>
             </div>
             <span
               className="accent-soft shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold tabular-nums"
-              aria-label={`当前版本 v${SITE.version}`}
+              aria-label={t('settingsAbout.currentVersion', {
+                version: SITE.version,
+              })}
             >
               v{SITE.version}
             </span>
@@ -58,41 +71,47 @@ export function AboutSection({
         </div>
 
         <p className="relative mt-3 text-[11px] leading-relaxed text-fg-muted">
-          {SITE.description}
+          {t('home.metaDescription')}
         </p>
 
         <div className="relative mt-3 flex flex-wrap gap-1.5 text-[10px] text-fg-subtle">
-          <span className="rounded-full bg-tile px-2 py-1">本地优先</span>
-          <span className="rounded-full bg-tile px-2 py-1">打开即用</span>
           <span className="rounded-full bg-tile px-2 py-1">
-            {STATIC_MODE ? '静态部署' : '可选云同步'}
+            {t('settingsAbout.localFirst')}
+          </span>
+          <span className="rounded-full bg-tile px-2 py-1">
+            {t('settingsAbout.readyToUse')}
+          </span>
+          <span className="rounded-full bg-tile px-2 py-1">
+            {STATIC_MODE
+              ? t('settingsAbout.staticDeploy')
+              : t('settingsAbout.cloudSync')}
           </span>
         </div>
 
         <SettingsNotice className="relative mt-3">
           {STATIC_MODE
-            ? '当前为静态版本，设置与数据只保存在本机浏览器，不会上传到服务器。'
-            : '未登录时数据只保存在本机；登录后才会同步到你的 Cloudflare 账户。'}
+            ? t('settingsAbout.staticNotice')
+            : t('settingsAbout.cloudNotice')}
         </SettingsNotice>
       </SettingsCard>
 
       <div className="space-y-2">
         <p className="px-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-fg-subtle">
-          项目入口
+          {t('settingsAbout.projectLinks')}
         </p>
         <SettingsCard>
           <SettingsRowList>
             <SettingsActionRow
               icon={<GitHubIcon />}
-              label="GitHub 开源仓库"
-              description="查看源码、更新日志与问题反馈"
+              label={t('settingsAbout.githubTitle')}
+              description={t('settingsAbout.githubDescription')}
               href={SITE.links.github}
               external
             />
             <SettingsActionRow
               icon={<Puzzle className="size-4" />}
-              label="Chrome 应用商店"
-              description="安装扉页新标签页扩展"
+              label={t('settingsAbout.chromeTitle')}
+              description={t('settingsAbout.chromeDescription')}
               href={SITE.links.chromeWebStore}
               external
             />
@@ -103,10 +122,10 @@ export function AboutSection({
       <SettingsCard>
         <SettingsActionRow
           icon={<RotateCcw />}
-          label="恢复默认设置与数据"
-          description="清除本机配置，操作无法撤销"
+          label={t('settingsAbout.resetTitle')}
+          description={t('settingsAbout.resetDescription')}
           tone="danger"
-          aria-label="恢复"
+          aria-label={t('settingsAbout.resetLabel')}
           disabled={resetDisabled}
           onClick={onReset}
         />

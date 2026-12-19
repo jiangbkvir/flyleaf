@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { ENGINE_CATEGORIES } from '@/config/search-engines'
 import { useApp } from '@/store/app-store'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 export function EnginePanel({
   activeId,
@@ -19,6 +20,7 @@ export function EnginePanel({
   className?: string
 }) {
   const { visibleEngines } = useApp()
+  const { t } = useI18n()
   const [filter, setFilter] = useState('')
 
   const grouped = useMemo(() => {
@@ -41,7 +43,7 @@ export function EnginePanel({
           <Input
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="查找搜索引擎"
+            placeholder={t('search.findEngine')}
             className="h-9 rounded-full pl-9"
           />
         </div>
@@ -53,14 +55,14 @@ export function EnginePanel({
             className="shrink-0 rounded-full"
           >
             <Settings2 className="size-3.5" />
-            管理
+            {t('search.manage')}
           </Button>
         ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         {grouped.length === 0 ? (
-          <p className="py-10 text-center text-sm text-fg-muted">没有找到匹配的搜索引擎</p>
+          <p className="py-10 text-center text-sm text-fg-muted">{t('search.noEngine')}</p>
         ) : null}
         {grouped.map((group, groupIndex) => (
           <section

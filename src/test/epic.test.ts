@@ -72,9 +72,9 @@ describe('normalizeEpicGames', () => {
     expect(game.isFreeNow).toBe(false)
     expect(game.cover).toBeUndefined()
     expect(game.link).toBeUndefined()
-    expect(formatEpicDate(game.freeStartAt)).toBe('12/04')
+    expect(formatEpicDate(game.freeStartAt)).toBe('12/4')
     expect(formatEpicDate(game.freeEndAt)).toBe('12/11')
-    expect(epicDeadlineLabel(game)).toBe('12/04 起免费')
+    expect(epicDeadlineLabel(game)).toBe('12/4 起免费')
   })
 
   it('过滤空标题和非 HTTP 链接', () => {
@@ -120,7 +120,7 @@ describe('Epic 文案格式化', () => {
         isFreeNow: true,
         freeEndAt: new Date(2026, 11, 4).getTime(),
       }),
-    ).toBe('免费至 12/04')
+    ).toBe('免费至 12/4')
     expect(
       epicDeadlineLabel({
         id: '1',

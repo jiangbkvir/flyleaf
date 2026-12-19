@@ -1,3 +1,5 @@
+import type { SupportedLocale } from '@/types'
+
 const DAY_MS = 86_400_000
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 const FETCH_TIMEOUT_MS = 7_000
@@ -183,10 +185,41 @@ function formatDatePart(parts: DateParts, includeYear: boolean) {
   return `${includeYear ? `${parts.year}年` : ''}${parts.month}月${parts.day}日`
 }
 
-export function formatHolidayRange(period: Pick<HolidayPeriod, 'startDate' | 'endDate'>) {
+function dateFromParts(parts: DateParts) {
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day))
+}
+
+export function formatHolidayRange(
+  period: Pick<HolidayPeriod, 'startDate' | 'endDate'>,
+  locale: SupportedLocale = 'zh-CN',
+) {
   const start = parseISODate(period.startDate)
   const end = parseISODate(period.endDate)
   if (!start || !end) return period.startDate
+  if (locale !== 'zh-CN' && locale !== 'zh-TW') {
+    const dayFormat = new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })
+    if (start.year === end.year && start.month === end.month && start.day === end.day) {
+      return dayFormat.format(dateFromParts(start))
+    }
+    if (start.year === end.year) {
+      const endFormat = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      })
+      return `${dayFormat.format(dateFromParts(start))} – ${endFormat.format(
+        dateFromParts(end),
+      )}`
+    }
+    return `${dayFormat.format(dateFromParts(start))} – ${dayFormat.format(
+      dateFromParts(end),
+    )}`
+  }
   if (start.year === end.year && start.month === end.month && start.day === end.day) {
     return formatDatePart(start, true)
   }

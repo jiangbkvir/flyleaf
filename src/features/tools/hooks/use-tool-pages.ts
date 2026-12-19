@@ -13,11 +13,13 @@ import {
 import { WIDGET_IDS } from '@/widgets/registry'
 import { normalizeStore } from '../model/normalize-store'
 import { pageLabel } from '../model/labels'
+import { useI18n } from '@/lib/i18n'
 
 const ALL_IDS = WIDGET_IDS
 
 export function useToolPages() {
   const { tools, setTools } = useApp()
+  const i18n = useI18n()
   const normalized = useMemo(() => normalizeStore(tools), [tools])
   const store = normalized.data
 
@@ -77,7 +79,7 @@ export function useToolPages() {
 
   function clearActivePage() {
     commitStore((prev) => clearPageCards(prev, prev.activePageId, ALL_IDS))
-    toast.success('已清空当前页卡片')
+    toast.success(i18n.t('tools.cleared'))
   }
 
   function duplicatePage() {
@@ -86,6 +88,7 @@ export function useToolPages() {
         prev.pages.find((page) => page.id === prev.activePageId) ?? prev.pages[0]
       if (!source) return prev
       const id = createPageId(prev.pages.map((page) => page.id))
+      const sourceIndex = prev.pages.findIndex((page) => page.id === source.id)
       const usedIds = new Set(
         prev.pages.flatMap((page) =>
           page.layout.flatMap((item) =>
@@ -140,7 +143,9 @@ export function useToolPages() {
           ...prev.pages,
           {
             id,
-            title: source.title ? `${source.title} 副本` : undefined,
+            title: i18n.t('tools.copySuffix', {
+              title: pageLabel(source, Math.max(0, sourceIndex), i18n),
+            }),
             hidden: [...source.hidden],
             layout,
           },

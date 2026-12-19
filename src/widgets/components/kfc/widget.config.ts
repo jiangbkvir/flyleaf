@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'kfc',
-  title: '疯狂星期四文案',
-  description: '随机获取一条 KFC 疯狂星期四文案，可复制或换一条',
   icon: Drumstick,
-  category: '其他',
+  category: 'other',
   order: 125,
   autoAdd: true,
   size: { w: 6, h: 4 },

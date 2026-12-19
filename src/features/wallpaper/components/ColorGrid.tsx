@@ -1,19 +1,13 @@
 import type { AppearanceSettings, BackgroundEffect, WallpaperState } from '@/types'
 import { BACKGROUND_EFFECTS, effectStyle } from '@/config/themes'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-
-const COLORS: Array<[string, string]> = [
-  ['#5DB31F', '青柠'],
-  ['#FF5B1F', '活力橙'],
-  ['#E89B0C', '琥珀'],
-  ['#EC4466', '樱桃'],
-  ['#8B5CF6', '葡萄'],
-  ['#2F7BF6', '海蓝'],
-  ['#0FA595', '青碧'],
-  ['#F2EFE8', '雾白'],
-  ['#2B2E33', '石墨'],
-  ['#DCE7EA', '海盐'],
-]
+import {
+  WALLPAPER_COLORS,
+  backgroundEffectLabel,
+  typedWallpaperKey,
+  wallpaperColorName,
+} from '../model/wallpaper-display'
 
 export function ColorGrid({
   appearance,
@@ -26,10 +20,11 @@ export function ColorGrid({
   onApplyColor: (color: string, name: string) => void
   onEffectChange: (effect: BackgroundEffect) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {COLORS.map(([color, name]) => {
+        {WALLPAPER_COLORS.map(({ color, legacyName }) => {
           const active =
             wallpaper.kind === 'color' &&
             wallpaper.color?.toLowerCase() === color.toLowerCase()
@@ -37,7 +32,7 @@ export function ColorGrid({
             <button
               key={color}
               type="button"
-              onClick={() => onApplyColor(color, name)}
+              onClick={() => onApplyColor(color, legacyName)}
               className={cn(
                 'group overflow-hidden rounded-2xl border p-1 transition',
                 active
@@ -50,7 +45,9 @@ export function ColorGrid({
                 style={{ backgroundColor: color }}
               />
               <span className="mt-1 flex items-center justify-between px-1 pb-1">
-                <span className="text-[10px] font-medium text-fg">{name}</span>
+                <span className="text-[10px] font-medium text-fg">
+                  {wallpaperColorName(t, color)}
+                </span>
                 <span className="font-mono text-[8px] uppercase text-fg-subtle">
                   {color}
                 </span>
@@ -60,7 +57,9 @@ export function ColorGrid({
         })}
       </div>
       <div>
-        <p className="mb-2 text-[11px] font-medium text-fg">纯色壁纸的模糊光晕</p>
+        <p className="mb-2 text-[11px] font-medium text-fg">
+          {t(typedWallpaperKey('wallpaper.color.effectTitle'))}
+        </p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {BACKGROUND_EFFECTS.map((effect) => (
             <button
@@ -92,14 +91,14 @@ export function ColorGrid({
                 }}
               />
               <span className="mt-1 block px-0.5 pb-0.5 text-[10px] text-fg">
-                {effect.name}
+                {backgroundEffectLabel(t, effect.id as BackgroundEffect)}
               </span>
             </button>
           ))}
         </div>
       </div>
       <p className="text-[10px] text-fg-subtle">
-        这里只调整当前纯色壁纸的呈现效果。
+        {t(typedWallpaperKey('wallpaper.color.effectDescription'))}
       </p>
     </div>
   )

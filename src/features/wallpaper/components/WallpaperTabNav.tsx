@@ -1,4 +1,6 @@
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
+import { typedWallpaperKey } from '../model/wallpaper-display'
 import { WALLPAPER_TABS, type WallpaperTab } from '../tabs'
 
 interface WallpaperTabNavProps {
@@ -16,6 +18,7 @@ export function WallpaperTabNav({
   customCount,
   onChange,
 }: WallpaperTabNavProps) {
+  const { t } = useI18n()
   if (isMobile) {
     return (
       <div className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--line)] px-3 py-2">
@@ -32,7 +35,7 @@ export function WallpaperTabNav({
             )}
           >
             {item.icon}
-            {item.label}
+            {t(typedWallpaperKey(`wallpaper.tabs.${item.id}`))}
             {item.id === 'favorites' && favoriteCount > 0 ? (
               <span className="text-[9px] text-fg-subtle">{favoriteCount}</span>
             ) : null}
@@ -57,7 +60,9 @@ export function WallpaperTabNav({
           )}
         >
           {item.icon}
-          <span className="flex-1">{item.label}</span>
+          <span className="flex-1">
+            {t(typedWallpaperKey(`wallpaper.tabs.${item.id}`))}
+          </span>
           {item.id === 'favorites' && favoriteCount > 0 ? (
             <span className="rounded-full bg-tile px-1.5 text-[9px] text-fg-subtle">
               {favoriteCount}
@@ -71,7 +76,7 @@ export function WallpaperTabNav({
         </button>
       ))}
       <div className="px-3 pt-3 text-[9px] leading-relaxed text-fg-subtle">
-        快捷键：点击右上角心形收藏，收藏项可在「我的收藏」中重新应用。
+        {t(typedWallpaperKey('wallpaper.tabs.favoriteHint'))}
       </div>
     </nav>
   )

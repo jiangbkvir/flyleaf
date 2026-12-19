@@ -6,10 +6,8 @@ const Body = lazy(() => import('./body'))
 
 export default defineWidget({
   id: 'qq-avatar',
-  title: 'QQ 头像解析',
-  description: '输入 QQ 号查看、复制或打开高清头像',
   icon: UserRound,
-  category: '工具',
+  category: 'tools',
   order: 235,
   autoAdd: true,
   size: { w: 4, h: 4 },

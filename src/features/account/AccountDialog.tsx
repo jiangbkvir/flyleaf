@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useI18n } from '@/lib/i18n'
 import { IS_EXTENSION_BUILD } from '@/lib/platform/runtime'
 import { useAccount } from '@/store/account-store'
 import { AccountAuthForm } from './AccountAuthForm'
@@ -14,6 +15,7 @@ import { AccountSignedInPanel } from './AccountSignedInPanel'
 
 export function AccountDialog() {
   const { status, accountOpen, setAccountOpen } = useAccount()
+  const { t } = useI18n()
 
   return (
     <Dialog open={accountOpen} onOpenChange={setAccountOpen}>
@@ -24,12 +26,12 @@ export function AccountDialog() {
               <span className="accent-soft flex size-8 items-center justify-center rounded-[10px]">
                 <Cloud className="size-4" />
               </span>
-              账户与云端
+              {t('account.dialog.title')}
             </DialogTitle>
             <DialogDescription>
               {status === 'authed'
-                ? '管理多设备同步、公开主页与上传的媒体文件。'
-                : '无需登录即可使用全部本地功能；登录只用于同步与分享。'}
+                ? t('account.dialog.descriptionAuthed')
+                : t('account.dialog.descriptionAnon')}
             </DialogDescription>
           </DialogHeader>
           <div className="mt-5">

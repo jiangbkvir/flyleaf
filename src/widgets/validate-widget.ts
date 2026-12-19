@@ -53,11 +53,12 @@ export function validateWidgetDefinition(
     )
   }
 
-  if (
-    typeof definition.title !== 'string' ||
-    definition.title.trim().length === 0
-  ) {
-    reject(definition, source, 'title 必须是非空字符串')
+  if ('title' in definition || 'description' in definition) {
+    reject(
+      definition,
+      source,
+      '不得在配置中硬编码 title 或 description，请改用组件自己的 i18n 语言包',
+    )
   }
 
   if (!isRecord(definition.size)) {
@@ -93,7 +94,7 @@ export function validateWidgetDefinition(
     reject(
       definition,
       source,
-      `category 必须是以下分类之一: ${WIDGET_CATEGORY_ORDER.join('、')}`,
+      `category 必须是以下分类之一: ${WIDGET_CATEGORY_ORDER.join(', ')}`,
     )
   }
 

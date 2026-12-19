@@ -3,6 +3,7 @@ import { CornerDownLeft } from 'lucide-react'
 import { LinkIcon } from '@/components/LinkIcon'
 import type { SearchSuggestion } from '@/lib/model/bookmarks/search-suggestions'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 export function SearchSuggestions({
   visible,
@@ -17,13 +18,14 @@ export function SearchSuggestions({
   onHighlight: (index: number) => void
   onOpen: (suggestion: SearchSuggestion) => void
 }) {
+  const { t } = useI18n()
   return (
     <AnimatePresence>
       {visible ? (
         <m.div
           id="search-suggestions"
           role="listbox"
-          aria-label="匹配的书签"
+          aria-label={t('search.matchedBookmarks')}
           initial={{ opacity: 0, y: -8, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -5, scale: 0.99 }}
@@ -31,7 +33,7 @@ export function SearchSuggestions({
           className="glass-panel search-suggestion-panel absolute inset-x-0 top-[calc(100%+0.55rem)] z-40 overflow-hidden rounded-[22px] p-1.5"
         >
           <div className="flex items-center justify-between px-3 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-fg-subtle">
-            <span>书签</span>
+            <span>{t('search.bookmarks')}</span>
             <span>{suggestions.length}</span>
           </div>
           <ul className="max-h-[min(360px,42svh)] overflow-y-auto overscroll-contain">
@@ -71,8 +73,8 @@ export function SearchSuggestions({
             ))}
           </ul>
           <div className="flex items-center justify-end gap-3 px-3 pb-1 pt-1.5 text-[10px] text-fg-subtle">
-            <span>↑↓ 选择</span>
-            <span>Enter 打开</span>
+            <span>{t('search.selectHint')}</span>
+            <span>{t('search.openHint')}</span>
           </div>
         </m.div>
       ) : null}

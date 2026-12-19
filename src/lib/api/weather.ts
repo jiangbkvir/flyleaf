@@ -273,31 +273,37 @@ export function formatWeatherTemperature(value: number | null): string {
   return value === null ? '--°' : `${Math.round(value)}°`
 }
 
-export function formatWeatherDay(value: string, index: number): string {
-  if (index === 0) return '今天'
-  if (index === 1) return '明天'
-  if (index === 2) return '后天'
+export function formatWeatherDay(
+  value: string,
+  index: number,
+  locale = 'zh-CN',
+  translate?: (key: string) => string,
+): string {
+  if (index === 0) return translate?.('today') ?? '今天'
+  if (index === 1) return translate?.('tomorrow') ?? '明天'
+  if (index === 2) return translate?.('dayAfterTomorrow') ?? '后天'
   const timestamp = parseWeatherDateTime(value)
   if (timestamp === null) return value.slice(5) || value
-  const labels = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-  return labels[new Date(timestamp).getDay()] ?? value.slice(5)
+  return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(timestamp))
 }
 
-export function formatWeatherHour(value: string): string {
+export function formatWeatherHour(value: string, suffix = '时'): string {
   const match = value.match(/(\d{1,2}):(\d{1,2})/)
-  return match ? `${match[1].padStart(2, '0')}时` : value
+  return match ? `${match[1].padStart(2, '0')}${suffix}` : value
 }
 
 export function formatWeatherUpdated(
   updatedAt?: number,
   updated?: string,
+  locale = 'zh-CN',
 ): string {
   if (updatedAt && Number.isFinite(updatedAt)) {
     const date = new Date(updatedAt)
     if (!Number.isNaN(date.getTime())) {
-      const hours = String(date.getHours()).padStart(2, '0')
-      const minutes = String(date.getMinutes()).padStart(2, '0')
-      return `${hours}:${minutes}`
+      return new Intl.DateTimeFormat(locale, {
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(date)
     }
   }
   const match = (updated ?? '').match(/(\d{1,2}):(\d{1,2})/)

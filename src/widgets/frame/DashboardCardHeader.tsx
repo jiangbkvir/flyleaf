@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { GripVertical, Maximize2 } from 'lucide-react'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
+import { useI18n } from '@/lib/i18n'
 import { DashboardCardMenu, type DashboardCardMenuProps } from './DashboardCardMenu'
 
 interface DashboardCardHeaderProps {
@@ -24,6 +25,8 @@ export function DashboardCardHeader({
   menu,
   onOpenSettings,
 }: DashboardCardHeaderProps) {
+  const { t } = useI18n()
+
   return (
     <header
       ref={headerRef}
@@ -35,8 +38,8 @@ export function DashboardCardHeader({
         {typeof title === 'string' ? <h3 className="truncate">{title}</h3> : title}
       </div>
       <MotionIconButton
-        aria-label={`全屏查看${label}`}
-        title="全屏查看"
+        aria-label={t('widgets.frame.fullscreenViewLabel', { label })}
+        title={t('widgets.frame.fullscreenView')}
         onClick={onEnterFullscreen}
         effect="pop"
         className="flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-tile hover:text-fg"

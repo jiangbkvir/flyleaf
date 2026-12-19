@@ -4,6 +4,7 @@ import { Minimize2 } from 'lucide-react'
 import { MotionIconButton } from '@/components/motion/MotionIconControl'
 import type { WidgetFullscreenPresentation } from '@/widgets/types'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 interface DashboardFullscreenProps {
   presentation: WidgetFullscreenPresentation
@@ -30,6 +31,7 @@ export function DashboardFullscreen({
   onClose,
   onExit,
 }: DashboardFullscreenProps) {
+  const { t } = useI18n()
   const immersive = presentation === 'immersive'
 
   return createPortal(
@@ -40,7 +42,7 @@ export function DashboardFullscreen({
       )}
       role="dialog"
       aria-modal="true"
-      aria-label={`${label} 全屏查看`}
+      aria-label={t('widgets.frame.fullscreenLabel', { label })}
       data-fullscreen-presentation={presentation}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
@@ -65,8 +67,8 @@ export function DashboardFullscreen({
               )}
             </div>
             <MotionIconButton
-              aria-label="退出全屏"
-              title="退出全屏"
+              aria-label={t('widgets.frame.exitFullscreen')}
+              title={t('widgets.frame.exitFullscreen')}
               onClick={onExit}
               effect="pop"
               className="flex size-8 shrink-0 items-center justify-center rounded-xl text-fg-subtle transition-colors hover:bg-tile hover:text-fg"

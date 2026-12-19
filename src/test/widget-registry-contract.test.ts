@@ -130,7 +130,6 @@ function hasStaticBodyReference(source: ts.SourceFile): boolean {
 function definition(id: string): WidgetDefinition {
   return {
     id,
-    title: id,
     icon: Sparkles,
     size: { w: 4, h: 3 },
     maxRows: 4,
@@ -205,6 +204,16 @@ describe('小组件目录契约', () => {
     }
   })
 
+  it('每个组件都提供四语私有语言包', () => {
+    const locales = ['zh-CN', 'zh-TW', 'en-US', 'ja-JP']
+    for (const folder of widgetFolders()) {
+      for (const locale of locales) {
+        const path = join(componentsRoot, folder, 'i18n', `${locale}.ts`)
+        expect(existsSync(path), `${folder} 缺少 ${locale} 语言包`).toBe(true)
+      }
+    }
+  })
+
   it('不再使用旧的 defs 组件入口', () => {
     expect(existsSync(join(widgetsRoot, 'defs'))).toBe(false)
   })
@@ -265,7 +274,16 @@ describe('小组件定义校验', () => {
   const invalidDefinitions: Array<
     [string, Record<string, unknown>, RegExp]
   > = [
-    ['空标题', { title: '   ' }, /title 必须是非空字符串/],
+    [
+      '配置内硬编码标题',
+      { title: '示例组件' },
+      /不得在配置中硬编码 title 或 description/,
+    ],
+    [
+      '配置内硬编码描述',
+      { description: '示例描述' },
+      /不得在配置中硬编码 title 或 description/,
+    ],
     ['大写 id', { id: 'Demo' }, /id 必须为 kebab-case/],
     ['下划线 id', { id: 'demo_widget' }, /id 必须为 kebab-case/],
     ['连续连字符 id', { id: 'demo--widget' }, /id 必须为 kebab-case/],

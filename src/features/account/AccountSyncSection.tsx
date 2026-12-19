@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getMediaQuota } from '@/lib/api/cloud'
+import { useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 import { cn, formatFileSize } from '@/lib/utils'
 
 export function AccountSyncSection() {
   const { meta, syncState, syncNow } = useAccount()
+  const { t } = useI18n()
   const [quota, setQuota] = useState<{ used: number; limit: number } | null>(null)
 
   useEffect(() => {
@@ -25,12 +27,16 @@ export function AccountSyncSection() {
     <section className="space-y-3 rounded-2xl border border-[var(--line)] p-4">
       <div className="flex items-center gap-2">
         <RefreshCw className="size-4 text-fg-muted" />
-        <h3 className="text-sm font-semibold text-fg">同步与媒体</h3>
+        <h3 className="text-sm font-semibold text-fg">
+          {t('account.sync.title')}
+        </h3>
       </div>
       <div className="flex items-center justify-between text-[11px] text-fg-muted">
-        <span>媒体空间</span>
+        <span>{t('account.sync.mediaSpace')}</span>
         <span className="tabular">
-          {quota ? `${formatFileSize(quota.used)} / ${formatFileSize(quota.limit)}` : '读取中…'}
+          {quota
+            ? `${formatFileSize(quota.used)} / ${formatFileSize(quota.limit)}`
+            : t('account.sync.loading')}
         </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-tile">
@@ -47,7 +53,7 @@ export function AccountSyncSection() {
         disabled={syncState === 'syncing'}
       >
         <RefreshCw className={cn('size-3.5', syncState === 'syncing' && 'animate-spin')} />
-        立即同步
+        {t('account.sync.now')}
       </Button>
     </section>
   )

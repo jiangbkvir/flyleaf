@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 import { SIXTY_FEEDS, type SixtyDaily } from '@/lib/api/sixty'
 import { dailyColumnCount, skeletonCount } from '@/widgets/kit/fit'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
@@ -23,6 +24,7 @@ export function DailyBody({
   onRefresh: () => void
   onRetry: () => void
 }) {
+  const { t } = useI18n()
   const { width, height } = useCardViewport()
   const columns = dailyColumnCount(width)
   const compact = height > 0 && height < 330
@@ -36,16 +38,16 @@ export function DailyBody({
   } else if (error && !daily) {
     content = (
       <div className="flex h-full min-h-[96px] flex-col items-center justify-center gap-2 text-center">
-        <p className="text-xs text-fg-subtle">加载失败，请稍后重试</p>
+        <p className="text-xs text-fg-subtle">{t('widgets.feeds.loadFailed')}</p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          重试
+          {t('widgets.feeds.retry')}
         </Button>
       </div>
     )
   } else if (!daily) {
     content = (
       <div className="flex h-full min-h-[96px] items-center justify-center text-center text-xs text-fg-subtle">
-        暂无数据
+        {t('widgets.feeds.empty')}
       </div>
     )
   } else {
@@ -91,7 +93,7 @@ export function DailyBody({
           </ol>
           {daily.tip && showTip ? (
             <p className="mt-3 border-t border-[var(--line)] pt-3 text-[12.5px] leading-relaxed text-fg-muted">
-              <span className="mr-1.5 text-accent">微语</span>
+              <span className="mr-1.5 text-accent">{t('widgets.feeds.quoteLabel')}</span>
               {daily.tip}
             </p>
           ) : null}
@@ -106,7 +108,7 @@ export function DailyBody({
         <WidgetRefreshButton
           onRefresh={onRefresh}
           loading={busy}
-          label="刷新每日 60 秒"
+          label={t('widgets.feeds.refreshDaily')}
         />
       </div>
       <div className="min-h-0 flex-1">{content}</div>

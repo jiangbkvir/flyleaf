@@ -56,7 +56,7 @@ export function collectWidgetDefinitions(
   return definitions.sort((a, b) => {
     const orderDiff = (a.order ?? 1000) - (b.order ?? 1000)
     if (orderDiff !== 0) return orderDiff
-    return a.title.localeCompare(b.title, 'zh-CN')
+    return a.id.localeCompare(b.id)
   })
 }
 
@@ -81,7 +81,7 @@ export interface WidgetGroup {
 
 export const WIDGET_GROUPS: WidgetGroup[] = WIDGET_CATEGORY_ORDER.map((category) => ({
   category,
-  widgets: WIDGETS.filter((definition) => (definition.category ?? '其他') === category),
+  widgets: WIDGETS.filter((definition) => (definition.category ?? 'other') === category),
 })).filter((group) => group.widgets.length > 0)
 
 export function getWidget(id: string): WidgetDefinition | undefined {

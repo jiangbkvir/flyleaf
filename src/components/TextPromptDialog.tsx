@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useI18n } from '@/lib/i18n'
 import { toast } from 'sonner'
 
 export function TextPromptDialog({
@@ -16,10 +17,10 @@ export function TextPromptDialog({
   onOpenChange,
   title,
   description,
-  label = '名称',
+  label,
   placeholder,
   initialValue = '',
-  confirmLabel = '保存',
+  confirmLabel,
   onSubmit,
 }: {
   open: boolean
@@ -32,6 +33,7 @@ export function TextPromptDialog({
   confirmLabel?: string
   onSubmit: (value: string) => void
 }) {
+  const { t } = useI18n()
   const [value, setValue] = useState(initialValue)
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function TextPromptDialog({
 
   function submit() {
     if (!value.trim()) {
-      toast.error('内容不能为空')
+      toast.error(t('components.textPrompt.empty'))
       return
     }
     onSubmit(value.trim())
@@ -55,7 +57,9 @@ export function TextPromptDialog({
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
         <div className="mt-5">
-          <Label htmlFor="prompt-value">{label}</Label>
+          <Label htmlFor="prompt-value">
+            {label ?? t('components.textPrompt.label')}
+          </Label>
           <Input
             id="prompt-value"
             value={value}
@@ -72,10 +76,10 @@ export function TextPromptDialog({
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
-            取消
+            {t('common.cancel')}
           </Button>
           <Button size="sm" onClick={submit}>
-            {confirmLabel}
+            {confirmLabel ?? t('components.textPrompt.save')}
           </Button>
         </div>
       </DialogContent>

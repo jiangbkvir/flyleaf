@@ -1,5 +1,11 @@
 import { DYNAMIC_WALLPAPERS } from '@/config/wallpapers'
 import type { WallpaperState } from '@/types'
+import { useI18n } from '@/lib/i18n'
+import {
+  typedWallpaperKey,
+  wallpaperItemSubtitle,
+  wallpaperItemTitle,
+} from '../model/wallpaper-display'
 import { WallpaperTile } from './WallpaperTile'
 import type { WallpaperGridCommon } from './grid-types'
 
@@ -11,12 +17,17 @@ export function DynamicGrid({
   onApplyItem,
   onToggleFavorite,
 }: WallpaperGridCommon) {
+  const { t } = useI18n()
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <span className="text-[11px] font-medium text-fg">全部动态壁纸</span>
+        <span className="text-[11px] font-medium text-fg">
+          {t(typedWallpaperKey('wallpaper.dynamic.all'))}
+        </span>
         <span className="text-[10px] text-fg-subtle">
-          {DYNAMIC_WALLPAPERS.length} 段
+          {t(typedWallpaperKey('wallpaper.dynamic.count'), {
+            count: DYNAMIC_WALLPAPERS.length,
+          })}
         </span>
         <span className="h-px flex-1 bg-[var(--line)]" />
       </div>
@@ -32,8 +43,8 @@ export function DynamicGrid({
           return (
             <WallpaperTile
               key={item.key}
-              title={item.title}
-              subtitle={item.subtitle}
+              title={wallpaperItemTitle(t, item)}
+              subtitle={wallpaperItemSubtitle(t, item)}
               image={item.poster}
               video
               effect={effect}
@@ -47,7 +58,7 @@ export function DynamicGrid({
         })}
       </div>
       <p className="text-[10px] leading-relaxed text-fg-subtle">
-        动态壁纸为站点内置素材，文件约 0.3–15MB，静音循环播放；加载失败会自动降级为封面。
+        {t(typedWallpaperKey('wallpaper.dynamic.description'))}
       </p>
     </div>
   )

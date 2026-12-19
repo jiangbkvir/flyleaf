@@ -18,6 +18,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Check, ChevronDown, GripVertical, List, ListFilter, Plus, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { activeTodos, allTodos, completedTodos } from '@/lib/model/board/board'
+import { useI18n } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { STORAGE_KEYS } from '@/lib/storage/storage'
 import { cn } from '@/lib/utils'
@@ -48,6 +49,7 @@ function TodoRow({
   onRename: (text: string) => void
   draggable: boolean
 }) {
+  const { t } = useI18n()
   const {
     attributes,
     listeners,
@@ -79,7 +81,11 @@ function TodoRow({
       <button
         type="button"
         onClick={onToggle}
-        aria-label={todo.done ? '标记为未完成' : '标记为已完成'}
+        aria-label={
+          todo.done
+            ? t('widgets.board.todos.markUndone')
+            : t('widgets.board.todos.markDone')
+        }
         className={cn(
           'flex size-[18px] shrink-0 items-center justify-center rounded-full border transition-all duration-300 active:scale-90',
           todo.done
@@ -125,7 +131,7 @@ function TodoRow({
             'min-w-0 flex-1 truncate text-left text-[13px] transition-colors',
             todo.done ? 'text-fg-subtle line-through' : 'text-fg',
           )}
-          title="双击重命名"
+          title={t('widgets.board.todos.renameHint')}
         >
           {todo.text}
         </button>
@@ -137,7 +143,7 @@ function TodoRow({
           type="button"
           {...attributes}
           {...listeners}
-          aria-label="拖动排序"
+          aria-label={t('widgets.board.todos.dragSort')}
           className="flex size-6 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle opacity-0 transition hover:bg-tile hover:text-fg group-hover:opacity-100 active:cursor-grabbing"
         >
           <GripVertical className="size-3.5" />
@@ -147,7 +153,7 @@ function TodoRow({
       <button
         type="button"
         onClick={onDelete}
-        aria-label="删除待办"
+        aria-label={t('widgets.board.todos.delete')}
         className="flex size-6 shrink-0 items-center justify-center rounded-lg text-fg-subtle opacity-0 transition hover:bg-tile hover:text-red-400 group-hover:opacity-100"
       >
         <Trash2 className="size-3.5" />
@@ -157,6 +163,7 @@ function TodoRow({
 }
 
 export function TodosTab() {
+  const { t } = useI18n()
   const { board, addTodo, toggleTodo, deleteTodo, moveTodo, updateTodoText, clearCompletedTodos } =
     useApp()
   const active = useMemo(() => activeTodos(board.todos), [board.todos])
@@ -184,7 +191,7 @@ export function TodosTab() {
     try {
       window.localStorage.setItem(TODOS_VIEW_KEY, next)
     } catch {
-      // 存储不可用时只保留内存状态
+      // Keep the in-memory state when storage is unavailable.
     }
   }
 
@@ -210,13 +217,13 @@ export function TodosTab() {
               submit()
             }
           }}
-          placeholder="添加一个待办，回车确认"
+          placeholder={t('widgets.board.todos.addPlaceholder')}
           className="board-field h-9 min-w-0 flex-1 rounded-xl bg-tile/70 px-3 text-[13px] text-fg outline-none transition placeholder:text-fg-subtle/70 focus:bg-tile"
         />
         <button
           type="button"
           onClick={submit}
-          aria-label="添加待办"
+          aria-label={t('widgets.board.todos.add')}
           className="accent-solid flex size-9 shrink-0 items-center justify-center rounded-xl transition active:scale-95"
         >
           <Plus className="size-4" />
@@ -239,7 +246,7 @@ export function TodosTab() {
               type="button"
               onClick={() => changeView('split')}
               aria-pressed={view === 'split'}
-              title="分组显示：待办与已完成分开"
+              title={t('widgets.board.todos.splitView')}
               className={cn(
                 'flex size-5 items-center justify-center rounded-full transition-colors',
                 view === 'split'
@@ -253,7 +260,7 @@ export function TodosTab() {
               type="button"
               onClick={() => changeView('all')}
               aria-pressed={view === 'all'}
-              title="完整列表：已完成的保留在原位置"
+              title={t('widgets.board.todos.allView')}
               className={cn(
                 'flex size-5 items-center justify-center rounded-full transition-colors',
                 view === 'all'
@@ -270,7 +277,7 @@ export function TodosTab() {
       <div className="no-scrollbar mt-2 min-h-0 flex-1 overflow-y-auto">
         {total === 0 ? (
           <div className="flex h-full min-h-[96px] items-center justify-center px-4 text-center text-xs text-fg-subtle">
-            还没有待办，添加一条开始吧
+            {t('widgets.board.todos.emptyAll')}
           </div>
         ) : view === 'all' ? (
           <div className="space-y-0.5">
@@ -291,14 +298,16 @@ export function TodosTab() {
                   onClick={() => setConfirmClear(true)}
                   className="text-[10px] text-fg-subtle transition hover:text-red-400"
                 >
-                  清除已完成 {completed.length}
+                  {t('widgets.board.todos.clearCompletedCount', {
+                    count: completed.length,
+                  })}
                 </button>
               </div>
             ) : null}
           </div>
         ) : active.length === 0 ? (
           <div className="flex h-full min-h-[96px] items-center justify-center px-4 text-center text-xs text-fg-subtle">
-            今天的事情都完成啦
+            {t('widgets.board.todos.emptyActive')}
           </div>
         ) : (
           <DndContext
@@ -340,14 +349,16 @@ export function TodosTab() {
                     showDone ? 'rotate-0' : '-rotate-90',
                   )}
                 />
-                已完成 {completed.length}
+                {t('widgets.board.todos.completed', {
+                  count: completed.length,
+                })}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
                 className="ml-auto text-[10px] text-fg-subtle transition hover:text-red-400"
               >
-                清除
+                {t('widgets.board.todos.clear')}
               </button>
             </div>
             {showDone ? (
@@ -371,9 +382,11 @@ export function TodosTab() {
       <ConfirmDialog
         open={confirmClear}
         onOpenChange={setConfirmClear}
-        title="清除全部已完成待办？"
-        description={`将删除 ${completed.length} 条已完成记录，无法恢复。`}
-        confirmLabel="清除"
+        title={t('widgets.board.todos.confirmTitle')}
+        description={t('widgets.board.todos.confirmDescription', {
+          count: completed.length,
+        })}
+        confirmLabel={t('widgets.board.todos.clear')}
         onConfirm={clearCompletedTodos}
       />
     </div>

@@ -3,6 +3,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { EyeOff, GripVertical } from 'lucide-react'
 import type { BookmarkCategory } from '@/types'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n'
 
 export function SortableCategoryRow({
   category,
@@ -15,6 +16,7 @@ export function SortableCategoryRow({
   linkCount: number
   onSelect: () => void
 }) {
+  const { t } = useI18n()
   const {
     attributes,
     listeners,
@@ -41,7 +43,7 @@ export function SortableCategoryRow({
         ref={setActivatorNodeRef}
         type="button"
         className="flex size-11 shrink-0 cursor-grab items-center justify-center rounded-lg text-fg-subtle transition hover:bg-tile hover:text-fg active:cursor-grabbing sm:size-8"
-        aria-label={`拖动排序：${category.name}`}
+        aria-label={t('settingsSite.dragSortNamed', { name: category.name })}
         {...attributes}
         {...listeners}
       >

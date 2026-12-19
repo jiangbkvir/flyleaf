@@ -13,6 +13,7 @@ export function CityClockCard({
   city,
   now,
   option,
+  locale = 'zh-CN',
   active = false,
   onClick,
   className,
@@ -21,15 +22,16 @@ export function CityClockCard({
   city: WorldClockCity
   now: Date
   option: FormatTimeOptions
+  locale?: string
   active?: boolean
   onClick: () => void
   className?: string
   wide?: boolean
 }) {
   const parts = getZonedTimeParts(now, city.timeZone)
-  const time = parts ? formatTimeParts(parts, option) : { time: '--:--', period: '' }
-  const day = formatDayOffset(getCalendarDayOffset(now, city.timeZone))
-  const offset = formatOffsetFromLocal(now, city.timeZone)
+  const time = parts ? formatTimeParts(parts, option, locale) : { time: '--:--', period: '' }
+  const day = formatDayOffset(getCalendarDayOffset(now, city.timeZone), locale)
+  const offset = formatOffsetFromLocal(now, city.timeZone, undefined, locale)
 
   return (
     <button

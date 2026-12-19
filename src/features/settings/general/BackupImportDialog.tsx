@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useI18n } from '@/lib/i18n'
 import type { BackupFile } from '@/types'
 
 export function BackupImportDialog({
@@ -21,34 +22,37 @@ export function BackupImportDialog({
   onMerge: () => void
   onReplace: () => void
 }) {
+  const { t, formatDateTime } = useI18n()
+
   return (
     <Dialog open={Boolean(pending)} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm p-6" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>导入备份</DialogTitle>
+          <DialogTitle>{t('settingsData.backupTitle')}</DialogTitle>
           <DialogDescription>
-            备份包含 {pending?.sites.categories.length ?? 0} 个分类、
-            {pending?.engines.length ?? 0} 个搜索引擎、
-            {pending?.tools?.pages.length ?? 0} 个工具页、
-            {Object.keys(pending?.tools?.cards ?? {}).length} 份卡片配置，导出于{' '}
-            {pending ? new Date(pending.exportedAt).toLocaleString('zh-CN') : ''}。
+            {t('settingsData.backupDescription', {
+              categories: pending?.sites.categories.length ?? 0,
+              engines: pending?.engines.length ?? 0,
+              pages: pending?.tools?.pages.length ?? 0,
+              cards: Object.keys(pending?.tools?.cards ?? {}).length,
+              date: pending ? formatDateTime(pending.exportedAt) : '',
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="mt-5 rounded-xl bg-tile px-3 py-2.5 text-[11px] leading-relaxed text-fg-muted">
-          <p>
-            覆盖导入会替换当前全部设置与数据；合并导入会补充分类、引擎和工具页，
-            已存在的卡片配置以当前数据为准。
-          </p>
+          <p>{t('settingsData.coverDescription')}</p>
           {pending && pending.sites.categories.length < siteCount ? (
             <p className="mt-2 font-medium text-amber-500">
-              当前有 {siteCount} 个分类，这个备份只有{' '}
-              {pending.sites.categories.length} 个。覆盖后当前分类会消失，建议使用合并导入。
+              {t('settingsData.coverWarning', {
+                current: siteCount,
+                backup: pending.sites.categories.length,
+              })}
             </p>
           ) : null}
         </div>
         <div className="mt-5 flex flex-col gap-2">
           <Button size="sm" onClick={onMerge}>
-            合并导入（推荐）
+            {t('settingsData.mergeImport')}
           </Button>
           <Button
             variant="outline"
@@ -56,10 +60,10 @@ export function BackupImportDialog({
             className="text-red-500 hover:text-red-500"
             onClick={onReplace}
           >
-            覆盖导入
+            {t('settingsData.replaceImport')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
-            取消
+            {t('common.cancel')}
           </Button>
         </div>
       </DialogContent>

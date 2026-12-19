@@ -12,94 +12,112 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { DATE_FORMAT_OPTIONS, DEFAULT_DATE_FORMAT } from '@/config/clock'
+import { DEFAULT_DATE_FORMAT } from '@/config/clock'
 import { useApp } from '@/store/app-store'
 import type { ClockDateFormat, ClockTemplate } from '@/types'
+import { useI18n } from '@/lib/i18n'
 
 export function ClockSection() {
   const { settings, updateClock } = useApp()
+  const { t } = useI18n()
   const { clock } = settings
+  const dateFormats = [
+    'monthDay',
+    'cn',
+    'dash',
+    'slash',
+    'compact',
+  ] as const
 
   return (
     <SettingsCard>
       <SettingsRowList>
-        <SettingsRow label="显示时间">
+        <SettingsRow label={t('settingsPanels.showTime')}>
           <Switch
             checked={clock.showTime}
             onCheckedChange={(checked) => updateClock({ showTime: checked })}
           />
         </SettingsRow>
-        <SettingsRow label="时间卡片" description="为时钟与日期单独显示磨砂卡片背景。">
+        <SettingsRow
+          label={t('settingsPanels.timeCard')}
+          description={t('settingsPanels.timeCardDescription')}
+        >
           <SegmentedControl<ClockTemplate>
             value={clock.template ?? 'card'}
             onChange={(value) => updateClock({ template: value })}
             options={[
-              { value: 'card', label: '卡片' },
-              { value: 'plain', label: '无卡片' },
+              { value: 'card', label: t('settingsPanels.cardStyle') },
+              { value: 'plain', label: t('settingsPanels.plainStyle') },
             ]}
             className="w-32"
           />
         </SettingsRow>
         <SettingsRow
-          label="主页快捷全屏时钟"
-          description="在主页右上角显示时钟按钮，点击直接进入全屏显示。"
+          label={t('settingsPanels.clockFullscreenShortcut')}
+          description={t('settingsPanels.clockFullscreenShortcutDescription')}
         >
           <Switch
-            aria-label="显示主页快捷全屏时钟"
+            aria-label={t('settingsPanels.clockFullscreenShortcut')}
             checked={clock.showClockFullscreenShortcut !== false}
             onCheckedChange={(checked) =>
               updateClock({ showClockFullscreenShortcut: checked })
             }
           />
         </SettingsRow>
-        <SettingsRow label="显示日期">
+        <SettingsRow label={t('settingsPanels.showDate')}>
           <Switch
             checked={clock.showDate}
             onCheckedChange={(checked) => updateClock({ showDate: checked })}
           />
         </SettingsRow>
-        <SettingsRow label="日期格式" description="支持 YYYYMMDD 等常用写法。">
+        <SettingsRow
+          label={t('settingsPanels.dateFormat')}
+          description={t('settingsPanels.dateFormatDescription')}
+        >
           <Select
             value={clock.dateFormat ?? DEFAULT_DATE_FORMAT}
             onValueChange={(value) =>
               updateClock({ dateFormat: value as ClockDateFormat })
             }
           >
-            <SelectTrigger className="h-9 w-44 text-xs" aria-label="选择日期格式">
+            <SelectTrigger className="h-9 w-44 text-xs" aria-label={t('settingsPanels.selectDateFormat')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
-              {DATE_FORMAT_OPTIONS.map((option) => (
+              {dateFormats.map((value) => (
                 <SelectItem
-                  key={option.value}
-                  value={option.value}
-                  title={option.example}
+                  key={value}
+                  value={value}
+                  title={t(`clockFormats.${value}.example`)}
                 >
-                  {option.label}
+                  {t(`clockFormats.${value}.label`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </SettingsRow>
-        <SettingsRow label="显示农历" description="在日期下方显示农历年月日。">
+        <SettingsRow
+          label={t('settingsPanels.showLunar')}
+          description={t('settingsPanels.showLunarDescription')}
+        >
           <Switch
             checked={clock.showLunar !== false}
             onCheckedChange={(checked) => updateClock({ showLunar: checked })}
           />
         </SettingsRow>
-        <SettingsRow label="显示星期">
+        <SettingsRow label={t('settingsPanels.showWeekday')}>
           <Switch
             checked={clock.showWeekday}
             onCheckedChange={(checked) => updateClock({ showWeekday: checked })}
           />
         </SettingsRow>
-        <SettingsRow label="显示秒">
+        <SettingsRow label={t('settingsPanels.showSeconds')}>
           <Switch
             checked={clock.showSeconds}
             onCheckedChange={(checked) => updateClock({ showSeconds: checked })}
           />
         </SettingsRow>
-        <SettingsRow label="12 小时制">
+        <SettingsRow label={t('settingsPanels.hour12')}>
           <Switch
             checked={clock.hour12}
             onCheckedChange={(checked) => updateClock({ hour12: checked })}

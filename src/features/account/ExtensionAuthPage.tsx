@@ -3,10 +3,12 @@ import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { AccountDialogs } from './AccountDialogs'
 import { Button } from '@/components/ui/button'
 import { createExtensionAuthorization } from '@/lib/api/cloud'
+import { useI18n } from '@/lib/i18n'
 import { useAccount } from '@/store/account-store'
 
 export function ExtensionAuthPage() {
   const { status, pending, setAccountOpen } = useAccount()
+  const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   const authorization = useMemo(() => {
     const params = new URLSearchParams(window.location.search)
@@ -34,7 +36,11 @@ export function ExtensionAuthPage() {
       window.location.replace(response.redirectUrl)
     } catch (error) {
       setBusy(false)
-      window.alert(error instanceof Error ? error.message : '授权失败，请稍后重试')
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : t('account.authPage.fallbackError'),
+      )
     }
   }
 
@@ -44,24 +50,27 @@ export function ExtensionAuthPage() {
         <div className="mb-5 flex size-11 items-center justify-center rounded-2xl bg-accent/15 text-accent">
           <ShieldCheck className="size-5" />
         </div>
-        <h1 className="text-lg font-semibold">连接扉页浏览器扩展</h1>
+        <h1 className="text-lg font-semibold">{t('account.authPage.title')}</h1>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-          扩展只会通过你的扉页账户同步数据。授权令牌保存在浏览器扩展本地，可随时退出并撤销。
+          {t('account.authPage.description')}
         </p>
         {!validRequest ? (
           <p className="mt-5 rounded-xl bg-red-500/10 p-3 text-xs text-red-500">
-            授权请求无效，请从扉页扩展重新发起。
+            {t('account.authPage.invalidRequest')}
           </p>
         ) : null}
         {status === 'loading' ? (
-          <p className="mt-5 text-xs text-fg-subtle">正在检查扉页账户…</p>
+          <p className="mt-5 text-xs text-fg-subtle">
+            {t('account.authPage.checking')}
+          </p>
         ) : status === 'anon' ? (
           <Button className="mt-5 w-full" variant="secondary" onClick={() => setAccountOpen(true)}>
-            登录或注册扉页账户 <ArrowRight className="size-3.5" />
+            {t('account.authPage.loginOrRegister')}{' '}
+            <ArrowRight className="size-3.5" />
           </Button>
         ) : pending ? (
           <p className="mt-5 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-            请先完成账户同步选择，再授权扩展。
+            {t('account.authPage.pending')}
           </p>
         ) : (
           <Button
@@ -69,7 +78,9 @@ export function ExtensionAuthPage() {
             onClick={() => void authorize()}
             disabled={busy || !validRequest}
           >
-            {busy ? '正在连接…' : '授权并返回扩展'}
+            {busy
+              ? t('account.authPage.connecting')
+              : t('account.authPage.authorize')}
           </Button>
         )}
       </section>

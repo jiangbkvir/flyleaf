@@ -2,6 +2,8 @@ import { cn } from '@/lib/utils'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useHitokoto } from '@/widgets/kit/use-hitokoto'
+import { useWidgetI18n } from '@/lib/i18n'
+import zhCNMessages from './i18n/zh-CN'
 
 function HitokotoBody({
   loading,
@@ -9,12 +11,16 @@ function HitokotoBody({
   error,
   text,
   onRefresh,
+  refreshLabel,
+  errorLabel,
 }: {
   loading: boolean
   refreshing: boolean
   error: boolean
   text: string | null
   onRefresh: () => void
+  refreshLabel: string
+  errorLabel: string
 }) {
   const { height } = useCardViewport()
   const large = height > 250
@@ -26,7 +32,7 @@ function HitokotoBody({
         <WidgetRefreshButton
           onRefresh={onRefresh}
           loading={busy}
-          label="换一句每日一言"
+          label={refreshLabel}
         />
       </div>
       {loading && !text ? (
@@ -36,7 +42,7 @@ function HitokotoBody({
         </div>
       ) : error && !text ? (
         <p className="flex h-full items-center justify-center px-6 text-center text-xs text-fg-subtle">
-          一言获取失败，点右上角刷新重试
+          {errorLabel}
         </p>
       ) : (
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6">
@@ -55,6 +61,7 @@ function HitokotoBody({
 }
 
 export default function QuoteBody() {
+  const { t } = useWidgetI18n<typeof zhCNMessages>('quote')
   const { text, loading, refreshing, error, retry } = useHitokoto()
   return (
     <HitokotoBody
@@ -63,6 +70,8 @@ export default function QuoteBody() {
       refreshing={refreshing}
       error={error}
       onRefresh={retry}
+      refreshLabel={t('actions.refresh')}
+      errorLabel={t('states.error')}
     />
   )
 }

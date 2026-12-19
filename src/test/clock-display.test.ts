@@ -14,6 +14,7 @@ import {
 } from '@/lib/model/widgets/clock-display'
 import type { ToolsData } from '@/types'
 import { getWidget } from '@/widgets/registry'
+import clockDisplayMessages from '@/widgets/components/clock-display/i18n/zh-CN'
 
 describe('时间展示小组件', () => {
   it('使用稳定的默认配置', () => {
@@ -104,11 +105,11 @@ describe('时间展示小组件', () => {
     const definition = getWidget('clock-display')
     expect(definition).toMatchObject({
       id: 'clock-display',
-      title: '时间展示',
       fillHeight: true,
       fullscreenPresentation: 'immersive',
       autoAdd: false,
     })
+    expect(clockDisplayMessages.meta.title).toBe('时间展示')
     expect(definition?.Settings).toBeTypeOf('function')
   })
 
