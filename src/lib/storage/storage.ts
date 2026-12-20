@@ -7,7 +7,7 @@ import {
 } from './schema'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { BUILTIN_ENGINES } from '@/config/search-engines'
-import { SEED_SITES } from '@/config/seed-sites'
+import { seedSitesForLocale } from '@/config/seed-sites'
 import { findWallpaperItem } from '@/config/wallpapers'
 import { reindexSiteData } from '@/lib/model/bookmarks/site-data'
 import type {
@@ -27,6 +27,7 @@ import {
   TOOLS_DATA_KEY,
 } from '@/lib/model/tools/data'
 import { isSupportedLocale } from '@/lib/i18n/locales'
+import { currentLocale } from '@/lib/i18n/current'
 import type { LegacyReadResult } from './legacy-read'
 
 export const STORAGE_KEYS = {
@@ -108,15 +109,16 @@ export function writeSettings(settings: Settings) {
 }
 
 export function readSites(): SiteData {
-  if (!canUseStorage()) return SEED_SITES
+  const defaults = seedSitesForLocale(currentLocale())
+  if (!canUseStorage()) return defaults
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.sites)
-    if (!raw) return SEED_SITES
+    if (!raw) return defaults
     const parsed = siteDataSchema.safeParse(JSON.parse(raw))
-    if (!parsed.success) return SEED_SITES
+    if (!parsed.success) return defaults
     return reindexSiteData(parsed.data as SiteData)
   } catch {
-    return SEED_SITES
+    return defaults
   }
 }
 

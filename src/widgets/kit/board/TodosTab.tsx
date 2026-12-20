@@ -18,12 +18,12 @@ import { CSS } from '@dnd-kit/utilities'
 import { Check, ChevronDown, GripVertical, List, ListFilter, Plus, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { activeTodos, allTodos, completedTodos } from '@/lib/model/board/board'
-import type { MessageTranslator } from '@/lib/i18n'
+import { useI18n, type MessageTranslator } from '@/lib/i18n'
 import { useApp } from '@/store/app-store'
 import { STORAGE_KEYS } from '@/lib/storage/storage'
 import { cn } from '@/lib/utils'
 import type { TodoItem } from '@/types'
-import { useWidgetText } from '@/widgets/kit/use-widget-text'
+import { createMessageTranslator } from '@/widgets/i18n/meta'
 
 type TodosView = 'split' | 'all'
 const TODOS_VIEW_KEY = STORAGE_KEYS.todosView
@@ -164,8 +164,13 @@ function TodoRow({
   )
 }
 
-export function TodosTab({ widgetId }: { widgetId?: string }) {
-  const t = useWidgetText(widgetId)
+export function TodosTab({ translate }: { translate?: MessageTranslator }) {
+  const { t: coreT } = useI18n()
+  const fallbackTranslate = useMemo(
+    () => createMessageTranslator(coreT),
+    [coreT],
+  )
+  const t = translate ?? fallbackTranslate
   const { board, addTodo, toggleTodo, deleteTodo, moveTodo, updateTodoText, clearCompletedTodos } =
     useApp()
   const active = useMemo(() => activeTodos(board.todos), [board.todos])

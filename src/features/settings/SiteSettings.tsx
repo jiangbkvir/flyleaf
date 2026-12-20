@@ -5,7 +5,7 @@ import {
   SettingsRowList,
   SettingsSection,
 } from '@/components/settings/SettingsSection'
-import { SEED_SITES } from '@/config/seed-sites'
+import { seedSitesForLocale } from '@/config/seed-sites'
 import { useApp } from '@/store/app-store'
 import type { LinkItem } from '@/types'
 import { CategoryHeader } from './site/CategoryHeader'
@@ -17,7 +17,7 @@ import { useSiteSettingsDnd } from './site/use-site-settings-dnd'
 import { useI18n } from '@/lib/i18n'
 
 export function SiteSettings() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const {
     sites,
     addCategory,
@@ -54,7 +54,8 @@ export function SiteSettings() {
   })
 
   const selectedCategory = sites.categories.find((category) => category.id === selectedCategoryId)
-  const missingSeedCount = SEED_SITES.categories.filter(
+  const seedSites = useMemo(() => seedSitesForLocale(locale), [locale])
+  const missingSeedCount = seedSites.categories.filter(
     (category) => !sites.categories.some((item) => item.id === category.id),
   ).length
 

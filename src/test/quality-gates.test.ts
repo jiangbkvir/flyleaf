@@ -259,6 +259,16 @@ describe('工程版本与测试命令契约', () => {
     )
   })
 
+  it('AI 规范要求新增功能必须附带单元测试并作为发布门禁', () => {
+    const rules = read('AI_CODING.md')
+    expect(rules).toContain('新增业务功能')
+    expect(rules).toContain('必须')
+    expect(rules).toContain('对应单元测试')
+    expect(rules).toContain('不得提交')
+    expect(rules).toContain('npm test')
+    expect(rules).toContain('npm run verify')
+  })
+
   it('发布脚本在中文标点前使用显式变量边界', () => {
     expect(read('puss.command')).not.toMatch(/\$[A-Z_][A-Z0-9_]*[（），。：、]/u)
   })

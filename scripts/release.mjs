@@ -6,7 +6,12 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
 const zeroVersion = '0.0.0'
-const documentationPaths = new Set(['README.md', 'AI_CODING.md', 'AGENTS.md'])
+const documentationPaths = new Set([
+  'README.md',
+  'README.zh-CN.md',
+  'AI_CODING.md',
+  'AGENTS.md',
+])
 const gitLocationVariables = [
   'GIT_ALTERNATE_OBJECT_DIRECTORIES',
   'GIT_COMMON_DIR',

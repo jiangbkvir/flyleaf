@@ -18,9 +18,11 @@ src/widgets/components/<id>/
 - 文件夹名必须严格等于组件 `id`，注册器会在构建时校验。
 - 一个 `widget.config.ts` 只能默认导出一个组件，不再支持 `widgets` 数组。
 - 正文必须使用 `lazy(() => import('./body'))` 按需加载；设置文件可直接导入。
-- 每个小组件必须独立维护 `i18n/zh-CN.ts`、`i18n/zh-TW.ts`、`i18n/en-US.ts`、`i18n/ja-JP.ts`。`meta.title` 与 `meta.description` 必填，四份语言包的键、插值和复数类别必须一致。
+- 每个小组件必须独立维护 `i18n/zh-CN.ts`、`i18n/zh-TW.ts`、`i18n/en-US.ts`、`i18n/ja-JP.ts`。`zh-CN.ts` 是组件翻译函数 `t()` 的类型源；`meta.title` 与 `meta.description` 必填，四份语言包的 key、插值和复数类别必须完全一致。
+- 四语 key 不允许缺失、多余或空文案。新增、改名或删除 key 时，四份组件语言包必须在同一提交内同步修改，并由契约测试阻塞不合规变更。
 - `widget.config.ts` 只声明稳定 ID、图标、分类、排序与数据契约，不得硬编码 `title` 或 `description`；界面文案统一从组件语言包读取。
 - 共用 hook、状态和列表正文放在 `src/widgets/kit/`，不要复制到每个组件目录。
+- 共用 `kit` 只能接收组件传入的 `MessageTranslator`，不得接收 `widgetId` 后自行查包，也不得使用 `useWidgetText` 等静默回退公共包的路径。
 - 新增组件只需要创建目录并补测试，不要修改 `registry.ts`。
 
 新增组件步骤：
@@ -129,12 +131,14 @@ export default function DemoBody() {
 ## 国际化
 
 - 小组件不得硬编码任何用户可见文案，包括标题、说明、加载/错误/空状态、按钮、提示、占位符、无障碍名称与 `document.title`。
-- 正文与设置统一使用 `useWidgetI18n<typeof zhCNMessages>('<id>')`。它返回当前语言的小组件 `t`、`locale`、日期格式化方法与公共文案回退；`t()` 的键由组件自己的语言包推导。
+- 正文、设置与组件私有子模块统一使用 `useWidgetI18n<typeof zhCNMessages>('<id>')`。它返回当前语言的小组件 `t`、`locale` 与日期/数字格式化方法；`t()` 的 key 由组件自己的语言包推导，不得省略类型参数。
+- 每个组件必须直接绑定自己的语言包。即使正文复用了 `src/widgets/kit/` 中的共享实现，也应先在组件入口调用 `useWidgetI18n`，再把翻译函数传给共享实现；共享实现不得再通过 `widgetId` 查语言包。
 - 组件主动抛出的可展示错误使用 `LocalizedError(t(...))`；捕获未知异常时使用 `localizedErrorMessage(error, t('对应兜底文案'))`，不得把第三方 API 或浏览器原始 `error.message` 直接展示给用户。
 - `meta.title` 是卡片标题与新增菜单名称，`meta.description` 是新增菜单提示；注册表通过组件 ID 读取对应语言包，不读取 `widget.config.ts` 中的硬编码文字。
 - 不翻译持久化值、用户输入、URL、API 原始字段或领域稳定值。需要本地化显示时，保留稳定值并增加显示翻译，例如 `pageLabel()`、`wallpaperItemTitle()` 与 `engineDisplayName()`。
 - 动态拼接日期、数字、星期与相对时间时优先使用 `locale` 配合 `Intl`，不要用中文模板拼英文。
-- 语言包键必须四语一致；占位符名称必须一致；英文等语言的复数规则使用 `Intl.PluralRules` 可识别的 `one`/`other` 等键。
+- 语言包 key 必须四语完全一致，不允许缺失、多余或空文案；占位符名称必须一致；英文等语言的复数规则使用 `Intl.PluralRules` 可识别的 `one`/`other` 等键。
+- 直接调用 `t('字面量 key')` 时由 TypeScript 校验 key 是否存在；`src/test/i18n-contract.test.ts` 校验四语包结构，`src/test/widget-registry-contract.test.ts` 校验每个组件直连自己的类型化语言包并禁止 `useWidgetText` 静默回退。
 
 ## 数据读写
 

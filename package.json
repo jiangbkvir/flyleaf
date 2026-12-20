@@ -1,7 +1,7 @@
 {
   "name": "homepage",
   "private": true,
-  "version": "3.1.0",
+  "version": "3.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,9 @@
     "preview": "vite preview",
     "preview:headers": "node scripts/static-preview-server.mjs",
     "smoke": "node scripts/smoke-preview.mjs",
+    "store:validate": "node scripts/store-listing/validate.mjs",
+    "store:screenshots": "node scripts/store-listing/screenshots.mjs",
+    "store:sync": "node scripts/store-listing/sync.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:watch": "vitest",

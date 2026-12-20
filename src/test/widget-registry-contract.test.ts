@@ -10,11 +10,30 @@ import type { WidgetDefinition } from '@/widgets/types'
 const widgetsRoot = join(process.cwd(), 'src/widgets')
 const componentsRoot = join(widgetsRoot, 'components')
 const BODY_SPECIFIER = /^\.\/body(?:\.tsx?)?$/
+const COMPONENT_SOURCE = /\.(?:ts|tsx)$/
 
 function widgetFolders(): string[] {
   return readdirSync(componentsRoot).filter((name) =>
     statSync(join(componentsRoot, name)).isDirectory(),
   )
+}
+
+function componentSourceFiles(folder: string): string[] {
+  const files: string[] = []
+
+  function visit(directory: string) {
+    for (const name of readdirSync(directory)) {
+      const path = join(directory, name)
+      if (statSync(path).isDirectory()) {
+        if (name !== 'i18n') visit(path)
+      } else if (COMPONENT_SOURCE.test(name) && !name.includes('.test.')) {
+        files.push(path)
+      }
+    }
+  }
+
+  visit(join(componentsRoot, folder))
+  return files
 }
 
 function parseSource(path: string): ts.SourceFile {
@@ -127,6 +146,50 @@ function hasStaticBodyReference(source: ts.SourceFile): boolean {
   return found
 }
 
+interface WidgetI18nCall {
+  widgetId: string | null
+  typed: boolean
+  hasArguments: boolean
+}
+
+function widgetI18nCalls(source: ts.SourceFile): WidgetI18nCall[] {
+  const calls: WidgetI18nCall[] = []
+
+  walk(source, (node) => {
+    if (
+      !ts.isCallExpression(node) ||
+      !ts.isIdentifier(node.expression) ||
+      node.expression.text !== 'useWidgetI18n'
+    ) {
+      return
+    }
+    const argument = node.arguments[0]
+    calls.push({
+      widgetId:
+        argument && ts.isStringLiteralLike(argument) ? argument.text : null,
+      typed: Boolean(node.typeArguments?.length),
+      hasArguments: Boolean(argument),
+    })
+  })
+
+  return calls
+}
+
+function callsApi(source: ts.SourceFile, apiName: string): boolean {
+  let found = false
+
+  walk(source, (node) => {
+    if (found || !ts.isCallExpression(node)) return
+    found =
+      (ts.isIdentifier(node.expression) &&
+        node.expression.text === apiName) ||
+      (ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === apiName)
+  })
+
+  return found
+}
+
 function definition(id: string): WidgetDefinition {
   return {
     id,
@@ -210,6 +273,43 @@ describe('小组件目录契约', () => {
       for (const locale of locales) {
         const path = join(componentsRoot, folder, 'i18n', `${locale}.ts`)
         expect(existsSync(path), `${folder} 缺少 ${locale} 语言包`).toBe(true)
+      }
+    }
+  })
+
+  it('每个组件都直接绑定自己的类型化语言包，禁止静默回退', () => {
+    for (const folder of widgetFolders()) {
+      const sources = componentSourceFiles(folder)
+      expect(sources.length, `${folder} 缺少实现文件`).toBeGreaterThan(0)
+
+      const calls = sources.flatMap((path) =>
+        widgetI18nCalls(parseSource(path)),
+      )
+      expect(
+        calls.length,
+        `${folder} 必须直接调用 useWidgetI18n`,
+      ).toBeGreaterThan(0)
+
+      for (const call of calls) {
+        expect(
+          call.hasArguments,
+          `${folder} 的 useWidgetI18n 必须传入组件 id`,
+        ).toBe(true)
+        expect(
+          call.widgetId,
+          `${folder} 的 useWidgetI18n 必须绑定自己的语言包`,
+        ).toBe(folder)
+        expect(
+          call.typed,
+          `${folder} 的 useWidgetI18n 必须带 typeof zh-CN 类型参数`,
+        ).toBe(true)
+      }
+
+      for (const path of sources) {
+        expect(
+          callsApi(parseSource(path), 'useWidgetText'),
+          `${folder} 不得通过 useWidgetText 回退到公共语言包`,
+        ).toBe(false)
       }
     }
   })

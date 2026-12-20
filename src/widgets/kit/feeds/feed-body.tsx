@@ -8,7 +8,6 @@ import { skeletonCount } from '@/widgets/kit/fit'
 import { WidgetRefreshButton } from '@/widgets/kit/refresh-button'
 import { useCardViewport } from '@/widgets/kit/viewport'
 import { useSixtyFeed } from '@/widgets/kit/use-sixty-feed'
-import { useWidgetText } from '@/widgets/kit/use-widget-text'
 
 export function Skeleton({ count = 5 }: { count?: number }) {
   return (
@@ -126,8 +125,14 @@ export function FeedBody({
   )
 }
 
-export function FeedWidgetBody({ feed }: { feed: SixtyFeed }) {
-  const t = useWidgetText(feed.id)
+export function FeedWidgetBody({
+  feed,
+  translate,
+}: {
+  feed: SixtyFeed
+  translate: MessageTranslator
+}) {
+  const t = translate
   const { loading, refreshing, error, data, retry } = useSixtyFeed(feed, t)
   return (
     <FeedBody
@@ -143,8 +148,14 @@ export function FeedWidgetBody({ feed }: { feed: SixtyFeed }) {
   )
 }
 
-export function FeedWidgetBodyById({ feedId }: { feedId: string }) {
+export function FeedWidgetBodyById({
+  feedId,
+  translate,
+}: {
+  feedId: string
+  translate: MessageTranslator
+}) {
   const feed = SIXTY_FEEDS.find((item) => item.id === feedId)
   if (!feed) return null
-  return <FeedWidgetBody feed={feed} />
+  return <FeedWidgetBody feed={feed} translate={translate} />
 }
