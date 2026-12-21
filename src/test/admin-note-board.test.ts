@@ -5,9 +5,8 @@ import {
   NOTE_INK_DARK,
   NOTE_INK_LIGHT,
   boardPointToPixels,
-  deriveNoteTitle,
   moveBoardPoint,
-  noteShowsTitle,
+  noteBodyExcerpt,
   pixelsToBoardPoint,
   randomNotePlacement,
   readableNoteInk,
@@ -18,7 +17,6 @@ import {
 function makeNote(overrides: Partial<AdminNote> = {}): AdminNote {
   return {
     id: 'note_0000000000000001',
-    title: '留言标题',
     body: '留言正文',
     version: 1,
     createdAt: 1,
@@ -104,22 +102,11 @@ describe('便利贴随机位置与样式', () => {
   })
 })
 
-describe('便利贴标题与黑板坐标', () => {
-  it('标题取首行非空文本并限制为 80 字', () => {
-    expect(deriveNoteTitle('\n  第一行公告  \n第二行正文')).toBe('第一行公告')
-    expect(deriveNoteTitle('   ')).toBe('便利贴')
-    expect(deriveNoteTitle('字'.repeat(100))).toHaveLength(80)
-  })
-
-  it('标题与正文首行一致时不重复展示标题', () => {
-    const body = '第一行公告\n第二行正文'
-    expect(
-      noteShowsTitle(makeNote({ title: deriveNoteTitle(body), body })),
-    ).toBe(false)
-    expect(
-      noteShowsTitle(makeNote({ title: '自定义标题', body })),
-    ).toBe(true)
-    expect(noteShowsTitle(makeNote({ title: '   ', body }))).toBe(false)
+describe('便利贴正文摘要与黑板坐标', () => {
+  it('正文摘要合并空白并限制长度', () => {
+    expect(noteBodyExcerpt('\n  第一行公告  \n第二行正文')).toBe('第一行公告 第二行正文')
+    expect(noteBodyExcerpt('   ')).toBe('')
+    expect(noteBodyExcerpt('字'.repeat(30))).toBe(`${'字'.repeat(24)}…`)
   })
 
   it('归一化坐标与像素坐标双向换算并限制在黑板内', () => {

@@ -76,4 +76,6 @@ npm run store:sync -- --apply
 
 扩展的自定义 60s API 使用可选主机权限。虽然 manifest 声明了 HTTPS 域名匹配范围，扩展只会在用户配置 API 地址并点击“授权域名”后申请该地址对应的单个 origin，不会预先请求所有网站访问权。
 
+扩展的书签导入同样使用可选权限。`extension/manifest.json` 只在 `optional_permissions` 中声明 `bookmarks`，不会在安装时强制收集；用户点击“一键导入浏览器书签”后才由该手势直接调用 `chrome.permissions.request()`，并在获权后读取书签树、展示可勾选的合并预览。扩展不读取浏览历史、打开的标签页或 Cookie；拒绝权限、取消预览或未勾选的内容不会写入或上传。发布校验脚本会断言 `bookmarks` 存在且仅存在于 `optional_permissions`，隐私政策和商店说明也必须同步描述该权限用途与撤销方式。
+
 API 参考：[使用 Chrome Web Store Publish API](https://developer.chrome.com/docs/webstore/using-api)。

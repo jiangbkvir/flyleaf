@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { useI18n } from '@/lib/i18n'
 import type { AdminNote } from '@/types'
+import { noteBodyExcerpt } from './model/note-board'
 
 export function AdminNoteDeleteDialog({
   note,
@@ -36,7 +37,9 @@ export function AdminNoteDeleteDialog({
         <DialogHeader>
           <DialogTitle>{t('adminNotes.delete.title')}</DialogTitle>
           <DialogDescription>
-            {t('adminNotes.delete.description', { title: note?.title ?? '' })}
+            {t('adminNotes.delete.description', {
+              body: note ? noteBodyExcerpt(note.body) : '',
+            })}
           </DialogDescription>
         </DialogHeader>
         {error ? (

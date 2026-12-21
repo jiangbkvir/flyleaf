@@ -47,6 +47,10 @@ export function GeneralSettings() {
           chromeFileRef={data.chromeFileRef}
           onFileChange={data.onFileChange}
           onChromeFileChange={data.onChromeFileChange}
+          onBrowserBookmarks={() => {
+            void data.onBrowserBookmarks()
+          }}
+          browserBookmarksLoading={data.browserBookmarksLoading}
           onDownloadBackup={data.downloadZipBackup}
         />
       </SettingsSection>
@@ -69,6 +73,8 @@ export function GeneralSettings() {
 
       <ChromeImportDialog
         pending={data.chromePending}
+        selectedIds={data.selectedBookmarkIds}
+        onSelectionChange={data.setSelectedBookmarkIds}
         onOpenChange={(open) => {
           if (!open) data.setChromePending(null)
         }}

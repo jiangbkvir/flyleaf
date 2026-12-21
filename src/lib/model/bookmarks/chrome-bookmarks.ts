@@ -25,19 +25,19 @@ export interface ChromeMergeResult {
   skippedLinks: number
 }
 
-interface NavFolder {
+export interface NavFolder {
   type: 'folder'
   title: string
   children: NavNode[]
 }
 
-interface NavLink {
+export interface NavLink {
   type: 'link'
   title: string
   href: string
 }
 
-type NavNode = NavFolder | NavLink
+export type NavNode = NavFolder | NavLink
 
 interface ParseState {
   seenUrls: Set<string>
@@ -47,6 +47,15 @@ interface ParseState {
 
 function decodeEntities(input: string): string {
   if (!input.includes('&')) return input
+  if (typeof document === 'undefined') {
+    return input
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+  }
   const textarea = document.createElement('textarea')
   textarea.innerHTML = input
   return textarea.value
@@ -215,6 +224,17 @@ export function parseChromeBookmarksHtml(
     })
   }
 
+  return parseBrowserBookmarkTree(sourceFolders, translate)
+}
+
+/**
+ * 解析浏览器书签 API 返回的统一节点树。
+ * 调用方负责选择作为分类的书签栏节点，解析器只负责转换、过滤和排序。
+ */
+export function parseBrowserBookmarkTree(
+  sourceFolders: Array<{ title: string; children: NavNode[] }>,
+  translate: MessageTranslator = translateCurrentMessage,
+): ChromeBookmarkParseResult {
   const state: ParseState = { seenUrls: new Set(), totalLinks: 0, skipped: 0 }
   const usedCategoryNames = new Set<string>()
   const usedCategoryIds = new Set<string>()
@@ -259,6 +279,27 @@ export function parseChromeBookmarksHtml(
     skipped: state.skipped,
     topLevelFolders,
   }
+}
+
+export function filterBookmarkImport(
+  categories: BookmarkCategory[],
+  selectedLinkIds: ReadonlySet<string>,
+): BookmarkCategory[] {
+  const filtered = categories
+    .map((category) => ({
+      ...category,
+      groups: category.groups
+        .map((group) => ({
+          ...group,
+          links: group.links.filter((link) => selectedLinkIds.has(link.id)),
+        }))
+        .filter((group) => group.links.length > 0)
+        .map((group, index) => ({ ...group, order: index })),
+    }))
+    .filter((category) => category.groups.length > 0)
+    .map((category, index) => ({ ...category, order: index }))
+
+  return reindexCategories(filtered)
 }
 
 function readFolder(root: ParentNode): NavNode[] {

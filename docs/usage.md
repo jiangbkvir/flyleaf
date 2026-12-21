@@ -22,6 +22,8 @@ Use the GitHub Pages edition for a no-account start page whose data stays in the
 
 The Chrome and Edge Chromium extension replaces the browser's new-tab page with Flyleaf. Its local configuration is separate from the web edition's browser storage. After signing in, account sync remains available.
 
+In the extension, **Import browser bookmarks** requests the optional `bookmarks` permission on demand and opens a merge preview. The hosted web edition does not show this action and continues to use bookmark HTML files.
+
 #### Install from the Chrome Web Store
 
 1. Open the [Flyleaf Chrome Web Store listing](https://chromewebstore.google.com/detail/kogojngabjhbfjiabciocdlbgimplaab).
@@ -98,6 +100,7 @@ When the deployment enables Turnstile, registration and sign-in include a human-
 - **Export backup** downloads a JSON file containing settings, search engines, categories, and sites.
 - **Import backup** supports both overwrite and merge modes.
 - **Import Chrome bookmarks** accepts Chrome's exported HTML file. Folders become categories and groups, categories with the same name are merged, and duplicate URLs are skipped.
+- **Import browser bookmarks (extension only)** requests the optional bookmarks permission after you click it, reads Bookmarks bar and Other bookmarks, and opens a merge preview. Expand categories and groups to choose individual bookmarks. Cancelling, denying permission, or leaving bookmarks unchecked writes nothing and never overwrites themes, search engines, layouts, or tool data.
 - **Restore defaults** clears local data and refreshes the page. It does not delete cloud data.
 
 ## Wallpapers, Themes, and Assets

@@ -1,5 +1,4 @@
 import type { AdminNote, AdminNoteStyle } from '@/types'
-import { translateCurrent } from '@/lib/i18n/current'
 import { hashAdminNoteId } from './note-visual'
 
 export const NOTE_COLORS = [
@@ -132,24 +131,9 @@ export function resolveNotePoint(
   }
 }
 
-export function deriveNoteTitle(
-  text: string,
-  fallback = translateCurrent('adminNotes.defaultTitle'),
-) {
-  const firstLine =
-    text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find(Boolean) ?? ''
-  return firstLine.slice(0, 80).trim() || fallback
-}
-
-export function noteShowsTitle(
-  note: AdminNote,
-  fallback = translateCurrent('adminNotes.defaultTitle'),
-) {
-  const title = note.title.trim()
-  return title.length > 0 && title !== deriveNoteTitle(note.body, fallback)
+export function noteBodyExcerpt(body: string, max = 24) {
+  const normalized = body.replace(/\s+/g, ' ').trim()
+  return normalized.length > max ? `${normalized.slice(0, max)}…` : normalized
 }
 
 export function boardPointToPixels(

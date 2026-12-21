@@ -8,7 +8,6 @@ export interface AdminNoteStyle {
 
 export interface AdminNote {
   id: string
-  title: string
   body: string
   version: number
   createdAt: number

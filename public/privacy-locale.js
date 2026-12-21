@@ -6,7 +6,7 @@
       localeLabel: '语言',
       metaDescription: '扉页 Flyleaf 浏览器扩展隐私政策',
       title: '扉页 Flyleaf 浏览器扩展隐私政策',
-      updated: '最后更新：2026 年 12 月 19 日',
+      updated: '最后更新：2026 年 12 月 21 日',
       intro:
         '扉页 Flyleaf 是个人导航与新标签页扩展。你可以不登录而在本机使用；只有选择登录连接账户后，数据才会通过扉页云端进行同步。',
       accessTitle: '扩展访问的数据',
@@ -22,14 +22,18 @@
         '使用天气定位功能时，浏览器会先请求定位授权；定位坐标会发送给 BigDataCloud 反向地理编码服务以取得地区名称。',
       accessLookup:
         '使用 IP 查询时，扩展会通过 60s 接口获取当前出口 IP，并把当前或手动输入的 IP 发送给 ipwho.is 解析归属地。手机号归属地组件使用随扩展打包的离线号段库，在本机完成解析，手机号不会上传。',
+      accessBookmarks:
+        '只有在你主动点击“一键导入浏览器书签”并授权后，扩展才会读取浏览器书签的标题、网址和目录结构。扩展不会读取浏览记录、已打开的标签页、Cookie 或其他浏览数据；你可以随时在 Chrome 扩展详情中撤销书签权限。',
       purposeTitle: '数据用途与分享',
       purpose:
         '本机数据用于展示和运行你的新标签页；登录后的数据仅用于账户同步、公开主页和你主动使用的媒体功能。扉页不出售这些数据，也不将其用于广告画像。搜索内容由你选择的搜索引擎接收；每日信息和壁纸请求会连接相应的数据服务。',
       history:
-        '扩展不会读取浏览历史或已打开的标签页，也不会把书签内容发送给搜索引擎，除非你主动打开或搜索相关网址。',
+        '扩展不会读取浏览历史、已打开的标签页或 Cookie，也不会把书签内容发送给搜索引擎，除非你主动打开或搜索相关网址。',
       storageTitle: '数据存储与保留',
       storageLocal:
         '未登录时，书签、设置和小组件数据保存在当前浏览器扩展的本地存储中。登录后，账号资料和同步数据保存在扉页 Cloudflare 服务中；扩展令牌保存在扩展本地。卸载扩展或清除浏览器扩展数据会删除本地副本。退出登录会撤销当前扩展会话，但不会自动删除云端账号资料。',
+      bookmarkImport:
+        '未在合并预览中勾选的书签不会写入扉页，也不会上传。确认导入后，勾选的书签按现有机制保存在本机；登录后跟随账户同步机制同步。',
       contactBefore: '你可以关闭公开主页或退出扩展账户。如需处理云端账号数据，请通过 ',
       contactLink: '扉页 GitHub 仓库',
       contactAfter: '联系维护者。',
@@ -46,7 +50,7 @@
       localeLabel: '語言',
       metaDescription: '扉頁 Flyleaf 瀏覽器擴充功能隱私政策',
       title: '扉頁 Flyleaf 瀏覽器擴充功能隱私政策',
-      updated: '最後更新：2026 年 12 月 19 日',
+      updated: '最後更新：2026 年 12 月 21 日',
       intro:
         '扉頁 Flyleaf 是個人導覽與新分頁擴充功能。你可以不登入而在本機使用；只有選擇登入連接帳戶後，資料才會透過扉頁雲端進行同步。',
       accessTitle: '擴充功能存取的資料',
@@ -62,14 +66,18 @@
         '使用天氣定位功能時，瀏覽器會先請求定位授權；定位座標會傳送給 BigDataCloud 反向地理編碼服務以取得地區名稱。',
       accessLookup:
         '使用 IP 查詢時，擴充功能會透過 60s 介面取得目前出口 IP，並把目前或手動輸入的 IP 傳送給 ipwho.is 解析歸屬地。手機號碼歸屬地小工具使用隨擴充功能打包的離線號段庫，在本機完成解析，手機號碼不會上傳。',
+      accessBookmarks:
+        '只有在你主動點擊「一鍵匯入瀏覽器書籤」並授權後，擴充功能才會讀取瀏覽器書籤的標題、網址和目錄結構。擴充功能不會讀取瀏覽記錄、已開啟的分頁、Cookie 或其他瀏覽資料；你可以隨時在 Chrome 擴充功能詳情中撤銷書籤權限。',
       purposeTitle: '資料用途與分享',
       purpose:
         '本機資料用於顯示和執行你的新分頁；登入後的資料僅用於帳戶同步、公開首頁和你主動使用的媒體功能。扉頁不出售這些資料，也不將其用於廣告畫像。搜尋內容由你選擇的搜尋引擎接收；每日資訊和桌布請求會連接相應的資料服務。',
       history:
-        '擴充功能不會讀取瀏覽記錄或已開啟的分頁，也不會把書籤內容傳送給搜尋引擎，除非你主動開啟或搜尋相關網址。',
+        '擴充功能不會讀取瀏覽記錄、已開啟的分頁或 Cookie，也不會把書籤內容傳送給搜尋引擎，除非你主動開啟或搜尋相關網址。',
       storageTitle: '資料儲存與保留',
       storageLocal:
         '未登入時，書籤、設定和小工具資料保存在目前瀏覽器擴充功能的本機儲存中。登入後，帳號資料和同步資料保存在扉頁 Cloudflare 服務中；擴充功能權杖保存在本機。解除安裝擴充功能或清除瀏覽器擴充功能資料會刪除本機副本。登出會撤銷目前擴充功能工作階段，但不會自動刪除雲端帳號資料。',
+      bookmarkImport:
+        '未在合併預覽中勾選的書籤不會寫入扉頁，也不會上傳。確認匯入後，勾選的書籤會依現有機制保存在本機；登入後跟隨帳戶同步機制同步。',
       contactBefore: '你可以關閉公開首頁或登出擴充功能帳戶。如需處理雲端帳號資料，請透過 ',
       contactLink: '扉頁 GitHub 儲存庫',
       contactAfter: '聯絡維護者。',
@@ -86,7 +94,7 @@
       localeLabel: 'Language',
       metaDescription: 'Flyleaf browser extension privacy policy',
       title: 'Flyleaf Browser Extension Privacy Policy',
-      updated: 'Last updated: December 19, 2026',
+      updated: 'Last updated: December 21, 2026',
       intro:
         'Flyleaf is a personal navigation and new-tab extension. You can use it locally without signing in; data is synchronized through Flyleaf Cloud only after you choose to connect an account.',
       accessTitle: 'Data accessed by the extension',
@@ -102,14 +110,18 @@
         'When you use weather location, the browser first asks for location permission. Coordinates are sent to the BigDataCloud reverse geocoding service to obtain a place name.',
       accessLookup:
         'For IP lookup, the extension obtains your current outbound IP through the 60s API and sends the current or manually entered IP to ipwho.is for location resolution. The phone number lookup widget uses an offline prefix database bundled with the extension, so phone numbers are resolved locally and are never uploaded.',
+      accessBookmarks:
+        'The extension reads browser bookmark titles, URLs, and folder structure only after you select “Import browser bookmarks” and grant permission. It does not read browsing history, open tabs, cookies, or other browsing data; you can revoke bookmark access at any time in Chrome extension details.',
       purposeTitle: 'How data is used and shared',
       purpose:
         'Local data is used to display and run your new tab. Data associated with an account is used only for synchronization, public homepages, and media features you choose to use. Flyleaf does not sell this data or use it for advertising profiles. Search terms are received by the search engine you select; daily information and wallpaper requests connect to their respective data services.',
       history:
-        'The extension does not read browsing history or open tabs, and it does not send bookmark content to search engines unless you open or search for a related URL yourself.',
+        'The extension does not read browsing history, open tabs, or cookies, and it does not send bookmark content to search engines unless you open or search for a related URL yourself.',
       storageTitle: 'Data storage and retention',
       storageLocal:
         'Without an account, bookmarks, settings, and widget data are stored in the local storage of the current browser extension. After signing in, account information and synchronized data are stored in the Flyleaf Cloudflare service, while the extension token remains local. Uninstalling the extension or clearing extension data deletes local copies. Signing out revokes the current extension session but does not automatically delete cloud account data.',
+      bookmarkImport:
+        'Bookmarks that you do not select in the merge preview are never written to Flyleaf or uploaded. After you confirm the import, selected bookmarks are stored locally using the existing storage mechanism and follow the existing account sync mechanism after you sign in.',
       contactBefore:
         'You can disable your public homepage or sign out of the extension account. To request handling of cloud account data, contact the maintainers through the ',
       contactLink: 'Flyleaf GitHub repository',
@@ -127,7 +139,7 @@
       localeLabel: '言語',
       metaDescription: 'Flyleaf ブラウザ拡張機能のプライバシーポリシー',
       title: 'Flyleaf ブラウザ拡張機能プライバシーポリシー',
-      updated: '最終更新：2026年12月19日',
+      updated: '最終更新：2026年12月21日',
       intro:
         'Flyleaf は個人用ナビゲーションと新しいタブページの拡張機能です。ログインせずにローカルで利用できます。アカウントを接続した場合に限り、データは Flyleaf クラウド経由で同期されます。',
       accessTitle: '拡張機能がアクセスするデータ',
@@ -143,14 +155,18 @@
         '天気の位置情報機能を使用すると、ブラウザが最初に位置情報の許可を求めます。座標は地域名を取得するため BigDataCloud の逆ジオコーディングサービスに送信されます。',
       accessLookup:
         'IP 検索では、拡張機能が 60s API から現在の送信元 IP を取得し、現在または手動入力した IP を位置情報解決のため ipwho.is に送信します。電話番号検索ウィジェットは拡張機能に同梱されたオフラインの番号帯データベースを使用するため、電話番号は端末内で解決され、アップロードされません。',
+      accessBookmarks:
+        'ブラウザのブックマークを読み込む操作を選択して許可した場合に限り、拡張機能はブックマークのタイトル、URL、フォルダ構成を読み取ります。閲覧履歴、開いているタブ、Cookie、その他の閲覧データは読み取りません。ブックマーク権限は Chrome の拡張機能の詳細からいつでも取り消せます。',
       purposeTitle: 'データの利用と共有',
       purpose:
         'ローカルデータは新しいタブページの表示と動作に使用されます。アカウントに関連するデータは、同期、公開ホームページ、利用を選択したメディア機能にのみ使用されます。Flyleaf はこれらのデータを販売せず、広告プロファイルにも使用しません。検索語は選択した検索エンジンに送信され、毎日の情報と壁紙のリクエストはそれぞれのデータサービスに接続します。',
       history:
-        '拡張機能は閲覧履歴や開いているタブを読み取らず、関連する URL を自ら開いたり検索したりしない限り、ブックマークの内容を検索エンジンに送信しません。',
+        '拡張機能は閲覧履歴、開いているタブ、Cookie を読み取らず、関連する URL を自ら開いたり検索したりしない限り、ブックマークの内容を検索エンジンに送信しません。',
       storageTitle: 'データの保存と保持',
       storageLocal:
         'アカウント未使用時、ブックマーク、設定、ウィジェットデータは現在のブラウザ拡張機能のローカルストレージに保存されます。ログイン後、アカウント情報と同期データは Flyleaf の Cloudflare サービスに保存され、拡張機能トークンはローカルに残ります。拡張機能を削除するか拡張機能データを消去するとローカルコピーが削除されます。ログアウトすると現在の拡張機能セッションは取り消されますが、クラウドのアカウントデータは自動削除されません。',
+      bookmarkImport:
+        '統合プレビューで選択しなかったブックマークは Flyleaf に書き込まれず、アップロードされません。読み込みを確定したブックマークは既存の仕組みでローカルに保存され、ログイン後は既存のアカウント同期で同期されます。',
       contactBefore:
         '公開ホームページを無効にするか、拡張機能アカウントからログアウトできます。クラウドアカウントデータの取り扱いについては、',
       contactLink: 'Flyleaf の GitHub リポジトリ',

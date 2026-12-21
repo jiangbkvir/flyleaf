@@ -12,7 +12,7 @@ import {
   moveBoardPoint,
   NOTE_MIN_HEIGHT,
   NOTE_WIDTH,
-  noteShowsTitle,
+  noteBodyExcerpt,
   readableNoteInk,
   resolveNoteVisual,
   type BoardPoint,
@@ -58,10 +58,12 @@ export function AdminNoteSticky({
   const [dragPoint, setDragPoint] = useState<BoardPoint | null>(null)
   const visual = resolveNoteVisual(note)
   const ink = readableNoteInk(visual.color)
-  const titleVisible = noteShowsTitle(note, t('adminNotes.defaultTitle'))
+  const excerpt = noteBodyExcerpt(note.body)
   const activePoint = dragPoint ?? point
   const pixel = boardPointToPixels(activePoint, boardWidth, boardHeight)
   const style: CSSProperties = {
+    fontFamily:
+      "'Kaiti SC', 'STKaiti', 'KaiTi', 'LXGW WenKai Note', cursive",
     position: 'absolute',
     left: pixel.left,
     top: pixel.top,
@@ -173,7 +175,7 @@ export function AdminNoteSticky({
             type="button"
             data-note-action
             className="flex size-7 items-center justify-center rounded-full text-current/80 transition hover:bg-black/15 hover:text-current"
-            aria-label={t('adminNotes.sticky.editLabel', { title: note.title })}
+            aria-label={t('adminNotes.sticky.editLabel', { body: excerpt })}
             title={t('adminNotes.sticky.edit')}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
@@ -187,9 +189,7 @@ export function AdminNoteSticky({
             type="button"
             data-note-action
             className="flex size-7 items-center justify-center rounded-full text-current/80 transition hover:bg-red-500/20 hover:text-current"
-            aria-label={t('adminNotes.sticky.deleteLabel', {
-              title: note.title,
-            })}
+            aria-label={t('adminNotes.sticky.deleteLabel', { body: excerpt })}
             title={t('adminNotes.sticky.delete')}
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
@@ -201,12 +201,9 @@ export function AdminNoteSticky({
           </button>
         </div>
       ) : null}
-      {titleVisible ? (
-        <h3 className="mb-1 break-words font-bold leading-[1.3]">
-          {note.title}
-        </h3>
-      ) : null}
-      <p className="whitespace-pre-wrap break-words">{note.body}</p>
+      <p className="admin-note-handwriting whitespace-pre-wrap break-words">
+        {note.body}
+      </p>
     </article>
   )
 }

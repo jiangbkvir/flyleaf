@@ -62,6 +62,9 @@ Browser storage is scoped to the current origin. The hosted site, GitHub Pages s
 - Import accepts the Netscape bookmark HTML exported by Chrome.
 - Top-level folders become categories. Nested folders become groups using `Parent / Child` names; same-name categories merge and duplicate URLs are skipped.
 - Import updates only `sites.categories`. Themes, search engines, and layouts are not overwritten. Non-HTTP(S) URLs and unsupported browser-internal links are ignored.
+- The browser extension also offers **Import browser bookmarks**. It requests the optional `bookmarks` permission only after an explicit click, then reads titles, URLs, and folders from Bookmarks bar and Other bookmarks while skipping Mobile bookmarks.
+- After permission is granted, a category/group/bookmark merge preview is always shown first. Only checked and confirmed items are written. Cancelling, denying permission, or leaving items unchecked writes and uploads nothing; permission can be revoked in Chrome extension details.
+- The extension does not read browsing history, open tabs, cookies, or other browsing data, and it performs no silent import, background monitoring, or automatic sync after installation.
 
 ## Security Model
 

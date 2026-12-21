@@ -18,7 +18,6 @@ const cachedSnapshotSchema = z.object({
   notes: z.array(
     z.object({
       id: z.string().min(1),
-      title: z.string().min(1).max(80),
       body: z.string().min(1).max(4000),
       version: z.number().int().positive(),
       createdAt: z.number().int().nonnegative(),

@@ -165,7 +165,6 @@ test('管理员可在留言板创建、拖动并删除便利贴', async ({ page 
       if (method === 'POST' && body) {
         const created = {
           id: 'e2e-note',
-          title: body.title,
           body: body.body,
           style: body.style,
           version: 1,
@@ -252,7 +251,6 @@ test('管理员可在留言板创建、拖动并删除便利贴', async ({ page 
   const sticky = page.locator('[data-admin-note-id="e2e-note"]')
   await expect(sticky).toContainText('公告：今晚维护')
   expect(requests.find((request) => request.method === 'POST')?.body).toMatchObject({
-    title: '公告：今晚维护',
     body: '公告：今晚维护',
     style: {
       color: '#9ad0ff',

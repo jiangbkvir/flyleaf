@@ -85,14 +85,12 @@ const regularUser = {
 
 function note(
   id: string,
-  title: string,
   body = `正文 ${id}`,
   version = 1,
   style?: AdminNote['style'],
 ): AdminNote {
   return {
     id,
-    title,
     body,
     version,
     createdAt: 1_700_000_000_000,
@@ -174,7 +172,7 @@ describe('管理员留言板界面', () => {
   ])('%s直接查看整块黑板且没有管理操作', async (_, user) => {
     notesApi.get.mockResolvedValue(
       snapshot(1, [
-        note('note-1', '例行维护', '周六凌晨进行维护。', 1, {
+        note('note-1', '周六凌晨进行维护。', 1, {
           color: '#ffe98a',
           fontSize: 16,
           x: 0.25,
@@ -186,7 +184,7 @@ describe('管理员留言板界面', () => {
 
     await openBoard(user)
 
-    expect(await screen.findByText('例行维护')).toBeInTheDocument()
+    expect(await screen.findByText('周六凌晨进行维护。')).toBeInTheDocument()
     expect(screen.getByText('周六凌晨进行维护。')).toBeInTheDocument()
     expect(
       screen.getByRole('region', { name: '便利贴黑板区' }),
@@ -196,10 +194,10 @@ describe('管理员留言板界面', () => {
     expect(screen.queryByLabelText('便利贴内容')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('字号')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: '编辑留言「例行维护」' }),
+      screen.queryByRole('button', { name: '编辑留言「周六凌晨进行维护。」' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: '删除留言「例行维护」' }),
+      screen.queryByRole('button', { name: '删除留言「周六凌晨进行维护。」' }),
     ).not.toBeInTheDocument()
 
     const sticky = stickyElement('note-1')
@@ -212,7 +210,7 @@ describe('管理员留言板界面', () => {
 
   it('管理员通过编辑台发布随机位置与样式的便利贴', async () => {
     notesApi.create.mockImplementation(async (input) => ({
-      note: note('note-created', input.title, input.body, 1, input.style),
+      note: note('note-created', input.body, 1, input.style),
       revision: 1,
     }))
     const interaction = await openBoard(adminUser)
@@ -239,7 +237,6 @@ describe('管理员留言板界面', () => {
       expect(notesApi.create).toHaveBeenCalledOnce()
     })
     const input = notesApi.create.mock.calls[0][0]
-    expect(input.title).toBe('周五晚十点更新。')
     expect(input.body).toBe('周五晚十点更新。')
     expect(input.style.color).toBe('#9ad0ff')
     expect(input.style.fontSize).toBe(22)
@@ -267,7 +264,7 @@ describe('管理员留言板界面', () => {
     ['⌘', { metaKey: true }],
   ])('管理员按 %s + Enter 快速贴便利贴', async (_, modifier) => {
     notesApi.create.mockImplementation(async (input) => ({
-      note: note('note-shortcut', input.title, input.body, 1, input.style),
+      note: note('note-shortcut', input.body, 1, input.style),
       revision: 1,
     }))
     const interaction = await openBoard(adminUser)
@@ -279,7 +276,6 @@ describe('管理员留言板界面', () => {
     await waitFor(() => {
       expect(notesApi.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: '快捷键公告',
           body: '快捷键公告',
           style: expect.objectContaining({
             color: '#ffe98a',
@@ -291,14 +287,14 @@ describe('管理员留言板界面', () => {
   })
 
   it('管理员拖动便利贴后仅提交坐标', async () => {
-    const original = note('note-1', '拖拽公告', '拖动我调整位置。', 1, {
+    const original = note('note-1', '拖动我调整位置。', 1, {
       color: '#ffe98a',
       fontSize: 16,
       x: 0.25,
       y: 0.25,
       rotation: 0,
     })
-    const moved = note('note-1', '拖拽公告', '拖动我调整位置。', 2, {
+    const moved = note('note-1', '拖动我调整位置。', 2, {
       color: '#ffe98a',
       fontSize: 16,
       x: 0.5,
@@ -309,7 +305,7 @@ describe('管理员留言板界面', () => {
     notesApi.update.mockResolvedValue({ note: moved, revision: 2 })
     await openBoard(adminUser)
 
-    expect(await screen.findByText('拖拽公告')).toBeInTheDocument()
+    expect(await screen.findByText('拖动我调整位置。')).toBeInTheDocument()
     const sticky = stickyElement('note-1')
     dragSticky(sticky, 98, 118)
 
@@ -324,21 +320,21 @@ describe('管理员留言板界面', () => {
   })
 
   it('拖动便利贴遇到版本冲突时自动刷新后重试', async () => {
-    const original = note('note-1', '拖拽公告', '拖动我调整位置。', 1, {
+    const original = note('note-1', '拖动我调整位置。', 1, {
       color: '#ffe98a',
       fontSize: 16,
       x: 0.25,
       y: 0.25,
       rotation: 0,
     })
-    const latest = note('note-1', '拖拽公告', '拖动我调整位置。', 2, {
+    const latest = note('note-1', '拖动我调整位置。', 2, {
       color: '#ffe98a',
       fontSize: 16,
       x: 0.3,
       y: 0.3,
       rotation: 0,
     })
-    const moved = note('note-1', '拖拽公告', '拖动我调整位置。', 3, {
+    const moved = note('note-1', '拖动我调整位置。', 3, {
       color: '#ffe98a',
       fontSize: 16,
       x: 0.5,
@@ -351,7 +347,7 @@ describe('管理员留言板界面', () => {
     notesCache.get.mockResolvedValue({
       schemaVersion: 1,
       notes: [
-        note('note-1', '缓存旧公告', '缓存中的旧内容。', 9, {
+        note('note-1', '缓存中的旧内容。', 9, {
           color: '#ffe98a',
           fontSize: 16,
           x: 0.8,
@@ -369,8 +365,8 @@ describe('管理员留言板界面', () => {
       .mockResolvedValueOnce({ note: moved, revision: 3 })
     await openBoard(adminUser)
 
-    expect(await screen.findByText('拖拽公告')).toBeInTheDocument()
-    expect(screen.queryByText('缓存旧公告')).not.toBeInTheDocument()
+    expect(await screen.findByText('拖动我调整位置。')).toBeInTheDocument()
+    expect(screen.queryByText('缓存中的旧内容。')).not.toBeInTheDocument()
     dragSticky(stickyElement('note-1'), 98, 118)
 
     await waitFor(() => {
@@ -389,7 +385,7 @@ describe('管理员留言板界面', () => {
   })
 
   it('管理员删除留言后立即移除并刷新黑板', async () => {
-    const original = note('note-1', '待删除公告', '删除后不应继续显示。')
+    const original = note('note-1', '删除后不应继续显示。')
     const refreshed = deferred<AdminNotesSnapshot>()
     notesApi.get
       .mockResolvedValueOnce(snapshot(9, [original]))
@@ -397,9 +393,9 @@ describe('管理员留言板界面', () => {
     notesApi.remove.mockResolvedValue({ ok: true, revision: 2 })
     const interaction = await openBoard(adminUser)
 
-    expect(await screen.findByText('待删除公告')).toBeInTheDocument()
+    expect(await screen.findByText('删除后不应继续显示。')).toBeInTheDocument()
     await interaction.click(
-      screen.getByRole('button', { name: '删除留言「待删除公告」' }),
+      screen.getByRole('button', { name: '删除留言「删除后不应继续显示。」' }),
     )
     const dialog = await screen.findByRole('dialog', {
       name: '删除这条留言？',
@@ -414,7 +410,7 @@ describe('管理员留言板界面', () => {
         screen.queryByRole('dialog', { name: '删除这条留言？' }),
       ).not.toBeInTheDocument()
     })
-    expect(screen.queryByText('待删除公告')).not.toBeInTheDocument()
+    expect(screen.queryByText('删除后不应继续显示。')).not.toBeInTheDocument()
     expect(notesApi.get).toHaveBeenCalledTimes(2)
 
     refreshed.resolve(snapshot(10, []))
@@ -426,7 +422,7 @@ describe('管理员留言板界面', () => {
   })
 
   it('删除返回 404 时按已删除处理并刷新', async () => {
-    const original = note('note-1', '早已删除', '其他设备已经删除了这条留言。')
+    const original = note('note-1', '其他设备已经删除了这条留言。')
     notesApi.get
       .mockResolvedValueOnce(snapshot(4, [original]))
       .mockResolvedValueOnce(snapshot(5, []))
@@ -435,9 +431,9 @@ describe('管理员留言板界面', () => {
     )
     const interaction = await openBoard(adminUser)
 
-    expect(await screen.findByText('早已删除')).toBeInTheDocument()
+    expect(await screen.findByText('其他设备已经删除了这条留言。')).toBeInTheDocument()
     await interaction.click(
-      screen.getByRole('button', { name: '删除留言「早已删除」' }),
+      screen.getByRole('button', { name: '删除留言「其他设备已经删除了这条留言。」' }),
     )
     const dialog = await screen.findByRole('dialog', {
       name: '删除这条留言？',
@@ -452,7 +448,7 @@ describe('管理员留言板界面', () => {
       ).not.toBeInTheDocument()
       expect(notesApi.get).toHaveBeenCalledTimes(2)
     })
-    expect(screen.queryByText('早已删除')).not.toBeInTheDocument()
+    expect(screen.queryByText('其他设备已经删除了这条留言。')).not.toBeInTheDocument()
     expect(
       screen.queryByText('这条留言不存在或已被删除'),
     ).not.toBeInTheDocument()
@@ -463,7 +459,7 @@ describe('管理员留言板界面', () => {
     const network = deferred<AdminNotesSnapshot>()
     notesCache.get.mockResolvedValue({
       schemaVersion: 1,
-      notes: [note('cached', '缓存公告', '这是上次看到的内容。')],
+      notes: [{ ...note('cached', '这是上次看到的内容。'), title: '旧版标题' }],
       revision: 1,
       fetchedAt: 1_700_000_000_000,
     })
@@ -471,51 +467,47 @@ describe('管理员留言板界面', () => {
 
     await openBoard(null)
 
-    expect(await screen.findByText('缓存公告')).toBeInTheDocument()
+    expect(await screen.findByText('这是上次看到的内容。')).toBeInTheDocument()
     expect(screen.getByText('这是上次看到的内容。')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '正在刷新留言' })).toBeDisabled()
     expect(notesApi.get).toHaveBeenCalledOnce()
 
-    network.resolve(snapshot(2, [note('latest', '最新公告', '网络内容已更新。')]))
-    expect(await screen.findByText('最新公告')).toBeInTheDocument()
-    expect(screen.queryByText('缓存公告')).not.toBeInTheDocument()
+    network.resolve(snapshot(2, [note('latest', '网络内容已更新。')]))
+    expect(await screen.findByText('网络内容已更新。')).toBeInTheDocument()
+    expect(screen.queryByText('这是上次看到的内容。')).not.toBeInTheDocument()
     expect(screen.getByText('网络内容已更新。')).toBeInTheDocument()
   })
 
   it('管理员编辑留言后提交最新版本', async () => {
     notesApi.get.mockResolvedValue(
-      snapshot(1, [note('note-1', '维护通知', '旧正文', 1)]),
+      snapshot(1, [note('note-1', '旧正文', 1)]),
     )
-    const updated = note('note-1', '更新后的标题', '更新后的正文', 2)
+    const updated = note('note-1', '更新后的正文', 2)
     notesApi.update.mockResolvedValue({ note: updated, revision: 2 })
     const interaction = await openBoard(adminUser)
 
-    expect(await screen.findByText('维护通知')).toBeInTheDocument()
+    expect(await screen.findByText('旧正文')).toBeInTheDocument()
     await interaction.click(
-      screen.getByRole('button', { name: '编辑留言「维护通知」' }),
+      screen.getByRole('button', { name: '编辑留言「旧正文」' }),
     )
     const editor = await screen.findByRole('dialog', { name: '编辑留言' })
-    await interaction.clear(within(editor).getByLabelText('标题'))
-    await interaction.type(within(editor).getByLabelText('标题'), '更新后的标题')
     await interaction.clear(within(editor).getByLabelText('正文'))
     await interaction.type(within(editor).getByLabelText('正文'), '更新后的正文')
     await interaction.click(within(editor).getByRole('button', { name: '保存修改' }))
 
     await waitFor(() => {
       expect(notesApi.update).toHaveBeenCalledWith('note-1', {
-        title: '更新后的标题',
         body: '更新后的正文',
         version: 1,
       })
     })
-    expect(await screen.findByText('更新后的标题')).toBeInTheDocument()
     expect(screen.getByText('更新后的正文')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: '编辑留言' })).not.toBeInTheDocument()
   })
 
   it('保存冲突后刷新最新内容，并保留不可再次提交的草稿', async () => {
-    const original = note('note-1', '维护通知', '旧正文', 1)
-    const latest = note('note-1', '版本已更新', '其他设备保存的正文', 2)
+    const original = note('note-1', '旧正文', 1)
+    const latest = note('note-1', '其他设备保存的正文', 2)
     notesApi.get
       .mockResolvedValueOnce(snapshot(1, [original]))
       .mockResolvedValueOnce(snapshot(2, [latest]))
@@ -524,9 +516,9 @@ describe('管理员留言板界面', () => {
     )
     const interaction = await openBoard(adminUser)
 
-    expect(await screen.findByText('维护通知')).toBeInTheDocument()
+    expect(await screen.findByText('旧正文')).toBeInTheDocument()
     await interaction.click(
-      screen.getByRole('button', { name: '编辑留言「维护通知」' }),
+      screen.getByRole('button', { name: '编辑留言「旧正文」' }),
     )
     const editor = await screen.findByRole('dialog', { name: '编辑留言' })
     const body = within(editor).getByLabelText('正文')
@@ -538,7 +530,7 @@ describe('管理员留言板界面', () => {
       expect(notesApi.get).toHaveBeenCalledTimes(2)
     })
     expect(toastMocks.error).not.toHaveBeenCalled()
-    expect(await screen.findByText('版本已更新')).toBeInTheDocument()
+    expect(await screen.findByText('其他设备保存的正文')).toBeInTheDocument()
     expect(screen.getByText('其他设备保存的正文')).toBeInTheDocument()
     expect(body).toHaveValue('这是尚未保存的草稿')
     expect(body).toBeDisabled()

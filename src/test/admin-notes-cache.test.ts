@@ -38,10 +38,9 @@ import {
 
 const CACHE_KEY = 'public:v1'
 
-function note(id: string, title = `留言 ${id}`): AdminNote {
+function note(id: string): AdminNote {
   return {
     id,
-    title,
     body: `正文 ${id}`,
     version: 1,
     createdAt: 1_700_000_000_000,
@@ -164,13 +163,40 @@ describe('管理员留言缓存', () => {
   it('非法缓存视为未命中并被清理', async () => {
     cacheState.data.set(CACHE_KEY, {
       schemaVersion: 1,
-      notes: [{ id: '', title: 1 }],
+      notes: [{ id: '', body: 1 }],
       revision: 4,
       fetchedAt: 1_000,
     })
 
     await expect(getAdminNotesCache()).resolves.toBeNull()
     expect(cacheState.data.has(CACHE_KEY)).toBe(false)
+  })
+
+  it('旧缓存中的标题字段会被忽略且正文仍可读取', async () => {
+    cacheState.data.set(CACHE_KEY, {
+      ...snapshot(1),
+      schemaVersion: 1,
+      fetchedAt: 1_000,
+      notes: [
+        {
+          id: 'legacy-note',
+          title: '旧标题',
+          body: '旧正文',
+          version: 1,
+          createdAt: 1_700_000_000_000,
+          updatedAt: 1_700_000_000_000,
+        },
+      ],
+    })
+
+    const cached = await getAdminNotesCache()
+    expect(cached?.notes[0]).toEqual({
+      id: 'legacy-note',
+      body: '旧正文',
+      version: 1,
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_000_000,
+    })
   })
 
   it('非法便利贴样式会导致缓存失效并被清理', async () => {

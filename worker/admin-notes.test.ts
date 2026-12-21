@@ -21,7 +21,6 @@ interface StoredRateLimit {
 
 interface PublicNote {
   id: string
-  title: string
   body: string
   version: number
   createdAt: number
@@ -196,7 +195,7 @@ class AdminNotesStatement {
     const query = this.query
     if (
       query.startsWith(
-        'SELECT id, title, body, version, created_at, updated_at, style FROM admin_notes',
+        'SELECT id, body, version, created_at, updated_at, style FROM admin_notes',
       )
     ) {
       const notes = [...this.database.notes.values()]
@@ -207,7 +206,6 @@ class AdminNotesStatement {
         )
         .map((note) => ({
           id: note.id,
-          title: note.title,
           body: note.body,
           version: note.version,
           created_at: note.created_at,
@@ -309,7 +307,7 @@ function seedNote(
   const note: AdminNoteRow = {
     id: 'note_0000000000000001',
     author_user_id: 'admin-1',
-    title: '标题',
+    title: '正文',
     body: '正文',
     version: 1,
     created_at: 1,
@@ -328,17 +326,14 @@ describe('管理员笔记公开读取', () => {
     database.revision = 7
     seedNote(database, {
       id: 'note_0000000000000002',
-      title: '较早',
       updated_at: 100,
     })
     seedNote(database, {
       id: 'note_0000000000000003',
-      title: '较新',
       updated_at: 300,
     })
     seedNote(database, {
       id: 'note_0000000000000004',
-      title: '已删除',
       updated_at: 400,
       deleted_at: 500,
     })
@@ -358,7 +353,6 @@ describe('管理员笔记公开读取', () => {
     ])
     expect(payload.notes[0]).toEqual({
       id: 'note_0000000000000003',
-      title: '较新',
       body: '正文',
       version: 1,
       createdAt: 1,
@@ -369,7 +363,6 @@ describe('管理员笔记公开读取', () => {
         'body',
         'createdAt',
         'id',
-        'title',
         'updatedAt',
         'version',
       ])
@@ -379,12 +372,12 @@ describe('管理员笔记公开读取', () => {
 
 describe('管理员笔记写入权限', () => {
   it.each([
-    ['创建', 'POST', '/api/admin-notes', { title: '标题', body: '正文' }],
+    ['创建', 'POST', '/api/admin-notes', { body: '正文' }],
     [
       '更新',
       'PATCH',
       '/api/admin-notes/note_0000000000000001',
-      { title: '标题', version: 1 },
+      { body: '正文', version: 1 },
     ],
     [
       '删除',
@@ -407,12 +400,12 @@ describe('管理员笔记写入权限', () => {
   })
 
   it.each([
-    ['创建', 'POST', '/api/admin-notes', { title: '标题', body: '正文' }],
+    ['创建', 'POST', '/api/admin-notes', { body: '正文' }],
     [
       '更新',
       'PATCH',
       '/api/admin-notes/note_0000000000000001',
-      { title: '标题', version: 1 },
+      { body: '正文', version: 1 },
     ],
     [
       '删除',
@@ -429,7 +422,7 @@ describe('管理员笔记写入权限', () => {
     expect(response.status).toBe(403)
     expect(await response.json()).toMatchObject({ code: 'forbidden' })
     expect(database.notes.get('note_0000000000000001')).toMatchObject({
-      title: '标题',
+      title: '正文',
       version: 1,
       deleted_at: null,
     })
@@ -444,7 +437,7 @@ describe('管理员笔记创建', () => {
       env,
       '/api/admin-notes',
       'POST',
-      { title: '  发布公告  ', body: '  正文内容  ' },
+      { body: '  正文内容  ' },
       ADMIN_COOKIE,
     )
 
@@ -452,7 +445,6 @@ describe('管理员笔记创建', () => {
     const payload = (await response.json()) as NoteResponse
     expect(payload.note.id).toMatch(/^note_[a-f0-9]{16}$/)
     expect(payload.note).toMatchObject({
-      title: '发布公告',
       body: '正文内容',
       version: 1,
     })
@@ -462,13 +454,12 @@ describe('管理员笔记创建', () => {
       'body',
       'createdAt',
       'id',
-      'title',
       'updatedAt',
       'version',
     ])
     expect(database.notes.get(payload.note.id)).toMatchObject({
       author_user_id: admin.id,
-      title: '发布公告',
+      title: '正文内容',
       body: '正文内容',
       version: 1,
       deleted_at: null,
@@ -484,7 +475,7 @@ describe('管理员笔记创建', () => {
         env,
         '/api/admin-notes',
         'POST',
-        { title: `标题 ${index}`, body: '正文' },
+        { body: '正文' },
         ADMIN_COOKIE,
       )
       expect(response.status).toBe(201)
@@ -494,7 +485,7 @@ describe('管理员笔记创建', () => {
       env,
       '/api/admin-notes',
       'POST',
-      { title: '超限', body: '正文' },
+      { body: '超限' },
       ADMIN_COOKIE,
     )
 
@@ -505,7 +496,7 @@ describe('管理员笔记创建', () => {
       env,
       '/api/admin-notes/note_0000000000000001',
       'PATCH',
-      { title: '超限更新', version: 1 },
+      { body: '超限更新', version: 1 },
       ADMIN_COOKIE,
     )
     expect(updateLimited.status).toBe(429)
@@ -526,7 +517,7 @@ describe('管理员笔记更新', () => {
     const { database, env } = await makeEnvironment()
     seedNote(database, {
       version: 2,
-      title: '旧标题',
+      title: '旧正文',
       body: '旧正文',
       updated_at: 10,
     })
@@ -536,7 +527,7 @@ describe('管理员笔记更新', () => {
       env,
       '/api/admin-notes/note_0000000000000001',
       'PATCH',
-      { title: '  新标题  ', version: 2 },
+      { body: '  新正文  ', version: 2 },
       ADMIN_COOKIE,
     )
 
@@ -544,14 +535,13 @@ describe('管理员笔记更新', () => {
     const payload = (await response.json()) as NoteResponse
     expect(payload.note).toMatchObject({
       id: 'note_0000000000000001',
-      title: '新标题',
-      body: '旧正文',
+      body: '新正文',
       version: 3,
     })
     expect(payload.revision).toBe(6)
     expect(database.notes.get('note_0000000000000001')).toMatchObject({
-      title: '新标题',
-      body: '旧正文',
+      title: '新正文',
+      body: '新正文',
       version: 3,
     })
     expect(database.notes.get('note_0000000000000001')?.updated_at).toBeGreaterThan(10)
@@ -560,14 +550,13 @@ describe('管理员笔记更新', () => {
       env,
       '/api/admin-notes/note_0000000000000001',
       'PATCH',
-      { body: '  新正文  ', version: 3 },
+      { body: '  更新后的正文  ', version: 3 },
       ADMIN_COOKIE,
     )
     expect(bodyOnly.status).toBe(200)
     expect(await bodyOnly.json()).toMatchObject({
       note: {
-        title: '新标题',
-        body: '新正文',
+        body: '更新后的正文',
         version: 4,
       },
       revision: 7,
@@ -578,7 +567,6 @@ describe('管理员笔记更新', () => {
     const { database, env } = await makeEnvironment()
     seedNote(database, {
       version: 2,
-      title: '设备一标题',
       body: '设备一正文',
       updated_at: 20,
     })
@@ -588,7 +576,7 @@ describe('管理员笔记更新', () => {
       env,
       '/api/admin-notes/note_0000000000000001',
       'PATCH',
-      { title: '设备二标题', version: 1 },
+      { body: '设备二正文', version: 1 },
       ADMIN_COOKIE,
     )
 
@@ -598,13 +586,12 @@ describe('管理员笔记更新', () => {
       code: 'version_conflict',
       note: {
         id: 'note_0000000000000001',
-        title: '设备一标题',
         body: '设备一正文',
         version: 2,
       },
     })
     expect(database.notes.get('note_0000000000000001')).toMatchObject({
-      title: '设备一标题',
+      body: '设备一正文',
       version: 2,
     })
     expect(database.revision).toBe(3)
@@ -617,7 +604,7 @@ describe('管理员笔记更新', () => {
       env,
       '/api/admin-notes/note_ffffffffffffffff',
       'PATCH',
-      { title: '标题', version: 1 },
+      { body: '正文', version: 1 },
       ADMIN_COOKIE,
     )
 
@@ -659,7 +646,7 @@ describe('管理员笔记删除', () => {
 
   it('删除版本不一致时返回冲突与最新笔记', async () => {
     const { database, env } = await makeEnvironment()
-    seedNote(database, { version: 4, title: '保留标题' })
+    seedNote(database, { version: 4, title: '保留正文' })
 
     const response = await request(
       env,
@@ -670,7 +657,7 @@ describe('管理员笔记删除', () => {
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({
       code: 'version_conflict',
-      note: { version: 4, title: '保留标题' },
+      note: { version: 4, body: '正文' },
     })
     expect(database.notes.get('note_0000000000000001')).toMatchObject({
       version: 4,
@@ -718,7 +705,6 @@ describe('管理员笔记样式', () => {
       'body',
       'createdAt',
       'id',
-      'title',
       'updatedAt',
       'version',
     ])
@@ -732,7 +718,6 @@ describe('管理员笔记样式', () => {
       '/api/admin-notes',
       'POST',
       {
-        title: '彩色便利贴',
         body: '正文',
         style: {
           color: '#9AD0FF',
@@ -795,28 +780,25 @@ describe('管理员笔记样式', () => {
 
 describe('管理员笔记输入校验', () => {
   it.each([
-    ['空标题', { title: '   ', body: '正文' }, 'invalid_title'],
-    ['超长标题', { title: '字'.repeat(81), body: '正文' }, 'invalid_title'],
-    ['非文本标题', { title: 123, body: '正文' }, 'invalid_title'],
-    ['空正文', { title: '标题', body: '   ' }, 'invalid_body'],
-    ['超长正文', { title: '标题', body: '字'.repeat(4001) }, 'invalid_body'],
-    ['空样式', { title: '标题', body: '正文', style: {} }, 'invalid_style'],
+    ['空正文', { body: '   ' }, 'invalid_body'],
+    ['超长正文', { body: '字'.repeat(4001) }, 'invalid_body'],
+    ['空样式', { body: '正文', style: {} }, 'invalid_style'],
     [
       '越界位置',
-      { title: '标题', body: '正文', style: { x: 2 } },
+      { body: '正文', style: { x: 2 } },
       'invalid_style',
     ],
     [
       '非法颜色',
-      { title: '标题', body: '正文', style: { color: 'red' } },
+      { body: '正文', style: { color: 'red' } },
       'invalid_style',
     ],
     [
       '未知样式字段',
-      { title: '标题', body: '正文', style: { shadow: true } },
+      { body: '正文', style: { shadow: true } },
       'invalid_style',
     ],
-    ['缺少字段', {}, 'invalid_title'],
+    ['缺少字段', {}, 'invalid_body'],
   ])('创建时拒绝%s', async (_label, body, code) => {
     const { database, env } = await makeEnvironment()
 
@@ -834,12 +816,11 @@ describe('管理员笔记输入校验', () => {
   })
 
   it.each([
-    ['缺少版本', { title: '标题' }, 'invalid_version'],
-    ['版本为零', { title: '标题', version: 0 }, 'invalid_version'],
-    ['版本非整数', { title: '标题', version: 1.5 }, 'invalid_version'],
-    ['版本非数字', { title: '标题', version: 'abc' }, 'invalid_version'],
+    ['缺少版本', { body: '正文' }, 'invalid_version'],
+    ['版本为零', { body: '正文', version: 0 }, 'invalid_version'],
+    ['版本非整数', { body: '正文', version: 1.5 }, 'invalid_version'],
+    ['版本非数字', { body: '正文', version: 'abc' }, 'invalid_version'],
     ['没有更新字段', { version: 1 }, 'invalid_note'],
-    ['超长标题', { title: '字'.repeat(81), version: 1 }, 'invalid_title'],
     ['空正文', { body: '   ', version: 1 }, 'invalid_body'],
     ['非法样式', { style: { fontSize: 99 }, version: 1 }, 'invalid_style'],
   ])('更新时拒绝%s', async (_label, body, code) => {
@@ -857,7 +838,6 @@ describe('管理员笔记输入校验', () => {
     expect(response.status).toBe(400)
     expect(await response.json()).toMatchObject({ code })
     expect(database.notes.get('note_0000000000000001')).toMatchObject({
-      title: '标题',
       body: '正文',
       version: 1,
     })

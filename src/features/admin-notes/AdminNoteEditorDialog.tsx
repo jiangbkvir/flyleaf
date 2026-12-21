@@ -8,7 +8,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/lib/i18n'
 import type { AdminNote } from '@/types'
@@ -20,7 +19,7 @@ interface AdminNoteEditorDialogProps {
   error: string | null
   conflict: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (input: { title: string; body: string }) => Promise<boolean>
+  onSave: (input: { body: string }) => Promise<boolean>
 }
 
 export function AdminNoteEditorDialog({
@@ -33,25 +32,18 @@ export function AdminNoteEditorDialog({
   onSave,
 }: AdminNoteEditorDialogProps) {
   const { t } = useI18n()
-  const [title, setTitle] = useState(note?.title ?? '')
   const [body, setBody] = useState(note?.body ?? '')
   const [validation, setValidation] = useState<string | null>(null)
-  const titleId = useId()
-  const titleCountId = useId()
   const bodyId = useId()
   const bodyCountId = useId()
 
   async function submit() {
-    if (!title.trim()) {
-      setValidation(t('adminNotes.editor.titleRequired'))
-      return
-    }
     if (!body.trim()) {
       setValidation(t('adminNotes.editor.bodyRequired'))
       return
     }
     setValidation(null)
-    if (await onSave({ title: title.trim(), body: body.trim() })) {
+    if (await onSave({ body: body.trim() })) {
       onOpenChange(false)
     }
   }
@@ -78,28 +70,6 @@ export function AdminNoteEditorDialog({
         <div className="mt-4 space-y-4">
           <div className="block">
             <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-fg">
-              <label htmlFor={titleId}>{t('adminNotes.editor.title')}</label>
-              <span
-                id={titleCountId}
-                className="text-[10px] font-normal tabular text-fg-subtle"
-              >
-                {title.length}/80
-              </span>
-            </div>
-            <Input
-              id={titleId}
-              autoFocus
-              value={title}
-              maxLength={80}
-              disabled={pending || conflict}
-              aria-describedby={titleCountId}
-              placeholder={t('adminNotes.editor.titlePlaceholder')}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </div>
-
-          <div className="block">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-fg">
               <label htmlFor={bodyId}>{t('adminNotes.editor.body')}</label>
               <span
                 id={bodyCountId}
@@ -116,7 +86,7 @@ export function AdminNoteEditorDialog({
               disabled={pending || conflict}
               aria-describedby={bodyCountId}
               placeholder={t('adminNotes.editor.bodyPlaceholder')}
-              className="min-h-44"
+              className="admin-note-handwriting min-h-44"
               onChange={(event) => setBody(event.target.value)}
             />
           </div>

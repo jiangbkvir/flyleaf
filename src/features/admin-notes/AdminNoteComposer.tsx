@@ -13,7 +13,6 @@ import { AdminNoteStylePicker } from './AdminNoteStylePicker'
 import {
   NOTE_COLOR_DEFAULT,
   NOTE_FONT_SIZE_DEFAULT,
-  deriveNoteTitle,
   randomNotePlacement,
 } from './model/note-board'
 
@@ -55,7 +54,6 @@ export function AdminNoteComposer({
     setValidation(null)
     const placement = randomNotePlacement()
     const created = await onCreate({
-      title: deriveNoteTitle(content, t('adminNotes.defaultTitle')),
       body: content,
       style: {
         color,
@@ -137,7 +135,7 @@ export function AdminNoteComposer({
             value={text}
             disabled={pending || offline}
             placeholder={t('adminNotes.composer.placeholder')}
-            className="min-h-[112px] w-full resize-y rounded-[10px] border-2 border-[#d8caa8] bg-[#fffdf6] px-3 py-2.5 text-sm leading-6 text-[#2d2a26] outline-none transition placeholder:text-[#a49880] focus:border-[#a88b48] focus:ring-[3px] focus:ring-[#a88b48]/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="admin-note-handwriting min-h-[112px] w-full resize-y rounded-[10px] border-2 border-[#d8caa8] bg-[#fffdf6] px-3 py-2.5 text-sm leading-6 text-[#2d2a26] outline-none transition placeholder:text-[#a49880] focus:border-[#a88b48] focus:ring-[3px] focus:ring-[#a88b48]/20 disabled:cursor-not-allowed disabled:opacity-60"
             onChange={(event) => {
               setText(event.target.value)
               if (validation) setValidation(null)
