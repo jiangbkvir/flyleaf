@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import './yozai-font.css'
 import { useI18n } from '@/lib/i18n'
 import type { AdminNote } from '@/types'
 import {
@@ -62,8 +63,7 @@ export function AdminNoteSticky({
   const activePoint = dragPoint ?? point
   const pixel = boardPointToPixels(activePoint, boardWidth, boardHeight)
   const style: CSSProperties = {
-    fontFamily:
-      "'Kaiti SC', 'STKaiti', 'KaiTi', 'LXGW WenKai Note', cursive",
+    fontFamily: "'Yozai', 'Kaiti SC', 'STKaiti', 'KaiTi', cursive",
     position: 'absolute',
     left: pixel.left,
     top: pixel.top,

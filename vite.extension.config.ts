@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   base: '/',
-  publicDir: false,
+  publicDir: path.resolve(__dirname, './public'),
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -18,6 +18,7 @@ export default defineConfig({
   build: {
     outDir: 'dist-extension',
     emptyOutDir: true,
+    copyPublicDir: false,
     sourcemap: false,
   },
 })

@@ -1,13 +1,5 @@
-@font-face {
-  font-family: 'LXGW WenKai Note';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/lxgw-wenkai-note.woff2') format('woff2');
-}
-
 .admin-note-handwriting {
-  font-family: 'Kaiti SC', 'STKaiti', 'KaiTi', 'LXGW WenKai Note', cursive;
-  font-weight: 400;
+  font-family: 'Yozai', 'Kaiti SC', 'STKaiti', 'KaiTi', cursive;
+  font-weight: normal;
 }
 

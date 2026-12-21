@@ -52,7 +52,7 @@ npm run build:extension
 
 `npm test` 必须全量通过且不能依赖 `.only` 缩小范围。`verify` 会再次运行单测、构建、Lint 与 Worker 类型检查。涉及数据格式时同时检查 schema、迁移、备份合并与公开主页过滤测试；涉及可见交互时运行 `npm run test:e2e`。文档改动至少运行 `git diff --check`，并确认新增命令、路径和链接真实存在。无法执行的验证必须在结果中明确说明原因，不能声称已通过。
 
-`Frontend CI` 在 `dev` 推送与面向 `main` 的 PR 上执行独立质量门禁，并在 Actions 中分别展示“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”Job。浏览器交互、静态资源或响应头改动还应执行 `npm run test:e2e` 与 `npm run smoke`；预算和命令说明见[质量门禁](docs/quality-gates.md)。CI 不读取发布凭据，也不触发正式部署。
+`Frontend CI` 只在面向 `main` 的 PR 或手动触发时执行独立质量门禁，并在 Actions 中分别展示“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”Job。`dev` 推送不触发 Actions；发布脚本原子推送 `main` 与 `dev` 时，只由 `main` 上符合版本条件的提交触发一次统一 Release。浏览器交互、静态资源或响应头改动还应执行 `npm run test:e2e` 与 `npm run smoke`；预算和命令说明见[质量门禁](docs/quality-gates.md)。CI 不读取发布凭据，也不触发正式部署。
 
 ## 发布规则
 
