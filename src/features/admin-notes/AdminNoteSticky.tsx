@@ -62,6 +62,8 @@ export function AdminNoteSticky({
   const activePoint = dragPoint ?? point
   const pixel = boardPointToPixels(activePoint, boardWidth, boardHeight)
   const style: CSSProperties = {
+    fontFamily:
+      "'Kaiti SC', 'STKaiti', 'KaiTi', 'LXGW WenKai Note', cursive",
     position: 'absolute',
     left: pixel.left,
     top: pixel.top,
@@ -202,11 +204,13 @@ export function AdminNoteSticky({
         </div>
       ) : null}
       {titleVisible ? (
-        <h3 className="mb-1 break-words font-bold leading-[1.3]">
+        <h3 className="admin-note-handwriting mb-1 break-words font-bold leading-[1.3]">
           {note.title}
         </h3>
       ) : null}
-      <p className="whitespace-pre-wrap break-words">{note.body}</p>
+      <p className="admin-note-handwriting whitespace-pre-wrap break-words">
+        {note.body}
+      </p>
     </article>
   )
 }

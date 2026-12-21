@@ -116,7 +116,7 @@ export function AdminNoteEditorDialog({
               disabled={pending || conflict}
               aria-describedby={bodyCountId}
               placeholder={t('adminNotes.editor.bodyPlaceholder')}
-              className="min-h-44"
+              className="admin-note-handwriting min-h-44"
               onChange={(event) => setBody(event.target.value)}
             />
           </div>
