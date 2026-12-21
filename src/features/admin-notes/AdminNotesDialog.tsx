@@ -50,7 +50,7 @@ export function AdminNotesDialog({
     return feed.create(input)
   }
 
-  async function save(input: { title: string; body: string }) {
+  async function save(input: { body: string }) {
     if (!editor) return false
     return feed.update(editor.id, {
       ...input,

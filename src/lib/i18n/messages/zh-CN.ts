@@ -1077,7 +1077,6 @@ const messages = {
     },
   },
   adminNotes: {
-    defaultTitle: '便利贴',
     header: {
       title: '管理员留言板',
       updatedAt: '· 最近更新 {time}',
@@ -1117,17 +1116,14 @@ const messages = {
     },
     sticky: {
       edit: '编辑',
-      editLabel: '编辑留言「{title}」',
+      editLabel: '编辑留言「{body}」',
       delete: '删除',
-      deleteLabel: '删除留言「{title}」',
+      deleteLabel: '删除留言「{body}」',
     },
     editor: {
       editTitle: '编辑留言',
       createTitle: '新建留言',
-      description: '标题最多 80 字，正文最多 4000 字；发布后所有访客都能看到。',
-      title: '标题',
-      titlePlaceholder: '例如：本周更新说明',
-      titleRequired: '请填写留言标题',
+      description: '内容最多 4000 字；发布后所有访客都能看到。',
       body: '正文',
       bodyPlaceholder: '写下公告、维护安排或想对大家说的话…',
       bodyRequired: '请填写留言正文',
@@ -1138,7 +1134,7 @@ const messages = {
     },
     delete: {
       title: '删除这条留言？',
-      description: '“{title}”会从所有访客的留言板中移除，此操作无法撤销。',
+      description: '“{body}”会从所有访客的留言板中移除，此操作无法撤销。',
       confirm: '确认删除',
       deleting: '删除中…',
     },

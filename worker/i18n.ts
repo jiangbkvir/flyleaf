@@ -36,7 +36,6 @@ const zhCN = {
   'profile.publicNotFound': '这个主页不存在或未公开',
   'profile.publicUnreadable': '主页数据暂时无法读取',
   'adminNotes.versionConflict': '笔记已在其他设备更新，请刷新后重试',
-  'adminNotes.invalidTitle': '标题需为 1–80 个字符',
   'adminNotes.invalidBody': '正文需为 1–4000 个字符',
   'adminNotes.invalidStyle': '便利贴样式格式不正确',
   'adminNotes.invalidVersion': '版本号不正确',
@@ -94,7 +93,6 @@ const zhTW: WorkerMessages = {
   'profile.publicNotFound': '這個主頁不存在或未公開',
   'profile.publicUnreadable': '主頁資料暫時無法讀取',
   'adminNotes.versionConflict': '筆記已在其他裝置更新，請重新整理後再試',
-  'adminNotes.invalidTitle': '標題需為 1–80 個字元',
   'adminNotes.invalidBody': '正文需為 1–4000 個字元',
   'adminNotes.invalidStyle': '便利貼樣式格式不正確',
   'adminNotes.invalidVersion': '版本號不正確',
@@ -154,7 +152,6 @@ const enUS: WorkerMessages = {
   'profile.publicUnreadable': 'Homepage data is temporarily unavailable',
   'adminNotes.versionConflict':
     'This note was updated on another device. Please refresh and try again.',
-  'adminNotes.invalidTitle': 'Title must be 1–80 characters',
   'adminNotes.invalidBody': 'Body must be 1–4000 characters',
   'adminNotes.invalidStyle': 'Invalid sticky note style',
   'adminNotes.invalidVersion': 'Invalid version',
@@ -226,8 +223,6 @@ const jaJP: WorkerMessages = {
     'ホームページデータを一時的に読み取れません',
   'adminNotes.versionConflict':
     'このメモは別の端末で更新されました。更新してから再試行してください',
-  'adminNotes.invalidTitle':
-    'タイトルは 1〜80 文字で入力してください',
   'adminNotes.invalidBody':
     '本文は 1〜4000 文字で入力してください',
   'adminNotes.invalidStyle': '付箋のスタイル形式が正しくありません',

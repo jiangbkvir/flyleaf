@@ -919,7 +919,6 @@ const messages = {
     },
   },
   adminNotes: {
-    defaultTitle: '付箋',
     header: {
       title: '管理者のお知らせボード',
       updatedAt: '・最終更新 {time}',
@@ -959,17 +958,14 @@ const messages = {
     },
     sticky: {
       edit: '編集',
-      editLabel: 'お知らせ「{title}」を編集',
+      editLabel: 'お知らせ「{body}」を編集',
       delete: '削除',
-      deleteLabel: 'お知らせ「{title}」を削除',
+      deleteLabel: 'お知らせ「{body}」を削除',
     },
     editor: {
       editTitle: 'お知らせを編集',
       createTitle: '新しいお知らせ',
-      description: 'タイトルは 80 文字、本文は 4,000 文字までです。公開後はすべての訪問者に表示されます。',
-      title: 'タイトル',
-      titlePlaceholder: '例：今週のアップデート',
-      titleRequired: 'お知らせのタイトルを入力してください',
+      description: 'お知らせは 4,000 文字までです。公開後はすべての訪問者に表示されます。',
       body: '本文',
       bodyPlaceholder: 'お知らせ、メンテナンス予定、みなさんへのメッセージを書いてください…',
       bodyRequired: 'お知らせの本文を入力してください',
@@ -980,7 +976,7 @@ const messages = {
     },
     delete: {
       title: 'このお知らせを削除しますか？',
-      description: '「{title}」はすべての訪問者のボードから削除されます。この操作は元に戻せません。',
+      description: '「{body}」はすべての訪問者のボードから削除されます。この操作は元に戻せません。',
       confirm: '削除する',
       deleting: '削除中…',
     },

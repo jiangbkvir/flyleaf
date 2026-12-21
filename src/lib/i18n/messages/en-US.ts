@@ -991,7 +991,6 @@ const messages = {
     },
   },
   adminNotes: {
-    defaultTitle: 'Sticky note',
     header: {
       title: 'Admin notice board',
       updatedAt: '· Updated {time}',
@@ -1031,17 +1030,14 @@ const messages = {
     },
     sticky: {
       edit: 'Edit',
-      editLabel: 'Edit notice “{title}”',
+      editLabel: 'Edit notice “{body}”',
       delete: 'Delete',
-      deleteLabel: 'Delete notice “{title}”',
+      deleteLabel: 'Delete notice “{body}”',
     },
     editor: {
       editTitle: 'Edit notice',
       createTitle: 'New notice',
-      description: 'Titles can be up to 80 characters and bodies up to 4,000. All visitors can see published notices.',
-      title: 'Title',
-      titlePlaceholder: 'e.g. This week’s update',
-      titleRequired: 'Enter a notice title',
+      description: 'Notices can be up to 4,000 characters. All visitors can see published notices.',
       body: 'Body',
       bodyPlaceholder: 'Write an announcement, maintenance plan, or message for everyone…',
       bodyRequired: 'Enter the notice body',
@@ -1052,7 +1048,7 @@ const messages = {
     },
     delete: {
       title: 'Delete this notice?',
-      description: '“{title}” will be removed from every visitor’s notice board. This cannot be undone.',
+      description: '“{body}” will be removed from every visitor’s notice board. This cannot be undone.',
       confirm: 'Delete notice',
       deleting: 'Deleting…',
     },

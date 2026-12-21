@@ -2,13 +2,11 @@ import type { AdminNote, AdminNotesSnapshot, AdminNoteStyle } from '@/types'
 import { requestJson } from './cloud'
 
 export interface CreateAdminNoteInput {
-  title: string
   body: string
   style?: AdminNoteStyle
 }
 
 export interface UpdateAdminNoteInput {
-  title?: string
   body?: string
   style?: AdminNoteStyle
   version: number

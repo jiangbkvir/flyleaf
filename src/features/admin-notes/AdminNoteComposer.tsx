@@ -13,7 +13,6 @@ import { AdminNoteStylePicker } from './AdminNoteStylePicker'
 import {
   NOTE_COLOR_DEFAULT,
   NOTE_FONT_SIZE_DEFAULT,
-  deriveNoteTitle,
   randomNotePlacement,
 } from './model/note-board'
 
@@ -55,7 +54,6 @@ export function AdminNoteComposer({
     setValidation(null)
     const placement = randomNotePlacement()
     const created = await onCreate({
-      title: deriveNoteTitle(content, t('adminNotes.defaultTitle')),
       body: content,
       style: {
         color,

@@ -53,7 +53,6 @@ type AppContext = Context<AppEnv>
 
 const app = new Hono<AppEnv>()
 const MAX_PROFILE_BYTES = 2_000_000
-const ADMIN_NOTE_TITLE_MAX = 80
 const ADMIN_NOTE_BODY_MAX = 4_000
 const ADMIN_NOTE_RATE_LIMIT = 30
 const ADMIN_NOTE_RATE_WINDOW_MS = 60_000
@@ -147,7 +146,7 @@ async function slugAvailable(db: D1Database, slug: string, userId: string) {
 
 type PublicAdminNoteRow = Pick<
   AdminNoteRow,
-  'id' | 'title' | 'body' | 'version' | 'created_at' | 'updated_at' | 'style'
+  'id' | 'body' | 'version' | 'created_at' | 'updated_at' | 'style'
 >
 
 const ADMIN_NOTE_STYLE_COLOR = /^#[0-9a-fA-F]{6}$/
@@ -249,7 +248,6 @@ function publicNote(row: PublicAdminNoteRow) {
   const style = parseStoredAdminNoteStyle(row.style)
   return {
     id: row.id,
-    title: row.title,
     body: row.body,
     version: row.version,
     createdAt: row.created_at,
@@ -779,7 +777,7 @@ app.patch('/api/me/account', async (c) => {
 
 app.get('/api/admin-notes', async (c) => {
   const rows = await c.env.DB.prepare(
-    `SELECT id, title, body, version, created_at, updated_at, style
+    `SELECT id, body, version, created_at, updated_at, style
        FROM admin_notes
       WHERE deleted_at IS NULL
       ORDER BY updated_at DESC, id ASC`,
@@ -798,15 +796,10 @@ app.post('/api/admin-notes', async (c) => {
   }
 
   const body = await readJson<{
-    title?: unknown
     body?: unknown
     style?: unknown
   }>(c, {})
-  const title = typeof body.title === 'string' ? body.title.trim() : ''
   const content = typeof body.body === 'string' ? body.body.trim() : ''
-  if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
-    return fail(c, 400, 'invalid_title', 'adminNotes.invalidTitle')
-  }
   if (!content || content.length > ADMIN_NOTE_BODY_MAX) {
     return fail(c, 400, 'invalid_body', 'adminNotes.invalidBody')
   }
@@ -823,7 +816,7 @@ app.post('/api/admin-notes', async (c) => {
   const note: AdminNoteRow = {
     id: `note_${randomHex(8)}`,
     author_user_id: auth.user.id,
-    title,
+    title: content,
     body: content,
     version: 1,
     created_at: now,
@@ -859,7 +852,6 @@ app.patch('/api/admin-notes/:id', async (c) => {
   }
 
   const body = await readJson<{
-    title?: unknown
     body?: unknown
     style?: unknown
     version?: unknown
@@ -868,21 +860,12 @@ app.patch('/api/admin-notes/:id', async (c) => {
   if (version === null) {
     return fail(c, 400, 'invalid_version', 'adminNotes.invalidVersion')
   }
-  const hasTitle = body.title !== undefined
   const hasBody = body.body !== undefined
   const hasStyle = body.style !== undefined
-  if (!hasTitle && !hasBody && !hasStyle) {
+  if (!hasBody && !hasStyle) {
     return fail(c, 400, 'invalid_note', 'adminNotes.invalidUpdate')
   }
 
-  let nextTitle: string | null = null
-  if (hasTitle) {
-    const title = typeof body.title === 'string' ? body.title.trim() : ''
-    if (!title || title.length > ADMIN_NOTE_TITLE_MAX) {
-      return fail(c, 400, 'invalid_title', 'adminNotes.invalidTitle')
-    }
-    nextTitle = title
-  }
   let nextBody: string | null = null
   if (hasBody) {
     const content = typeof body.body === 'string' ? body.body.trim() : ''
@@ -904,7 +887,6 @@ app.patch('/api/admin-notes/:id', async (c) => {
   if (!existing) return fail(c, 404, 'not_found', 'adminNotes.notFound')
   if (existing.version !== version) return adminNoteConflict(c, existing)
 
-  const title = nextTitle ?? existing.title
   const content = nextBody ?? existing.body
   const existingStyle = parseStoredAdminNoteStyle(existing.style)
   const mergedStyle = nextStyle
@@ -920,7 +902,7 @@ app.patch('/api/admin-notes/:id', async (c) => {
         SET title = ?, body = ?, style = ?, version = version + 1, updated_at = ?
       WHERE id = ? AND version = ? AND deleted_at IS NULL`,
   )
-    .bind(title, content, style, now, existing.id, version)
+    .bind(content, content, style, now, existing.id, version)
     .run()
   if (result.meta.changes < 1) {
     const latest = await visibleAdminNote(c.env.DB, existing.id)
@@ -932,7 +914,6 @@ app.patch('/api/admin-notes/:id', async (c) => {
   return c.json({
     note: publicNote({
       ...existing,
-      title,
       body: content,
       style,
       version: version + 1,
