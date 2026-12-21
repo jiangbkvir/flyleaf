@@ -28,6 +28,22 @@ import { useToolCards } from './hooks/use-tool-cards'
 import { useToolDragMerge } from './hooks/use-tool-drag-merge'
 import { useToolPages } from './hooks/use-tool-pages'
 import { useDocumentMetadata, useI18n } from '@/lib/i18n'
+import type { WorkspaceDirection } from '@/lib/model/workspace/sequence'
+import {
+  resolveWorkspaceShortcuts,
+  shortcutBindingParts,
+} from '@/lib/model/workspace/shortcuts'
+import type { ShortcutBinding } from '@/types'
+
+function shortcutHint(
+  t: ReturnType<typeof useI18n>['t'],
+  binding: ShortcutBinding | null,
+  fallback: string,
+  key: 'toolsPage.previousWithShortcut' | 'toolsPage.nextWithShortcut',
+) {
+  if (!binding) return fallback
+  return t(key, { shortcut: shortcutBindingParts(binding).join(' + ') })
+}
 
 function ToolsPageLoading() {
   const { t } = useI18n()
@@ -43,9 +59,17 @@ function ToolsPageLoading() {
   )
 }
 
-function ToolsPageContent() {
+function ToolsPageContent({
+  onGoHome,
+  onNavigatePage,
+}: {
+  onGoHome?: () => void
+  onNavigatePage?: (direction: WorkspaceDirection) => void
+}) {
   const { t } = useI18n()
+  const { settings } = useApp()
   const { width, containerRef, mounted } = useContainerWidth()
+  const shortcuts = resolveWorkspaceShortcuts(settings.shortcuts)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')
   const [wallpaperOpen, setWallpaperOpen] = useState(false)
@@ -59,7 +83,6 @@ function ToolsPageContent() {
     commitStore,
     updateActivePage,
     goToPage,
-    stepPage,
     addBlankPage,
     clearActivePage,
     duplicatePage,
@@ -85,19 +108,25 @@ function ToolsPageContent() {
     <div className="relative isolate min-h-svh text-fg">
       <Header
         homeIcon
+        onNavigateHome={onGoHome}
         extraAction={<AddCardButton onAdd={cards.handleAdd} />}
         onOpenSettings={() => openSettings('appearance')}
         onPrefetchAccount={preloadAccountDialog}
         onPrefetchSettings={preloadSettingsSheet}
       />
 
-      {store.pages.length > 1 ? (
+      {store.pages.length > 0 ? (
         <nav aria-label={t('toolsPage.navigation')}>
           <div className="fixed left-1 top-1/2 z-40 -translate-y-1/2 sm:left-4">
             <MotionIconButton
               aria-label={t('toolsPage.previous')}
-              title={t('toolsPage.previousWithShortcut')}
-              onClick={() => stepPage(-1)}
+              title={shortcutHint(
+                t,
+                shortcuts.previous,
+                t('toolsPage.previous'),
+                'toolsPage.previousWithShortcut',
+              )}
+              onClick={() => onNavigatePage?.('previous')}
               effect="tilt"
               className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition-colors hover:text-fg sm:size-10"
               icon={<ChevronLeft className="size-5" />}
@@ -106,8 +135,13 @@ function ToolsPageContent() {
           <div className="fixed right-1 top-1/2 z-40 -translate-y-1/2 sm:right-4">
             <MotionIconButton
               aria-label={t('toolsPage.next')}
-              title={t('toolsPage.nextWithShortcut')}
-              onClick={() => stepPage(1)}
+              title={shortcutHint(
+                t,
+                shortcuts.next,
+                t('toolsPage.next'),
+                'toolsPage.nextWithShortcut',
+              )}
+              onClick={() => onNavigatePage?.('next')}
               effect="tilt"
               className="flex size-9 items-center justify-center rounded-full border border-[var(--line)] bg-tile/80 text-fg-subtle shadow-lg backdrop-blur-md transition-colors hover:text-fg sm:size-10"
               icon={<ChevronRight className="size-5" />}
@@ -232,9 +266,19 @@ function ToolsPageContent() {
   )
 }
 
-export default function ToolsPage() {
+export default function ToolsPage({
+  onGoHome,
+  onNavigatePage,
+}: {
+  onGoHome?: () => void
+  onNavigatePage?: (direction: WorkspaceDirection) => void
+}) {
   const { t } = useI18n()
   useDocumentMetadata(t('toolsPage.metaTitle'), t('toolsPage.metaDescription'))
   const { dataReady } = useApp()
-  return dataReady ? <ToolsPageContent /> : <ToolsPageLoading />
+  return dataReady ? (
+    <ToolsPageContent onGoHome={onGoHome} onNavigatePage={onNavigatePage} />
+  ) : (
+    <ToolsPageLoading />
+  )
 }

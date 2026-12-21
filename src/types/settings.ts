@@ -5,6 +5,7 @@ import type {
   WallpaperFit,
   WallpaperState,
 } from './wallpaper'
+import type { WorkspaceShortcutSettings } from './shortcuts'
 
 export type ClockDateFormat = 'monthDay' | 'cn' | 'dash' | 'slash' | 'compact'
 export type ClockTemplate = 'plain' | 'card'
@@ -56,6 +57,7 @@ export interface Settings {
   clock: ClockSettings
   search: SearchSettings
   layout: LayoutSettings
+  shortcuts?: WorkspaceShortcutSettings
   quote?: QuoteSettings
   appearance: AppearanceSettings
 }

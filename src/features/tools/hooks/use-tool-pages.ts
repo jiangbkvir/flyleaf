@@ -56,16 +56,6 @@ export function useToolPages() {
     )
   }
 
-  function stepPage(offset: number) {
-    commitStore((prev) => {
-      const index = prev.pages.findIndex((page) => page.id === prev.activePageId)
-      const count = prev.pages.length
-      if (count === 0) return prev
-      const target = prev.pages[(((index + offset) % count) + count) % count]
-      return target ? { ...prev, activePageId: target.id } : prev
-    })
-  }
-
   function addBlankPage() {
     commitStore((prev) => {
       const id = createPageId(prev.pages.map((page) => page.id))
@@ -190,33 +180,6 @@ export function useToolPages() {
     updateActivePage((page) => ({ ...page, title: nextTitle }))
   }
 
-  useEffect(() => {
-    if (store.pages.length <= 1) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-      const target = event.target as HTMLElement | null
-      if (
-        target?.closest(
-          'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]',
-        )
-      ) {
-        return
-      }
-      if (
-        document.querySelector(
-          '[role="menu"][data-state="open"], [role="dialog"][data-state="open"]',
-        )
-      ) {
-        return
-      }
-      event.preventDefault()
-      stepPage(event.key === 'ArrowRight' ? 1 : -1)
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [store.pages.length])
-
   return {
     store,
     activePage,
@@ -224,7 +187,6 @@ export function useToolPages() {
     commitStore,
     updateActivePage,
     goToPage,
-    stepPage,
     addBlankPage,
     clearActivePage,
     duplicatePage,

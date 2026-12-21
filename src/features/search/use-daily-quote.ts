@@ -42,7 +42,7 @@ export function useDailyQuote(): string | null {
         setQuote(text)
       })
       .catch(() => {
-        // 网络失败时保留默认占位符
+        // 网络失败时保持空占位，不显示过期的快捷键提示
       })
       .finally(() => window.clearTimeout(timeout))
 

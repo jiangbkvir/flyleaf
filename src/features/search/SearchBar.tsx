@@ -25,10 +25,14 @@ export function SearchBar({
   onManageEngines,
   className,
   readOnly = false,
+  focusRequest = 0,
+  onFocusRequestHandled,
 }: {
   onManageEngines?: () => void
   className?: string
   readOnly?: boolean
+  focusRequest?: number
+  onFocusRequestHandled?: () => void
 }) {
   const { activeEngine, settings, updateSearch, visibleCategories, recordLinkVisit } = useApp()
   const { t } = useI18n()
@@ -61,20 +65,10 @@ export function SearchBar({
   const suggestionsVisible = showSuggestions && suggestions.length > 0
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null
-      const typing =
-        target?.tagName === 'INPUT' ||
-        target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable
-      if (event.key === '/' && !typing) {
-        event.preventDefault()
-        inputRef.current?.focus()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+    if (focusRequest <= 0) return
+    inputRef.current?.focus({ preventScroll: true })
+    onFocusRequestHandled?.()
+  }, [focusRequest, onFocusRequestHandled])
 
   useEffect(() => {
     if (!showSuggestions) return
@@ -281,7 +275,7 @@ export function SearchBar({
             aria-activedescendant={
               suggestionsVisible ? `search-suggestion-${highlightedIndex}` : undefined
             }
-            placeholder={quoteVisible ? ' ' : t('search.focusPlaceholder')}
+            placeholder={quoteVisible ? ' ' : undefined}
             className="search-input h-full w-full min-w-0 bg-transparent px-2 text-[15px] text-fg outline-none placeholder:text-fg-subtle md:text-base"
             spellCheck={false}
             autoComplete="off"

@@ -13,6 +13,7 @@ import { SixtyApiSection } from './general/SixtyApiSection'
 import { useDataManagement } from './hooks/use-data-management'
 import { LanguageSettings } from './general/LanguageSettings'
 import { useI18n } from '@/lib/i18n'
+import { ShortcutSettingsSection } from './general/ShortcutSettingsSection'
 
 export function GeneralSettings() {
   const data = useDataManagement()
@@ -21,6 +22,7 @@ export function GeneralSettings() {
   return (
     <div className="space-y-7">
       <LanguageSettings />
+      <ShortcutSettingsSection />
       <SettingsSection
         title={t('settingsPanels.interaction')}
         description={t('settingsPanels.interactionDescription')}

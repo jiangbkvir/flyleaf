@@ -24,6 +24,11 @@ export const DEFAULT_SETTINGS: Settings = {
     showFrequent: true,
     showBrand: true,
   },
+  shortcuts: {
+    previous: { key: 'ArrowLeft', modifiers: [] },
+    next: { key: 'ArrowRight', modifiers: [] },
+    focusSearch: { key: '/', modifiers: [] },
+  },
   quote: {
     showInSearch: true,
     api: 'https://api.diaomao.icu',
