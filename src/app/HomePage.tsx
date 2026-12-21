@@ -33,7 +33,17 @@ const ClockDisplayFullscreen = lazy(() =>
   })),
 )
 
-function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
+function Home({
+  onPrefetchTools,
+  onOpenTools,
+  focusSearchRequest = 0,
+  onFocusSearchHandled,
+}: {
+  onPrefetchTools?: () => void
+  onOpenTools?: () => void
+  focusSearchRequest?: number
+  onFocusSearchHandled?: () => void
+}) {
   const { settings, dataReady } = useApp()
   const { t } = useI18n()
   useDocumentMetadata(t('home.metaTitle'), t('home.metaDescription'))
@@ -84,6 +94,7 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
         onPrefetchTools={onPrefetchTools}
         onOpenClockFullscreen={openClockFullscreenWhenReady}
         onPrefetchClockFullscreen={() => void loadClockDisplayFullscreen()}
+        onOpenTools={onOpenTools}
       />
 
       <main className={cn(showNavOnHome && 'flex min-h-0 flex-1 flex-col')}>
@@ -114,7 +125,12 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
                 className="animate-search-in w-full max-w-[720px]"
                 style={{ animationDelay: '110ms' }}
               >
-                <SearchBar className="max-w-none" onManageEngines={() => openSettings('search')} />
+                <SearchBar
+                  className="max-w-none"
+                  focusRequest={focusSearchRequest}
+                  onFocusRequestHandled={onFocusSearchHandled}
+                  onManageEngines={() => openSettings('search')}
+                />
               </div>
             </div>
 
@@ -217,6 +233,23 @@ function Home({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
   )
 }
 
-export default function App({ onPrefetchTools }: { onPrefetchTools?: () => void }) {
-  return <Home onPrefetchTools={onPrefetchTools} />
+export default function App({
+  onPrefetchTools,
+  onOpenTools,
+  focusSearchRequest,
+  onFocusSearchHandled,
+}: {
+  onPrefetchTools?: () => void
+  onOpenTools?: () => void
+  focusSearchRequest?: number
+  onFocusSearchHandled?: () => void
+}) {
+  return (
+    <Home
+      onPrefetchTools={onPrefetchTools}
+      onOpenTools={onOpenTools}
+      focusSearchRequest={focusSearchRequest}
+      onFocusSearchHandled={onFocusSearchHandled}
+    />
+  )
 }

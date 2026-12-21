@@ -68,6 +68,9 @@ export function ToolPageSwitcher({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <MotionIconButton
+              data-tool-page-switcher="true"
+              data-tool-page-index={activeIndex}
+              data-tool-page-count={pages.length}
               effect="nudge"
               className="flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-tile/80 px-3 text-xs font-medium text-fg shadow-lg backdrop-blur-md transition-colors hover:bg-tile"
               icon={<Layers2 className="size-3.5 shrink-0 text-accent" />}

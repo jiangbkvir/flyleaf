@@ -6,15 +6,11 @@ import { AccountBackgroundLayer } from '@/features/wallpaper'
 import { LazyBoundary } from '@/components/async/LazyBoundary'
 import { publicAsset, STATIC_MODE } from '@/lib/platform/runtime'
 import { currentAppPath, NAVIGATE_EVENT } from '@/lib/platform/navigation'
-import HomePage from './HomePage'
 import { useI18n } from '@/lib/i18n'
+import { WorkspacePage } from './WorkspacePage'
 
 function loadPublicPage() {
   return import('@/features/public')
-}
-
-function loadToolsPage() {
-  return import('@/features/tools')
 }
 
 function loadExtensionAuthPage() {
@@ -23,10 +19,6 @@ function loadExtensionAuthPage() {
 
 const PublicPage = lazy(() =>
   loadPublicPage().then((module) => ({ default: module.PublicPage })),
-)
-
-const ToolsPage = lazy(() =>
-  loadToolsPage().then((module) => ({ default: module.ToolsPage })),
 )
 
 const ExtensionAuthPage = lazy(() =>
@@ -83,12 +75,8 @@ export function Root() {
     <LazyBoundary label={t('routes.extensionAuth')} resetKey={route}>
       <ExtensionAuthPage />
     </LazyBoundary>
-  ) : isToolsPath(route) ? (
-    <LazyBoundary label={t('routes.tools')} resetKey={route}>
-      <ToolsPage />
-    </LazyBoundary>
   ) : (
-    <HomePage onPrefetchTools={() => void loadToolsPage()} />
+    <WorkspacePage initialView={isToolsPath(route) ? 'tools' : 'home'} />
   )
 
   return (

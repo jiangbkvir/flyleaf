@@ -21,13 +21,32 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: /extension-workspace\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], locale: 'zh-CN' },
     },
+    {
+      name: 'extension-chromium',
+      testMatch: /extension-workspace\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'zh-CN',
+        baseURL: 'http://127.0.0.1:4174',
+      },
+    },
   ],
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'npm run dev -- --host 127.0.0.1 --port 4174 --strictPort',
+      url: 'http://127.0.0.1:4174',
+      env: { VITE_EXTENSION_BUILD: 'true' },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 })

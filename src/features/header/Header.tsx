@@ -25,6 +25,8 @@ export function Header({
   onPrefetchTools,
   onOpenClockFullscreen,
   onPrefetchClockFullscreen,
+  onNavigateHome,
+  onOpenTools,
 }: {
   onOpenSettings: () => void
   className?: string
@@ -37,6 +39,8 @@ export function Header({
   onPrefetchTools?: () => void
   onOpenClockFullscreen?: () => void
   onPrefetchClockFullscreen?: () => void
+  onNavigateHome?: () => void
+  onOpenTools?: () => void
 }) {
   const { settings } = useApp()
   const { t } = useI18n()
@@ -45,6 +49,7 @@ export function Header({
   const showBrand = settings.layout.showBrand !== false
   const homeHref = appHref('/')
   const toolsHref = appHref('/tools')
+  const localNavigation = homeIcon ? onNavigateHome : onOpenTools
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4)
@@ -117,9 +122,21 @@ export function Header({
             href={homeIcon ? homeHref : toolsHref}
             onPointerEnter={onPrefetchTools}
             onFocus={onPrefetchTools}
-            onClick={(event) =>
+            onClick={(event) => {
+              if (
+                localNavigation &&
+                event.button === 0 &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey
+              ) {
+                event.preventDefault()
+                localNavigation()
+                return
+              }
               handleInternalLink(event, homeIcon ? homeHref : toolsHref)
-            }
+            }}
             effect="tilt"
             className="glass-tile flex size-10 items-center justify-center rounded-full text-fg-muted transition-colors hover:text-fg"
             aria-label={homeIcon ? t('header.home') : t('header.tools')}

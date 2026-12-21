@@ -56,7 +56,7 @@ const messages = {
     sharedBy: '由 {name} 分享', home: '返回首頁', tools: '資訊與工具', openClock: '開啟全螢幕時鐘', clock: '全螢幕時鐘', createMine: '建立我的扉頁', openSettings: '開啟設定', loginOrRegister: '登入或註冊', accountSettings: '開啟帳戶與分享設定', lightMode: '切換到淺色模式', darkMode: '切換到深色模式',
   },
   search: {
-    enableEngine: '請先啟用一個搜尋引擎', selectEngine: '選擇搜尋引擎', enginePlaceholder: '搜尋引擎', focusPlaceholder: '/ 聚焦搜尋 · Enter 搜尋', clear: '清除', submit: '搜尋', findEngine: '尋找搜尋引擎', manage: '管理', noEngine: '找不到符合的搜尋引擎', bookmarks: '書籤', selectHint: '↑↓ 選擇', openHint: 'Enter 開啟', matchedBookmarks: '符合的書籤',
+    enableEngine: '請先啟用一個搜尋引擎', selectEngine: '選擇搜尋引擎', enginePlaceholder: '搜尋引擎', clear: '清除', submit: '搜尋', findEngine: '尋找搜尋引擎', manage: '管理', noEngine: '找不到符合的搜尋引擎', bookmarks: '書籤', selectHint: '↑↓ 選擇', openHint: 'Enter 開啟', matchedBookmarks: '符合的書籤',
   },
   bookmarks: {
     quickAdd: '快速新增網址', publicEmptyTitle: '這個首頁還沒有公開網址', privateEmptyTitle: '還沒有可顯示的網址', publicEmptyDescription: '主人新增並公開網址後，會顯示在這裡。', privateEmptyDescription: '開啟右上角設定，在「網址管理」中新增常用網站。', frequent: '常用', frequentEmpty: '還沒有常用記錄，點擊任意書籤後會自動出現在這裡', categoryEmpty: '這個分類還是空的', manage: '管理 {title}', edit: '編輯', hide: '在首頁隱藏', delete: '刪除', deleteTitle: '刪除「{title}」？', deleteDescription: '刪除後無法復原，可在匯入的備份中找回。',
@@ -68,7 +68,7 @@ const messages = {
     loading: '載入首頁', loadFailed: '首頁載入失敗', metaTitle: '{name} · 扉頁 Flyleaf', metaDescription: '{name} 的扉頁首頁：搜尋、書籤與每日資訊起點。', unavailable: '這個首頁暫時無法存取', backHome: '回到扉頁', tools: '工具', browseBookmarks: '瀏覽公開書籤', sharedFooter: '{name} · 由扉頁 Flyleaf 分享 · 資料即時來自雲端', toolsTitle: '{name} 的工具儀表板', toolsDescription: '只公開版面，卡片內容僅主人可見', readOnly: '唯讀存取', pageNumber: '第 {page} 頁', hiddenGroup: '組合卡片內容僅主人可見', hiddenCard: '卡片內容僅主人可見', emptyTools: '主人還沒有在這個工具頁新增卡片', toolsFooter: '{name} · 由扉頁 Flyleaf 分享 · 工具版面即時來自雲端',
   },
   toolsPage: {
-    loading: '正在載入工具頁', metaTitle: '資訊與工具 · 扉頁 Flyleaf', metaDescription: '瀏覽熱門榜單、生活工具與每日資訊卡片，打造自己的工具儀表板。', navigation: '工具頁切換', previous: '上一頁', next: '下一頁', previousWithShortcut: '上一頁（←）', nextWithShortcut: '下一頁（→）', footer: '資訊來源：60s API（{name}） · 本地優先，資料只屬於你',
+    loading: '正在載入工具頁', metaTitle: '資訊與工具 · 扉頁 Flyleaf', metaDescription: '瀏覽熱門榜單、生活工具與每日資訊卡片，打造自己的工具儀表板。', navigation: '工具頁切換', previous: '上一頁', next: '下一頁', previousWithShortcut: '上一頁（{shortcut}）', nextWithShortcut: '下一頁（{shortcut}）', footer: '資訊來源：60s API（{name}） · 本地優先，資料只屬於你',
   },
   boardPanel: {
     label: '備忘錄與待辦',
@@ -1072,6 +1072,31 @@ const messages = {
     refreshPage: '重新整理頁面',
     closeFailedPrompt: '關閉載入失敗提示',
     footer: '{name} · {latin} · 本機優先，資料只屬於你',
+  },
+  workspaceShortcuts: {
+    title: '快捷鍵',
+    description: '這些按鍵只在首頁與工具頁的本機工作區生效；輸入框、彈窗和需要方向鍵的控件不會觸發切換。',
+    previous: '上一處 / 上一頁',
+    previousDescription: '反向切換首頁與工具頁，或移動到上一個工具頁。',
+    next: '下一處 / 下一頁',
+    nextDescription: '正向切換首頁與工具頁，或移動到下一個工具頁。',
+    focusSearch: '聚焦搜尋框',
+    focusSearchDescription: '在首頁聚焦搜尋框；從工具頁觸發時會先回到首頁。',
+    unbound: '未設定',
+    recording: '請按鍵…',
+    recordingDescription: '按下新的按鍵或組合鍵，按 Esc 取消。',
+    recordAction: '修改{action}快捷鍵',
+    clear: '清空',
+    clearAction: '清空{action}快捷鍵',
+    reset: '恢復預設',
+    resetAction: '恢復{action}預設快捷鍵',
+    resetAll: '全部恢復預設',
+    saved: '已更新{action}快捷鍵',
+    cleared: '已清空{action}快捷鍵',
+    resetDone: '快捷鍵已恢復預設',
+    conflict: '該按鍵已被「{action}」使用',
+    invalid: '這個按鍵不能作為快捷鍵，請換一個',
+    hint: '點擊按鍵後重新錄入，支援單鍵或組合鍵。',
   },
 } satisfies MessageCatalog
 

@@ -32,6 +32,19 @@ export const favoriteWallpaperSchema = wallpaperStateSchema.extend({
   savedAt: z.number(),
 })
 
+const shortcutModifierSchema = z.enum(['ctrl', 'alt', 'shift', 'meta'])
+
+export const shortcutBindingSchema = z.object({
+  key: z.string().min(1),
+  modifiers: z.array(shortcutModifierSchema).max(4),
+})
+
+export const workspaceShortcutSettingsSchema = z.object({
+  previous: shortcutBindingSchema.nullable().optional(),
+  next: shortcutBindingSchema.nullable().optional(),
+  focusSearch: shortcutBindingSchema.nullable().optional(),
+})
+
 export const settingsSchema = z.object({
   schemaVersion: z.literal(1),
   clock: z.object({
@@ -56,6 +69,7 @@ export const settingsSchema = z.object({
     showBoard: z.boolean().optional(),
     showBrand: z.boolean().optional(),
   }),
+  shortcuts: workspaceShortcutSettingsSchema.optional(),
   quote: z
     .object({
       showInSearch: z.boolean(),

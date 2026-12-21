@@ -56,7 +56,7 @@ const messages = {
     sharedBy: '{name} さんが共有', home: 'ホームに戻る', tools: 'ニュースとツール', openClock: '全画面時計を開く', clock: '全画面時計', createMine: '自分の Flyleaf を作成', openSettings: '設定を開く', loginOrRegister: 'ログイン / 登録', accountSettings: 'アカウントと共有設定を開く', lightMode: 'ライトモードに切り替え', darkMode: 'ダークモードに切り替え',
   },
   search: {
-    enableEngine: '検索エンジンを有効にしてください', selectEngine: '検索エンジンを選択', enginePlaceholder: '検索エンジン', focusPlaceholder: '/ 検索にフォーカス · Enter で検索', clear: 'クリア', submit: '検索', findEngine: '検索エンジンを探す', manage: '管理', noEngine: '一致する検索エンジンがありません', bookmarks: 'ブックマーク', selectHint: '↑↓ 選択', openHint: 'Enter 開く', matchedBookmarks: '一致するブックマーク',
+    enableEngine: '検索エンジンを有効にしてください', selectEngine: '検索エンジンを選択', enginePlaceholder: '検索エンジン', clear: 'クリア', submit: '検索', findEngine: '検索エンジンを探す', manage: '管理', noEngine: '一致する検索エンジンがありません', bookmarks: 'ブックマーク', selectHint: '↑↓ 選択', openHint: 'Enter 開く', matchedBookmarks: '一致するブックマーク',
   },
   bookmarks: {
     quickAdd: 'サイトをすばやく追加', publicEmptyTitle: 'このホームページには公開サイトがありません', privateEmptyTitle: '表示するサイトがありません', publicEmptyDescription: '所有者がサイトを追加して公開すると、ここに表示されます。', privateEmptyDescription: '右上の設定を開き、「サイト管理」からよく使うサイトを追加してください。', frequent: 'よく使う', frequentEmpty: 'よく使う記録はありません。ブックマークを開くとここに表示されます。', categoryEmpty: 'このカテゴリは空です', manage: '{title} を管理', edit: '編集', hide: 'ホームで非表示', delete: '削除', deleteTitle: '「{title}」を削除しますか？', deleteDescription: '元に戻せません。インポートしたバックアップから復元できます。',
@@ -68,7 +68,7 @@ const messages = {
     loading: 'ホームページを読み込み中', loadFailed: 'ホームページを読み込めませんでした', metaTitle: '{name} · Flyleaf', metaDescription: '{name} の Flyleaf ホームページ。検索、ブックマーク、毎日の情報の出発点です。', unavailable: 'このホームページは一時的に利用できません', backHome: 'Flyleaf に戻る', tools: 'ツール', browseBookmarks: '公開ブックマークを見る', sharedFooter: '{name} · Flyleaf から共有 · クラウドからのリアルタイムデータ', toolsTitle: '{name} のツールダッシュボード', toolsDescription: '公開されるのはレイアウトのみです。カード内容は所有者だけが見られます。', readOnly: '読み取り専用', pageNumber: '{page} ページ', hiddenGroup: 'グループカードの内容は所有者だけが見られます', hiddenCard: 'カード内容は所有者だけが見られます', emptyTools: '所有者はこのツールページにまだカードを追加していません', toolsFooter: '{name} · Flyleaf から共有 · ツールレイアウトはクラウドからリアルタイム更新',
   },
   toolsPage: {
-    loading: 'ツールを読み込み中', metaTitle: 'ニュースとツール · Flyleaf', metaDescription: '話題のランキング、生活ツール、毎日の情報カードを自分だけのツールダッシュボードで確認できます。', navigation: 'ツールページ切り替え', previous: '前のページ', next: '次のページ', previousWithShortcut: '前のページ（←）', nextWithShortcut: '次のページ（→）', footer: '情報源：60s API（{name}） · ローカル優先。データはあなたのものです。',
+    loading: 'ツールを読み込み中', metaTitle: 'ニュースとツール · Flyleaf', metaDescription: '話題のランキング、生活ツール、毎日の情報カードを自分だけのツールダッシュボードで確認できます。', navigation: 'ツールページ切り替え', previous: '前のページ', next: '次のページ', previousWithShortcut: '前のページ（{shortcut}）', nextWithShortcut: '次のページ（{shortcut}）', footer: '情報源：60s API（{name}） · ローカル優先。データはあなたのものです。',
   },
   boardPanel: {
     label: 'メモとタスク',
@@ -1086,6 +1086,31 @@ const messages = {
     refreshPage: 'ページを再読み込み',
     closeFailedPrompt: '読み込みエラー通知を閉じる',
     footer: '{name} · {latin} · ローカル優先。データはあなたのものです。',
+  },
+  workspaceShortcuts: {
+    title: 'キーボードショートカット',
+    description: 'このショートカットはローカルのホームとツール画面でのみ有効です。入力欄、ダイアログ、方向キーを使う操作が優先されます。',
+    previous: '前の場所 / 前のページ',
+    previousDescription: 'ホームとツールを逆方向に切り替えるか、前のツールページへ移動します。',
+    next: '次の場所 / 次のページ',
+    nextDescription: 'ホームとツールを正方向に切り替えるか、次のツールページへ移動します。',
+    focusSearch: '検索欄へ移動',
+    focusSearchDescription: 'ホームの検索欄へ移動します。ツール画面から実行すると、先にホームへ戻ります。',
+    unbound: '未設定',
+    recording: 'キーを押す…',
+    recordingDescription: '新しいキーまたは組み合わせを押します。Esc でキャンセルします。',
+    recordAction: '{action}のショートカットを変更',
+    clear: 'クリア',
+    clearAction: '{action}のショートカットをクリア',
+    reset: '初期化',
+    resetAction: '{action}のショートカットを初期化',
+    resetAll: 'すべて初期化',
+    saved: '{action}のショートカットを更新しました',
+    cleared: '{action}のショートカットをクリアしました',
+    resetDone: 'ショートカットを初期値に戻しました',
+    conflict: 'このキーは「{action}」ですでに使われています',
+    invalid: 'このキーはショートカットに使えません。別のキーを選んでください。',
+    hint: 'ショートカットを選んで、新しいキーまたは組み合わせを押します。',
   },
 } satisfies MessageCatalog
 
