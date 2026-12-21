@@ -16,6 +16,7 @@ for (const relativePath of [
   'theme-init.js',
   'locale-init.js',
   'data/bing-wallpapers.json',
+  'fonts/yozai',
   'wallpapers/official',
   'wallpapers/dynamic/poster',
 ]) {
