@@ -8,11 +8,13 @@
 | --- | --- | --- |
 | 本地 `pre-commit` | `dev` 的每次提交，以及发布脚本允许的 `main` 合并 | 全量 `npm test`，失败即拒绝提交 |
 | 本地 `pre-push` | 普通模式只接受当前 `dev` 到 `origin/dev` 的快进推送；发布模式由 `puss.command` 设置专用授权 | 普通推送拒绝 `main`、Tag、其他引用、删除与非快进；发布模式继续校验 `main + dev + Tag` 原子推送 |
-| `Frontend CI` | 推送 `dev`、面向 `main` 的 PR，或手动触发 | 分别执行“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”；不部署 |
+| `Frontend CI` | 面向 `main` 的 PR，或手动触发 | 分别执行“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”；不部署 |
 | 统一 Release | `main` 的 `package.json` 发生变化，且版本严格高于推送前版本 | 代码检查 → 创建或校验 `vX.Y.Z` Tag → 分别打包 → 全部打包成功且 main 版本未前进 → 发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店 |
 | 纯文档合并 | `puss.command` 选择不升级版本 | 合并到 `main` 并同步 `dev`，不创建 Tag，不部署 |
 
 `package.json` 的 `version` 是唯一版本源，当前固定版本同时用于网站、扩展 manifest、Tag、Release 和安装包名称。不要通过 Actions 运行编号或时间临时生成版本。`package-lock.json` 根版本由版本脚本同步，AI 不手工修改版本号。版本提升时，`puss.command` 会根据本次 `dev` 提交自动生成中文合并标题与完整变更清单，先把本地 `dev` 指向 `main` 合并提交，再创建指向该提交的注释 Tag，并用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；`pre-push` 会要求 `dev` 与 `main` 指向同一个提交，并校验远程快进关系。同名 Tag 指向其他提交时发布流程失败，禁止覆盖。
+
+普通推送 `dev` 不触发任何 GitHub Actions 流水线。发布脚本原子更新 `main` 与 `dev` 时，`dev` 分支也不会触发流水线；只有 `main` 上符合版本条件的提交启动一次统一 Release。
 
 三个平台的打包 Job 全部成功后，统一“发布门禁”会重新读取 `origin/main`：只有当前发布提交仍在 `main` 历史中、且 `main` 的 `package.json` 版本仍等于本次发布版本时，才会启动任何平台部署。任一打包失败都会阻止所有部署；旧运行重跑时若 `main` 已升级到更高版本，也只保留打包产物并跳过部署，避免旧版本覆盖新版本。
 
@@ -24,7 +26,7 @@
 | 产品交互 | 用户可见流程、表单反馈、键盘与只读行为 | Testing Library 组件测试、`e2e/` | 单测全量通过；可见交互变更补 E2E |
 | 工程契约 | 版本源、测试发现、模块边界、组件目录、提交门禁 | `src/test/quality-gates.test.ts`、`scripts/*.test.mjs` | 全量通过 |
 
-本地提交门禁只运行 Vitest，以保证反馈速度；`npm run verify` 与 `Frontend CI` 继续执行构建、Lint、Worker 类型检查、扩展构建、预算、E2E 和冒烟。CI 将这些检查拆成独立 Job，便于从 Actions 页面直接定位失败环节。任一层失败都不得通过 `--no-verify`、`.only` 或删除测试绕过。
+本地提交门禁只运行 Vitest，以保证反馈速度；`npm run verify` 与面向 `main` 的 PR／手动 `Frontend CI` 继续执行构建、Lint、Worker 类型检查、扩展构建、预算、E2E 和冒烟。CI 将这些检查拆成独立 Job，便于从 Actions 页面直接定位失败环节。任一层失败都不得通过 `--no-verify`、`.only` 或删除测试绕过。
 
 新增业务功能、交互、接口或可配置能力时，必须在同一任务中补充对应单元测试，覆盖正常路径、关键边界与失败路径。没有配套测试的功能改动不得提交或合并。`pre-commit` 的全量 `npm test` 与正式发布前 `./puss.command` 执行的 `npm run verify` 是强制前置条件；任一测试失败都会阻止提交和正式打包发布。
 

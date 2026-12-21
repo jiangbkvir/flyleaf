@@ -263,7 +263,7 @@ chore(release): 发布 v3.1.0
 
 ## CI 与质量门禁
 
-`Frontend CI` 定义在 `.github/workflows/ci.yml`，在推送 `dev`、面向 `main` 的 Pull Request 或 `workflow_dispatch` 时运行。它是只读流程，不部署，也不读取生产密钥。
+`Frontend CI` 定义在 `.github/workflows/ci.yml`，只在面向 `main` 的 Pull Request 或 `workflow_dispatch` 时运行。普通 `dev` 推送以及发布脚本同步更新 `dev` 都不会触发它。它是只读流程，不部署，也不读取生产密钥。
 
 | Job | 执行内容 |
 | --- | --- |

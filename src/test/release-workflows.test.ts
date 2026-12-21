@@ -26,6 +26,17 @@ function jobBlock(workflow: string, jobId: string): string {
 describe('开发 CI Job 契约', () => {
   const workflow = read('.github/workflows/ci.yml')
 
+  it('不因 dev 推送自动触发，避免与 main Release 重复运行', () => {
+    const triggerBlock = workflow.slice(
+      workflow.indexOf('on:'),
+      workflow.indexOf('permissions:'),
+    )
+
+    expect(triggerBlock).not.toContain('push:')
+    expect(triggerBlock).toContain('pull_request:')
+    expect(triggerBlock).toContain('workflow_dispatch:')
+  })
+
   it('artifact Action 使用 Node.js 24 运行时主版本', () => {
     for (const path of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) {
       const content = read(path)

@@ -263,7 +263,7 @@ For local troubleshooting only, `npm run deploy` performs a production build and
 
 ## CI and Quality Gates
 
-`Frontend CI` is defined in `.github/workflows/ci.yml` and runs on a push to `dev`, a pull request targeting `main`, or `workflow_dispatch`. It is read-only and does not deploy or read production secrets.
+`Frontend CI` is defined in `.github/workflows/ci.yml` and runs only for a pull request targeting `main` or `workflow_dispatch`. Pushes to `dev`, including the `dev` update in a release push, do not trigger it. It is read-only and does not deploy or read production secrets.
 
 | Job | What it runs |
 | --- | --- |
