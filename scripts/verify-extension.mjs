@@ -27,6 +27,14 @@ assert(
 )
 assert(manifest.permissions?.includes('identity'), '缺少 identity 权限')
 assert(manifest.permissions?.includes('storage'), '缺少 storage 权限')
+assert(
+  manifest.optional_permissions?.includes('bookmarks'),
+  '必须声明可选的 bookmarks 权限',
+)
+assert(
+  !manifest.permissions?.includes('bookmarks'),
+  'bookmarks 不能作为必选权限',
+)
 assert(!manifest.permissions?.includes('history'), '不应申请浏览历史权限')
 assert(!manifest.permissions?.includes('tabs'), '不应申请标签页读取权限')
 

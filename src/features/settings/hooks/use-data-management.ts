@@ -4,9 +4,13 @@ import { useApp } from '@/store/app-store'
 import { backupSchema } from '@/lib/storage/schema'
 import { buildBackupArchive, parseBackupArchive } from '@/lib/storage/backup-archive'
 import {
+  filterBookmarkImport,
+  parseBrowserBookmarkTree,
   mergeChromeImport,
   parseChromeBookmarksHtml,
 } from '@/lib/model/bookmarks/chrome-bookmarks'
+import { allBookmarkImportLinkIds } from '@/lib/model/bookmarks/bookmark-import-selection'
+import { readBrowserBookmarks } from '@/lib/platform/extension-bookmarks'
 import { downloadJson, todayStamp } from '@/lib/utils'
 import { localizedErrorMessage, useI18n } from '@/lib/i18n'
 import type {
@@ -39,10 +43,21 @@ export function useDataManagement() {
   const fileRef = useRef<HTMLInputElement>(null)
   const chromeFileRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<BackupFile | null>(null)
-  const [chromePending, setChromePending] =
+  const [chromePending, setChromePendingState] =
     useState<BookmarkCategoryImport | null>(null)
+  const [selectedBookmarkIds, setSelectedBookmarkIds] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const [browserBookmarksLoading, setBrowserBookmarksLoading] = useState(false)
   const [replaceTarget, setReplaceTarget] = useState<BackupFile | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
+
+  function setChromePending(next: BookmarkCategoryImport | null) {
+    setChromePendingState(next)
+    setSelectedBookmarkIds(
+      next ? allBookmarkImportLinkIds(next.categories) : new Set(),
+    )
+  }
 
   function ensureDataReady() {
     if (dataReady) return true
@@ -127,10 +142,39 @@ export function useDataManagement() {
     reader.readAsText(file)
   }
 
+  async function onBrowserBookmarks() {
+    if (!ensureDataReady() || browserBookmarksLoading) return
+    setBrowserBookmarksLoading(true)
+    try {
+      const folders = await readBrowserBookmarks(translate)
+      const result = parseBrowserBookmarkTree(folders, translate)
+      if (result.categories.length === 0 || result.totalLinks === 0) {
+        toast.error(t('settingsData.noBrowserBookmarks'))
+        return
+      }
+      setChromePending({
+        categories: result.categories,
+        totalLinks: result.totalLinks,
+        topLevelFolders: result.topLevelFolders,
+      })
+    } catch (reason) {
+      toast.error(
+        localizedErrorMessage(reason, t('settingsData.bookmarkReadFailed')),
+      )
+    } finally {
+      setBrowserBookmarksLoading(false)
+    }
+  }
+
   function onChromeImport() {
     if (!ensureDataReady()) return
     if (!chromePending) return
-    const result = mergeChromeImport(sites.categories, chromePending.categories)
+    const selectedCategories = filterBookmarkImport(
+      chromePending.categories,
+      selectedBookmarkIds,
+    )
+    if (selectedCategories.length === 0) return
+    const result = mergeChromeImport(sites.categories, selectedCategories)
     applyBookmarksOnly(result.categories)
     setChromePending(null)
     const summary = [
@@ -175,12 +219,17 @@ export function useDataManagement() {
   function downloadChromeJson() {
     if (!ensureDataReady()) return
     if (!chromePending) return
+    const selectedCategories = filterBookmarkImport(
+      chromePending.categories,
+      selectedBookmarkIds,
+    )
+    if (selectedCategories.length === 0) return
     downloadJson(`chrome-bookmarks-${todayStamp()}.json`, {
       app: 'flyleaf',
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
       settings,
-      sites: { schemaVersion: 1, categories: chromePending.categories },
+      sites: { schemaVersion: 1, categories: selectedCategories },
       engines,
     })
     toast.success(t('settingsData.chromeJsonExported'))
@@ -195,6 +244,9 @@ export function useDataManagement() {
     setPending,
     chromePending,
     setChromePending,
+    selectedBookmarkIds,
+    setSelectedBookmarkIds,
+    browserBookmarksLoading,
     replaceTarget,
     setReplaceTarget,
     confirmReset,
@@ -202,6 +254,7 @@ export function useDataManagement() {
     onFileChange,
     downloadZipBackup,
     onChromeFileChange,
+    onBrowserBookmarks,
     onChromeImport,
     mergePending,
     requestReplacePending,

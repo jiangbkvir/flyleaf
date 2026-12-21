@@ -20,6 +20,9 @@
     "identity",
     "storage"
   ],
+  "optional_permissions": [
+    "bookmarks"
+  ],
   "host_permissions": [
     "https://nav.diaomao.icu/*",
     "https://api.diaomao.icu/*",

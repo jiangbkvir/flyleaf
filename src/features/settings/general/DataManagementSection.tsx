@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { Bookmark, Download, HardDrive, Upload } from 'lucide-react'
+import { Bookmark, Download, HardDrive, LibraryBig, Upload } from 'lucide-react'
 import {
   SettingsActionRow,
   SettingsCard,
@@ -7,7 +7,7 @@ import {
   SettingsRowList,
 } from '@/components/settings/SettingsSection'
 import { useI18n } from '@/lib/i18n'
-import { STATIC_MODE } from '@/lib/platform/runtime'
+import { IS_EXTENSION_BUILD, STATIC_MODE } from '@/lib/platform/runtime'
 
 interface DataManagementSectionProps {
   disabled?: boolean
@@ -15,6 +15,8 @@ interface DataManagementSectionProps {
   chromeFileRef: RefObject<HTMLInputElement | null>
   onFileChange: (file: File | undefined) => void
   onChromeFileChange: (file: File | undefined) => void
+  onBrowserBookmarks: () => void
+  browserBookmarksLoading?: boolean
   onDownloadBackup: () => void
 }
 
@@ -24,6 +26,8 @@ export function DataManagementSection({
   chromeFileRef,
   onFileChange,
   onChromeFileChange,
+  onBrowserBookmarks,
+  browserBookmarksLoading = false,
   onDownloadBackup,
 }: DataManagementSectionProps) {
   const { t } = useI18n()
@@ -49,6 +53,14 @@ export function DataManagementSection({
           disabled={disabled}
           onClick={() => chromeFileRef.current?.click()}
         />
+        {IS_EXTENSION_BUILD ? (
+          <SettingsActionRow
+            icon={<LibraryBig />}
+            label={t('settingsData.importBrowserBookmarks')}
+            disabled={disabled || browserBookmarksLoading}
+            onClick={onBrowserBookmarks}
+          />
+        ) : null}
       </SettingsRowList>
       <input
         ref={fileRef}
@@ -81,6 +93,11 @@ export function DataManagementSection({
         <SettingsNotice icon={<Bookmark className="size-3.5" />}>
           {t('settingsData.chromeHelp')}
         </SettingsNotice>
+        {IS_EXTENSION_BUILD ? (
+          <SettingsNotice icon={<LibraryBig className="size-3.5" />}>
+            {t('settingsData.browserBookmarkHelp')}
+          </SettingsNotice>
+        ) : null}
         <SettingsNotice icon={<HardDrive className="size-3.5" />}>
           {t('settingsData.backupHelp')}
         </SettingsNotice>
