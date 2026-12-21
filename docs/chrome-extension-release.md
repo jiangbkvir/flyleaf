@@ -29,6 +29,8 @@ npm run store:sync -- --apply
 ## 首次配置
 
 1. 在 [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/) 创建开发者账号和扩展条目，完成商店名称、说明、截图、隐私声明与权限用途。首次创建条目和填写商店资料需要人工完成。
+   1. 打开条目的“隐私权”页，逐项填写单一用途说明、每个已声明权限的理由、数据收集类型和三项数据使用声明，并填写隐私权政策网址。即使 `bookmarks` 只在 `optional_permissions` 中声明，也必须为它填写理由。
+   2. 点击“保存草稿”，确认页面提示“已成功保存内容”且“提请审核”按钮可用。发布 API 不能修改这些字段；如果漏填，`:publish` 会返回 `INVALID_ITEM_METADATA`，与旧版本是否仍在审核无关。
 2. 保持新建条目的扩展 ID 与后续发布使用的 ID 一致，并记录该条目 ID 与发布者 ID。
 3. 在 Google Cloud 配置 Chrome Web Store Publishing API OAuth 客户端并取得 refresh token。授权范围必须包含 `https://www.googleapis.com/auth/chromewebstore`，签发 token 的 Google 账号必须拥有该商店条目的发布权限。不要把 OAuth 凭据或 refresh token 写入仓库。
 4. 在 GitHub 仓库 `Settings → Secrets and variables → Actions` 新增以下 Repository Secrets：

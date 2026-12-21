@@ -258,4 +258,14 @@ describe('正式发布 Job 契约', () => {
     )
     expect(publishStore).toContain('unset CHROME_WEB_STORE_ACCESS_TOKEN')
   })
+
+  it('商店元数据不完整时给出明确的排查提示', () => {
+    const publishStore = jobBlock(workflow, 'publish_chrome_store')
+    expect(publishStore).toContain(
+      ".error.code == \"INVALID_ITEM_METADATA\"",
+    )
+    expect(publishStore).toContain('条目元数据不完整')
+    expect(publishStore).toContain('隐私权')
+    expect(publishStore).toContain('与旧版本审核无关')
+  })
 })

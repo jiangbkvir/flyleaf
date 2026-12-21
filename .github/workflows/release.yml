@@ -741,7 +741,11 @@ jobs:
             --header 'Content-Type: application/json' \
             --data '{"publishType":"DEFAULT_PUBLISH"}')"
           if [[ "$publish_status" != 2* ]]; then
-            echo "::error::Chrome Web Store 提交审核失败（HTTP $publish_status）；请查看商店账号状态与权限配置"
+            if jq -e '.error.code == "INVALID_ITEM_METADATA"' "$RUNNER_TEMP/cws-publish-response.json" >/dev/null 2>&1; then
+              echo "::error::Chrome Web Store 条目元数据不完整；请在开发者后台的“隐私权”页补齐所有必填项（尤其是已声明权限的用途说明），保存草稿后重新发布。此错误与旧版本审核无关"
+            else
+              echo "::error::Chrome Web Store 提交审核失败（HTTP $publish_status）；请查看商店账号状态与权限配置"
+            fi
             echo "--- Chrome Web Store 发布响应 ---"
             cat "$RUNNER_TEMP/cws-publish-response.json"
             echo ""
