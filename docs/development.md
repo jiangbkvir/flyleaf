@@ -239,8 +239,8 @@ fix: 修复移动端搜索框布局
 chore(release): 发布 v3.1.0
 ```
 
-- `pre-commit` rejects commits outside `dev` except for the release script's controlled `main` merge, and runs the full `npm test` before every local commit. `commit-msg` delegates validation to `scripts/commit-message.mjs`.
-- `pre-push` normally allows only a fast-forward update from the current `dev` to `origin/dev`. Release pushes are restricted to the atomic `main`, `dev`, and Tag update authorized by `./puss.command`; do not set `PUSS_COMMAND_ALLOW_*` manually.
+- `pre-commit` rejects commits outside `dev` except for the release script's controlled `main` merge, and runs the full `npm test` for normal local commits. After a complete release verification, the release script's internal version commit and `main` merge commit may reuse that result only when their Git tree hashes match exactly. `commit-msg` delegates validation to `scripts/commit-message.mjs`.
+- `pre-push` normally allows only a fast-forward update from the current `dev` to `origin/dev`. Release pushes are restricted to the atomic `main`, `dev`, and Tag update authorized by `./puss.command`; do not set `PUSS_COMMAND_ALLOW_*` or `PUSS_COMMAND_VERIFIED_TREE` manually.
 - Never use `--no-verify`, delete hooks, change `core.hooksPath`, or fake a release environment to bypass a gate.
 - `package.json`'s `version` is the single version source. The release script updates `package.json` and `package-lock.json`; do not hand-edit a release version or lower it.
 
@@ -252,8 +252,8 @@ The formal flow is:
 
 1. Start from a clean `dev` branch with all intended changes committed and the local hooks passing.
 2. Choose `patch`, `minor`, `major`, or an exact `X.Y.Z` version. Documentation-only changes may choose `skip`.
-3. The script validates the working tree, synchronizes `package.json` and `package-lock.json`, and verifies the project before merging.
-4. It merges `dev` into `main` with `--no-ff`, creates a `chore(release): 发布 vX.Y.Z` release commit, points local `dev` at that merge commit, and creates the annotated `vX.Y.Z` Tag.
+3. The script validates the working tree, synchronizes `package.json` and `package-lock.json`, and runs the complete `npm run verify` plus extension build before merging.
+4. After verification, it creates the `chore(release): 发布 vX.Y.Z` version commit, merges `dev` into `main` with `--no-ff`, points local `dev` at that merge commit, and creates the annotated `vX.Y.Z` Tag. The version and merge commits reuse verification only for the exact same Git tree and fail closed when the tree differs.
 5. A version release is pushed atomically as `main`, `dev`, and `vX.Y.Z`. A `skip` release updates only `main` and `dev`, creates no Tag, and does not trigger a deploy.
 6. The unified Release workflow runs only for a `main` push that changes `package.json` and has a strictly higher version than the previous `main` version. Its order is: version check, code check, Tag creation or verification, separate packaging, the publish gate, then Cloudflare, GitHub Pages, GitHub Release, and Chrome Web Store publishing.
 

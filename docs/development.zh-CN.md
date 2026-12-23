@@ -239,8 +239,8 @@ fix: 修复移动端搜索框布局
 chore(release): 发布 v3.1.0
 ```
 
-- `pre-commit` 拒绝 `dev` 之外的提交（发布脚本控制的 `main` 合并除外），并在每次本地提交前运行全量 `npm test`。`commit-msg` 将提交信息校验委托给 `scripts/commit-message.mjs`。
-- `pre-push` 普通模式只允许当前 `dev` 快进更新 `origin/dev`。发布推送只接受 `./puss.command` 授权的 `main`、`dev` 与 Tag 原子更新；不得手工设置 `PUSS_COMMAND_ALLOW_*`。
+- `pre-commit` 拒绝 `dev` 之外的提交（发布脚本控制的 `main` 合并除外），并为普通本地提交运行全量 `npm test`。发布脚本完成一次完整验证后，只有 Git 树哈希完全一致的内部版本提交与 `main` 合并提交可以复用该结果。`commit-msg` 将提交信息校验委托给 `scripts/commit-message.mjs`。
+- `pre-push` 普通模式只允许当前 `dev` 快进更新 `origin/dev`。发布推送只接受 `./puss.command` 授权的 `main`、`dev` 与 Tag 原子更新；不得手工设置 `PUSS_COMMAND_ALLOW_*` 或 `PUSS_COMMAND_VERIFIED_TREE`。
 - 禁止使用 `--no-verify`、删除 hooks、篡改 `core.hooksPath` 或伪造发布环境绕过门禁。
 - `package.json` 的 `version` 是唯一版本源。发布脚本会同步更新 `package.json` 与 `package-lock.json`；不得手工修改或降低发布版本。
 
@@ -252,8 +252,8 @@ chore(release): 发布 v3.1.0
 
 1. 从干净的 `dev` 分支开始，所有目标改动均已提交，本地 hooks 已通过。
 2. 选择 `patch`、`minor`、`major` 或精确的 `X.Y.Z` 版本。纯文档改动可以选择 `skip`。
-3. 脚本校验工作区，同步 `package.json` 与 `package-lock.json`，并在合并前验证项目。
-4. 脚本使用 `--no-ff` 将 `dev` 合入 `main`，创建 `chore(release): 发布 vX.Y.Z` 发布提交，将本地 `dev` 指向该合并提交，并创建附注 Tag `vX.Y.Z`。
+3. 脚本校验工作区，同步 `package.json` 与 `package-lock.json`，并在合并前完整执行 `npm run verify` 和扩展构建。
+4. 验证通过后，脚本创建 `chore(release): 发布 vX.Y.Z` 版本提交，再使用 `--no-ff` 将 `dev` 合入 `main`，将本地 `dev` 指向该合并提交，并创建附注 Tag `vX.Y.Z`。版本提交与合并提交会复用同一代码树的验证结果，不再重复执行全量单测；Git 树不一致时直接失败。
 5. 版本发布通过原子推送同时更新 `main`、`dev` 与 `vX.Y.Z`。选择 `skip` 时只更新 `main` 与 `dev`，不创建 Tag，也不会触发部署。
 6. 统一 Release 只在 `main` 推送修改了 `package.json` 且版本严格高于上一个 `main` 版本时执行。顺序为：版本检查、代码检查、创建或校验 Tag、分别打包、发布门禁，随后发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店。
 

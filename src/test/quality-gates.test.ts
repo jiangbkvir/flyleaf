@@ -40,6 +40,7 @@ function isolatedGitEnvironment(): NodeJS.ProcessEnv {
     'GIT_WORK_TREE',
     'PUSS_COMMAND_ALLOW_MAIN_COMMIT',
     'PUSS_COMMAND_ALLOW_PUSH',
+    'PUSS_COMMAND_VERIFIED_TREE',
   ]) {
     delete env[key]
   }
@@ -213,6 +214,7 @@ function runHook(
   options: {
     npmExit?: number
     allowMainCommit?: boolean
+    verifiedTree?: string
   } = {},
 ) {
   const env = {
@@ -221,6 +223,9 @@ function runHook(
     FLYLEAF_TEST_NPM_LOG: repository.log,
     FLYLEAF_TEST_NPM_EXIT: String(options.npmExit ?? 0),
     PUSS_COMMAND_ALLOW_MAIN_COMMIT: options.allowMainCommit ? '1' : '0',
+    ...(options.verifiedTree
+      ? { PUSS_COMMAND_VERIFIED_TREE: options.verifiedTree }
+      : {}),
   }
   return spawnSync('bash', [repository.hook], {
     cwd: repository.cwd,
@@ -278,6 +283,13 @@ describe('工程版本与测试命令契约', () => {
     expect(source).toContain('git tag -a "$RELEASE_TAG"')
     expect(source).toContain('git branch -f "$DEV" HEAD')
     expect(source).toContain('ORIGINAL_DEV="$(git rev-parse "$DEV")"')
+    expect(
+      source.match(/PUSS_COMMAND_VERIFIED_TREE="\$VERIFIED_RELEASE_TREE"/gu),
+    ).toHaveLength(2)
+    expect(source).toContain(
+      'git restore --source=HEAD --staged --worktree --',
+    )
+    expect(source).not.toContain('--no-verify')
     expect(source).toContain(
       'git push --atomic "$REMOTE" "$MAIN" "$DEV" "refs/tags/$RELEASE_TAG"',
     )
@@ -366,6 +378,40 @@ describe('Git 提交测试门禁', { timeout: gitIntegrationTimeout }, () => {
     expect(result.status).not.toBe(0)
     expect(npmCalls(repository)).toEqual(['test'])
     expect(result.stderr).toContain('测试')
+  })
+
+  it('发布脚本验证同一代码树后，内部提交复用本次测试结果', () => {
+    const repository = createHookRepository()
+    writeFileSync(join(repository.cwd, 'README.md'), '# verified release\n')
+    execFileSync('git', ['add', 'README.md'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const verifiedTree = git(repository.cwd, 'write-tree')
+
+    const result = runHook(repository, { verifiedTree })
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(npmCalls(repository)).toEqual([])
+    expect(result.stdout).toContain('复用发布脚本对同一代码树的完整验证结果')
+  })
+
+  it('验证结果与待提交代码树不一致时拒绝提交且不退化为跳过门禁', () => {
+    const repository = createHookRepository()
+    writeFileSync(join(repository.cwd, 'README.md'), '# changed after verify\n')
+    execFileSync('git', ['add', 'README.md'], {
+      cwd: repository.cwd,
+      env: isolatedGitEnvironment(),
+      stdio: 'pipe',
+    })
+    const differentTree = git(repository.cwd, 'rev-parse', 'HEAD^{tree}')
+
+    const result = runHook(repository, { verifiedTree: differentTree })
+
+    expect(result.status).not.toBe(0)
+    expect(npmCalls(repository)).toEqual([])
+    expect(result.stderr).toContain('完整验证结果与当前待提交内容不一致')
   })
 
   it('发布脚本授权的 main 合并同样执行 npm test', () => {
