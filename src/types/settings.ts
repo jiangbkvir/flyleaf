@@ -5,6 +5,7 @@ import type {
   WallpaperFit,
   WallpaperState,
 } from './wallpaper'
+import type { FaviconSettings } from './favicon'
 import type { WorkspaceShortcutSettings } from './shortcuts'
 
 export type ClockDateFormat = 'monthDay' | 'cn' | 'dash' | 'slash' | 'compact'
@@ -50,6 +51,7 @@ export interface AppearanceSettings {
   fit: WallpaperFit
   wallpaper: WallpaperState
   favorites: FavoriteWallpaper[]
+  favicon?: FaviconSettings
 }
 
 export interface Settings {

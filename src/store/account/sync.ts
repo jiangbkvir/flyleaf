@@ -14,6 +14,7 @@ import {
   uploadMedia,
 } from '@/lib/api/cloud'
 import { getMedia } from '@/lib/storage/media-store'
+import { faviconStorageName } from '@/lib/model/favicon/favicon-media'
 import { LocalizedError, localizedErrorMessage } from '@/lib/i18n'
 import { translateCurrent } from '@/lib/i18n/current'
 import { customMediaIds, stripTransientUrls } from '@/lib/model/share/share'
@@ -170,7 +171,10 @@ export function useAccountSync(options: AccountSyncOptions) {
       for (const mediaId of customMediaIds(snapshot.settings)) {
         const record = await getMedia(mediaId)
         if (record) {
-          await uploadMedia(mediaId, record.blob, record.name)
+          const name = mediaId === snapshot.settings.appearance.favicon?.mediaId
+            ? faviconStorageName(mediaId, record.type)
+            : record.name
+          await uploadMedia(mediaId, record.blob, name)
         }
       }
       const clean = stripTransientUrls(snapshot)

@@ -5,6 +5,7 @@ import {
   getCloudMediaCache,
   getMedia,
   listMediaIds,
+  resolveCustomMediaBlob,
   resolveWallpaperUrl,
   saveCloudMediaCache,
   saveMedia,
@@ -57,6 +58,24 @@ describe('扩展私有媒体缓存', () => {
     expect((await getCloudMediaCache('bob', 'shared'))?.name).toBe('bob.png')
     expect(await getMedia('shared')).toBeNull()
     expect(await listMediaIds()).toEqual([])
+  })
+
+  it('读取 favicon 媒体时直接返回 Blob，不创建临时对象 URL', async () => {
+    await saveMedia(record('icon-local'))
+    const localBlob = await resolveCustomMediaBlob('icon-local')
+    expect(localBlob?.size).toBe(3)
+    expect(fetch).not.toHaveBeenCalled()
+
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-type': 'image/png' }),
+      blob: async () => new Blob(['icon'], { type: 'image/png' }),
+    } as Response)
+    const cloudBlob = await resolveCustomMediaBlob('icon-remote', 'alice')
+
+    expect(cloudBlob?.size).toBe(4)
+    expect((await getCloudMediaCache('alice', 'icon-remote'))?.blob.size).toBe(4)
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 
   it('清理一个账户不会删除另一账户或用户主动上传的本地文件', async () => {
