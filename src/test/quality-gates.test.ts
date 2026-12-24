@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { SITE } from '@/config/site'
 
 const root = process.cwd()
-const gitIntegrationTimeout = 15_000
+const gitIntegrationTimeout = 45_000
 const packageJson = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 ) as {

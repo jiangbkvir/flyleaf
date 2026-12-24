@@ -1,7 +1,7 @@
 import { lazy } from 'react'
 
 export { ShortcutSettingsSection } from './general/ShortcutSettingsSection'
-export { FaviconSettingsSection } from './appearance/FaviconSettingsSection'
+export { TabSettingsSection } from './appearance/TabSettingsSection'
 export type { SettingsTab } from './SettingsSheet'
 
 export const SettingsSheet = lazy(() =>

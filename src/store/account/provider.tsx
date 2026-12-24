@@ -54,6 +54,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const actions = useAccountActions({
     pending,
+    stateRef,
     userRef: session.userRef,
     lastSyncedSignatureRef: session.lastSyncedSignatureRef,
     setUser: session.setUser,

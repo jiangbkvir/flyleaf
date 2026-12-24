@@ -21,12 +21,13 @@ import { currentLocale, translateCurrent } from '@/lib/i18n/current'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 import { readMarker } from './marker'
 import { payloadOf } from './signature'
-import { pendingForRemote } from './sync'
+import { decideSyncAfterFetch, localSyncSignatures } from './reconcile'
 import type { AccountStatus, PendingResolution } from './types'
 
 interface AccountActionsOptions {
   pending: PendingResolution | null
   dataReady: boolean
+  stateRef: MutableRefObject<ProfilePayload>
   userRef: MutableRefObject<CloudUser | null>
   lastSyncedSignatureRef: MutableRefObject<string>
   setUser: Dispatch<SetStateAction<CloudUser | null>>
@@ -36,8 +37,8 @@ interface AccountActionsOptions {
   updateMeta: (next: ProfileMeta | null) => void
   updateReady: (next: boolean) => void
   applySnapshot: (data: ProfilePayload, meta: ProfileMeta | null) => void
-  applyRemote: (remote: CloudProfile) => void
-  performSync: (force?: boolean) => Promise<void>
+  applyRemote: (remote: CloudProfile, notify?: boolean) => void
+  performSync: (force?: boolean, pullFirst?: boolean) => Promise<void>
   setSyncState: Dispatch<SetStateAction<'idle' | 'syncing' | 'synced' | 'error'>>
   setSyncError: Dispatch<SetStateAction<string | null>>
 }
@@ -46,6 +47,7 @@ export function useAccountActions(options: AccountActionsOptions) {
   const {
     pending,
     dataReady,
+    stateRef,
     userRef,
     lastSyncedSignatureRef,
     setUser,
@@ -77,20 +79,37 @@ export function useAccountActions(options: AccountActionsOptions) {
       const remote = remoteResponse.profile
       updateMeta(remote?.meta ?? null)
       const marker = readMarker(nextUser.id)
-      const nextPending = pendingForRemote(remote, marker)
+      const plan = decideSyncAfterFetch(
+        remote,
+        marker,
+        localSyncSignatures(stateRef.current),
+      )
       if (marker) lastSyncedSignatureRef.current = marker.signature
-      if (nextPending) {
-        setPending(nextPending)
+      if (plan.kind === 'prompt') {
+        setPending({ reason: plan.reason, remote: plan.remote })
+        return
+      }
+      if (plan.kind === 'apply-remote') {
+        applyRemote(plan.remote, true)
+        updateReady(true)
         return
       }
       updateReady(true)
+      if (!remote) {
+        window.setTimeout(() => {
+          void performSync(true)
+        }, 80)
+      }
     },
     [
+      applyRemote,
       lastSyncedSignatureRef,
+      performSync,
       setAccountOpen,
       setPending,
       setStatus,
       setUser,
+      stateRef,
       updateMeta,
       updateReady,
       userRef,
@@ -197,11 +216,9 @@ export function useAccountActions(options: AccountActionsOptions) {
       applySnapshot,
       applyRemote,
       ensureDataReady,
-      lastSyncedSignatureRef,
       pending,
       performSync,
       setPending,
-      updateMeta,
       updateReady,
       userRef,
     ],
@@ -241,7 +258,7 @@ export function useAccountActions(options: AccountActionsOptions) {
 
   const syncNow = useCallback(async () => {
     if (!ensureDataReady()) return
-    await performSync(true)
+    await performSync(true, true)
   }, [ensureDataReady, performSync])
 
   return {

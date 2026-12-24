@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isHttpUrl } from '../../../shared/http-url'
 import { translateCurrent } from '@/lib/i18n/current'
+import { TAB_TITLE_MAX_LENGTH } from '@/types/tab'
 
 const httpUrlSchema = z.string().superRefine((value, ctx) => {
   if (isHttpUrl(value)) return
@@ -91,6 +92,7 @@ export const settingsSchema = z.object({
         mediaId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional(),
       })
       .optional(),
+    tabTitle: z.string().max(TAB_TITLE_MAX_LENGTH).optional(),
   }),
 })
 

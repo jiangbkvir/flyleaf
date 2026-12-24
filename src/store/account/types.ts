@@ -3,7 +3,7 @@ import type { CloudProfile, CloudUser, ProfileMeta } from '@/types'
 
 export type AccountStatus = 'loading' | 'anon' | 'authed'
 export type SyncState = 'idle' | 'syncing' | 'synced' | 'error'
-export type PendingReason = 'new-account' | 'first-login' | 'remote-newer' | 'conflict'
+export type PendingReason = 'new-account' | 'first-login' | 'conflict'
 
 export interface PendingResolution {
   reason: PendingReason

@@ -1,9 +1,12 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { ImagePlus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   SettingsActionRow,
   SettingsCard,
+  SettingsField,
   SettingsRowList,
   SettingsSection,
 } from '@/components/settings/SettingsSection'
@@ -16,13 +19,19 @@ import {
   faviconMediaId,
   normalizeFaviconFile,
 } from '@/lib/model/favicon/favicon-media'
+import {
+  normalizeTabTitle,
+} from '@/lib/model/appearance/tab-title'
+import { TAB_TITLE_MAX_LENGTH } from '@/types/tab'
 
-export function FaviconSettingsSection() {
+export function TabSettingsSection() {
   const { settings, updateAppearance } = useApp()
   const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
+  const titleInputId = useId()
   const [busy, setBusy] = useState(false)
   const mediaId = faviconMediaId(settings)
+  const title = settings.appearance.tabTitle ?? ''
 
   async function handleFile(file: File) {
     setBusy(true)
@@ -60,11 +69,46 @@ export function FaviconSettingsSection() {
 
   return (
     <SettingsSection
-      title={t('settingsPanels.favicon')}
-      description={t('settingsPanels.faviconDescription')}
+      title={t('tabSettings.title')}
+      description={t('tabSettings.description')}
     >
       <SettingsCard>
         <SettingsRowList>
+          <SettingsField
+            label={t('tabSettings.pageTitle')}
+            description={t('tabSettings.pageTitleDescription')}
+            htmlFor={titleInputId}
+          >
+            <div className="flex items-center gap-2">
+              <Input
+                id={titleInputId}
+                value={title}
+                maxLength={TAB_TITLE_MAX_LENGTH}
+                placeholder={t('tabSettings.pageTitlePlaceholder')}
+                onChange={(event) =>
+                  updateAppearance({
+                    tabTitle: event.target.value.slice(0, TAB_TITLE_MAX_LENGTH),
+                  })
+                }
+                onBlur={(event) =>
+                  updateAppearance({
+                    tabTitle: normalizeTabTitle(event.target.value),
+                  })
+                }
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t('tabSettings.resetTitle')}
+                title={t('tabSettings.resetTitle')}
+                disabled={!normalizeTabTitle(title)}
+                onClick={() => updateAppearance({ tabTitle: undefined })}
+              >
+                <RotateCcw />
+              </Button>
+            </div>
+          </SettingsField>
           <SettingsActionRow
             icon={<ImagePlus />}
             label={t('settingsPanels.faviconUpload')}

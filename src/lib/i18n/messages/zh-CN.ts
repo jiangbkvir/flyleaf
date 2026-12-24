@@ -175,7 +175,7 @@ const messages = {
     contentApi: '内容与接口',
     contentApiDescription: '60s API 接口相关配置。',
     accountData: '账户与数据',
-    accountDataDescription: '登录用于云同步与公开主页；未登录也能完整使用本地功能，备份与导入仍在本机完成。',
+    accountDataDescription: '登录用于扉页云端同步与公开主页；未登录也能完整使用本地功能，备份与导入仍在本机完成。',
     wallpaper: '壁纸',
     wallpaperDescription: '官方、必应、动态、纯色与本机媒体，全部即时生效。',
     openWallpaper: '打开壁纸库',
@@ -288,7 +288,7 @@ const messages = {
     staticDeploy: '静态部署',
     cloudSync: '可选云同步',
     staticNotice: '当前为静态版本，设置与数据只保存在本机浏览器，不会上传到服务器。',
-    cloudNotice: '未登录时数据只保存在本机；登录后才会同步到你的 Cloudflare 账户。',
+    cloudNotice: '未登录时数据只保存在本机；登录后可同步到扉页云端服务，用于跨设备使用和公开主页。',
     projectLinks: '项目入口',
     githubTitle: 'GitHub 开源仓库',
     githubDescription: '查看源码、更新日志与问题反馈',
@@ -304,10 +304,10 @@ const messages = {
     importChrome: '导入 Chrome 书签',
     importBrowserBookmarks: '一键导入浏览器书签',
     browserBookmarkHelp: '插件版可直接读取浏览器书签，并在导入前勾选需要的项目。该权限不会自动启用，随时可以在扩展详情中撤销。',
-    storageStatic: '设置、搜索引擎与网址保存在 localStorage；备忘录、待办、工具布局与必应缓存保存在 IndexedDB，不需要登录。',
-    storageCloud: '设置、搜索引擎与网址保存在 localStorage；备忘录、待办、工具布局与必应缓存保存在 IndexedDB。登录后才会额外同步到云端。',
+    storageStatic: '设置、搜索引擎、网址、备忘录、待办和工具布局保存在当前浏览器，不需要登录。',
+    storageCloud: '设置、搜索引擎、网址、备忘录、待办和工具布局保存在当前浏览器；登录后可同步到扉页云端服务。',
     chromeHelp: '支持 Chrome 导出的书签 HTML：Chrome 菜单 → 书签和清单 → 导出书签。导入后文件夹会转换为分类与分组，只新增书签，不覆盖当前主题、搜索引擎和布局设置。',
-    backupHelp: '备份会按工具拆分卡片配置，某个文件损坏时只跳过对应卡片，并兼容导入旧版 JSON 备份。备份包含设置、搜索引擎、全部网址、备忘录、待办与工具布局，不包含 IndexedDB 中的本机图片/视频壁纸，导入后需重新选择。',
+    backupHelp: '备份会按工具拆分卡片配置，某个文件损坏时只跳过对应卡片，并兼容导入旧版 JSON 备份。备份包含设置、搜索引擎、全部网址、备忘录、待办与工具布局，不包含本机上传的图片、视频壁纸，导入后需重新选择。',
     loading: '本地数据正在加载，请稍候',
     warning: '备份已读取，但跳过了 {count} 项损坏内容',
     unreadableZip: '无法读取 ZIP 备份',
@@ -712,9 +712,9 @@ const messages = {
       remoteTitle: '使用图片 / 视频直链',
       remoteUrlLabel: '壁纸直链',
       remoteDescription:
-        '支持 http(s) 图片直链与 MP4 / WebM 视频直链；远程链接不占用 R2 空间。',
+        '支持 http(s) 图片直链与 MP4 / WebM 视频直链；远程链接不占用扉页云端存储空间。',
       localDescription:
-        '本机上传：图片 ≤ {image}，视频 ≤ {video}（MP4 / WebM）。文件只保存在本机 IndexedDB，不进入 JSON 备份；登录后仅当前使用的媒体会同步到 R2。',
+        '本机上传：图片 ≤ {image}，视频 ≤ {video}（MP4 / WebM）。文件只保存在当前浏览器，不进入 JSON 备份；登录后，当前壁纸和收藏中的壁纸会同步到扉页云端存储。',
       emptyTitle: '还没有本机壁纸',
       emptyDescription: '上传一张图片或一段短视频开始',
       localVideo: '本机视频',
@@ -996,7 +996,7 @@ const messages = {
       registerSuccess: '账户已创建',
       fallbackError: '操作失败，请稍后重试',
       footnote:
-        '不登录也能完整使用本地功能。登录只用于多设备同步与公开分享：设置与网址同步到 Cloudflare D1，上传的图片与视频存入 R2。',
+        '不登录也能完整使用本地功能。登录只用于多设备同步与公开分享：设置与网址会同步到扉页云端服务，上传的图片与视频会保存在扉页云端存储中。',
     },
     dialog: {
       title: '账户与云端',
@@ -1072,15 +1072,10 @@ const messages = {
           description:
             '这个账户已经有云端数据。请选择要保留的版本，避免无意中覆盖。',
         },
-        'remote-newer': {
-          title: '云端有新版本',
-          description:
-            '另一台设备更新了云端主页。载入云端会替换本机数据，使用本机则会覆盖云端。',
-        },
         conflict: {
           title: '检测到同步冲突',
           description:
-            '本机与云端都发生了变化。请选择要保留的版本，再继续自动同步。',
+            '本机有尚未同步的修改，云端也已被其他设备更新。请选择要保留的版本，再继续自动同步。',
         },
       },
       loadCloud: '载入云端主页',
@@ -1103,6 +1098,7 @@ const messages = {
       syncFailed: '同步失败',
       syncFailedWithMessage: '云端同步失败：{message}',
       cloudUnreachable: '无法连接云端服务',
+      cloudAutoLoaded: '已自动载入云端最新版本 v{version}',
     },
   },
   adminNotes: {
@@ -1261,6 +1257,14 @@ const messages = {
     refreshPage: '刷新页面',
     closeFailedPrompt: '关闭加载失败提示',
     footer: '{name} · {latin} · 本地优先，数据只属于你',
+  },
+  tabSettings: {
+    title: '标签页配置',
+    description: '自定义浏览器标签页显示的标题与图标；登录后随个人账号同步。',
+    pageTitle: '标签页标题',
+    pageTitleDescription: '显示在自己的首页与工具页标签上；留空时使用默认标题。',
+    pageTitlePlaceholder: '留空使用默认标题',
+    resetTitle: '恢复默认标题',
   },
   workspaceShortcuts: {
     title: '快捷键',

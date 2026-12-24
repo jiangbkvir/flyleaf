@@ -31,7 +31,7 @@
         '扩展不会读取浏览历史、已打开的标签页或 Cookie，也不会把书签内容发送给搜索引擎，除非你主动打开或搜索相关网址。',
       storageTitle: '数据存储与保留',
       storageLocal:
-        '未登录时，书签、设置和小组件数据保存在当前浏览器扩展的本地存储中。登录后，账号资料和同步数据保存在扉页 Cloudflare 服务中；扩展令牌保存在扩展本地。卸载扩展或清除浏览器扩展数据会删除本地副本。退出登录会撤销当前扩展会话，但不会自动删除云端账号资料。',
+        '未登录时，书签、设置和小组件数据保存在当前浏览器扩展的本地存储中。登录后，账号资料和同步数据保存在由 Cloudflare 托管的扉页云端服务中；扩展令牌保存在扩展本地。卸载扩展或清除浏览器扩展数据会删除本地副本。退出登录会撤销当前扩展会话，但不会自动删除云端账号资料。',
       bookmarkImport:
         '未在合并预览中勾选的书签不会写入扉页，也不会上传。确认导入后，勾选的书签按现有机制保存在本机；登录后跟随账户同步机制同步。',
       contactBefore: '你可以关闭公开主页或退出扩展账户。如需处理云端账号数据，请通过 ',
@@ -39,7 +39,7 @@
       contactAfter: '联系维护者。',
       thirdPartyTitle: '第三方服务',
       thirdParty:
-        '账户同步和自定义媒体服务由 Cloudflare 上的扉页服务提供；每日信息与当前 IP 接口使用 api.diaomao.icu；IP 归属地解析由 ipwho.is 提供；必应壁纸会请求壁纸数据服务；定位地区解析由 BigDataCloud 提供。第三方服务会按其自身政策处理收到的网络请求信息。',
+        '账户同步和自定义媒体服务由扉页云端服务提供（托管于 Cloudflare）；每日信息与当前 IP 接口使用 api.diaomao.icu；IP 归属地解析由 ipwho.is 提供；必应壁纸会请求壁纸数据服务；定位地区解析由 BigDataCloud 提供。第三方服务会按其自身政策处理收到的网络请求信息。',
       customApi:
         '如果你在扩展设置中填写自定义 60s API 地址并点击“授权域名”，扩展只会申请该地址所属的单个域名权限，用于请求该 API。扩展不会因此读取你访问的其他网站内容。',
       securityTitle: '安全与联系',
@@ -75,7 +75,7 @@
         '擴充功能不會讀取瀏覽記錄、已開啟的分頁或 Cookie，也不會把書籤內容傳送給搜尋引擎，除非你主動開啟或搜尋相關網址。',
       storageTitle: '資料儲存與保留',
       storageLocal:
-        '未登入時，書籤、設定和小工具資料保存在目前瀏覽器擴充功能的本機儲存中。登入後，帳號資料和同步資料保存在扉頁 Cloudflare 服務中；擴充功能權杖保存在本機。解除安裝擴充功能或清除瀏覽器擴充功能資料會刪除本機副本。登出會撤銷目前擴充功能工作階段，但不會自動刪除雲端帳號資料。',
+        '未登入時，書籤、設定和小工具資料保存在目前瀏覽器擴充功能的本機儲存中。登入後，帳號資料和同步資料保存在由 Cloudflare 託管的扉頁雲端服務中；擴充功能權杖保存在本機。解除安裝擴充功能或清除瀏覽器擴充功能資料會刪除本機副本。登出會撤銷目前擴充功能工作階段，但不會自動刪除雲端帳號資料。',
       bookmarkImport:
         '未在合併預覽中勾選的書籤不會寫入扉頁，也不會上傳。確認匯入後，勾選的書籤會依現有機制保存在本機；登入後跟隨帳戶同步機制同步。',
       contactBefore: '你可以關閉公開首頁或登出擴充功能帳戶。如需處理雲端帳號資料，請透過 ',
@@ -83,7 +83,7 @@
       contactAfter: '聯絡維護者。',
       thirdPartyTitle: '第三方服務',
       thirdParty:
-        '帳戶同步和自訂媒體服務由 Cloudflare 上的扉頁服務提供；每日資訊與目前 IP 介面使用 api.diaomao.icu；IP 歸屬地解析由 ipwho.is 提供；Bing 桌布會請求桌布資料服務；定位地區解析由 BigDataCloud 提供。第三方服務會依其自身政策處理收到的網路請求資訊。',
+        '帳戶同步和自訂媒體服務由扉頁雲端服務提供（託管於 Cloudflare）；每日資訊與目前 IP 介面使用 api.diaomao.icu；IP 歸屬地解析由 ipwho.is 提供；Bing 桌布會請求桌布資料服務；定位地區解析由 BigDataCloud 提供。第三方服務會依其自身政策處理收到的網路請求資訊。',
       customApi:
         '如果你在擴充功能設定中填寫自訂 60s API 位址並點擊「授權網域」，擴充功能只會申請該位址所屬的單一網域權限，用於請求該 API。擴充功能因此不會讀取你造訪的其他網站內容。',
       securityTitle: '安全與聯絡',
@@ -119,7 +119,7 @@
         'The extension does not read browsing history, open tabs, or cookies, and it does not send bookmark content to search engines unless you open or search for a related URL yourself.',
       storageTitle: 'Data storage and retention',
       storageLocal:
-        'Without an account, bookmarks, settings, and widget data are stored in the local storage of the current browser extension. After signing in, account information and synchronized data are stored in the Flyleaf Cloudflare service, while the extension token remains local. Uninstalling the extension or clearing extension data deletes local copies. Signing out revokes the current extension session but does not automatically delete cloud account data.',
+        'Without an account, bookmarks, settings, and widget data are stored in the local storage of the current browser extension. After signing in, account information and synchronized data are stored in the Flyleaf cloud service hosted on Cloudflare, while the extension token remains local. Uninstalling the extension or clearing extension data deletes local copies. Signing out revokes the current extension session but does not automatically delete cloud account data.',
       bookmarkImport:
         'Bookmarks that you do not select in the merge preview are never written to Flyleaf or uploaded. After you confirm the import, selected bookmarks are stored locally using the existing storage mechanism and follow the existing account sync mechanism after you sign in.',
       contactBefore:
@@ -128,7 +128,7 @@
       contactAfter: '.',
       thirdPartyTitle: 'Third-party services',
       thirdParty:
-        'Account synchronization and custom media are provided by the Flyleaf service on Cloudflare. Daily information and current IP endpoints use api.diaomao.icu. IP location resolution is provided by ipwho.is, Bing wallpapers request a wallpaper data service, and location resolution is provided by BigDataCloud. Third-party services process received request information under their own policies.',
+        'Account synchronization and custom media are provided by the Flyleaf cloud service hosted on Cloudflare. Daily information and current IP endpoints use api.diaomao.icu. IP location resolution is provided by ipwho.is, Bing wallpapers request a wallpaper data service, and location resolution is provided by BigDataCloud. Third-party services process received request information under their own policies.',
       customApi:
         'If you enter a custom 60s API URL in extension settings and select “Grant domain,” the extension requests permission only for that single domain so it can call that API. This does not give the extension access to content on other websites you visit.',
       securityTitle: 'Security and contact',
@@ -164,7 +164,7 @@
         '拡張機能は閲覧履歴、開いているタブ、Cookie を読み取らず、関連する URL を自ら開いたり検索したりしない限り、ブックマークの内容を検索エンジンに送信しません。',
       storageTitle: 'データの保存と保持',
       storageLocal:
-        'アカウント未使用時、ブックマーク、設定、ウィジェットデータは現在のブラウザ拡張機能のローカルストレージに保存されます。ログイン後、アカウント情報と同期データは Flyleaf の Cloudflare サービスに保存され、拡張機能トークンはローカルに残ります。拡張機能を削除するか拡張機能データを消去するとローカルコピーが削除されます。ログアウトすると現在の拡張機能セッションは取り消されますが、クラウドのアカウントデータは自動削除されません。',
+        'アカウント未使用時、ブックマーク、設定、ウィジェットデータは現在のブラウザ拡張機能のローカルストレージに保存されます。ログイン後、アカウント情報と同期データは Cloudflare 上でホストされる Flyleaf クラウドサービスに保存され、拡張機能トークンはローカルに残ります。拡張機能を削除するか拡張機能データを消去するとローカルコピーが削除されます。ログアウトすると現在の拡張機能セッションは取り消されますが、クラウドのアカウントデータは自動削除されません。',
       bookmarkImport:
         '統合プレビューで選択しなかったブックマークは Flyleaf に書き込まれず、アップロードされません。読み込みを確定したブックマークは既存の仕組みでローカルに保存され、ログイン後は既存のアカウント同期で同期されます。',
       contactBefore:
@@ -173,7 +173,7 @@
       contactAfter: 'からメンテナーにお問い合わせください。',
       thirdPartyTitle: '第三者サービス',
       thirdParty:
-        'アカウント同期とカスタムメディアは Cloudflare 上の Flyleaf サービスが提供します。毎日の情報と現在の IP エンドポイントは api.diaomao.icu を使用します。IP の位置情報解決は ipwho.is、Bing 壁紙は壁紙データサービス、位置情報の地域解決は BigDataCloud が提供します。第三者サービスは、受け取ったリクエスト情報を各社のポリシーに従って処理します。',
+        'アカウント同期とカスタムメディアは、Cloudflare 上でホストされる Flyleaf クラウドサービスが提供します。毎日の情報と現在の IP エンドポイントは api.diaomao.icu を使用します。IP の位置情報解決は ipwho.is、Bing 壁紙は壁紙データサービス、位置情報の地域解決は BigDataCloud が提供します。第三者サービスは、受け取ったリクエスト情報を各社のポリシーに従って処理します。',
       customApi:
         '拡張機能の設定でカスタム 60s API URL を入力し「ドメインを許可」を選択した場合、拡張機能はその API を呼び出すため、該当する単一ドメインの権限のみを要求します。これにより、訪問する他のウェブサイトの内容を読み取ることはありません。',
       securityTitle: 'セキュリティとお問い合わせ',
