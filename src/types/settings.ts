@@ -52,6 +52,7 @@ export interface AppearanceSettings {
   wallpaper: WallpaperState
   favorites: FavoriteWallpaper[]
   favicon?: FaviconSettings
+  tabTitle?: string
 }
 
 export interface Settings {

@@ -1100,6 +1100,14 @@ const messages = {
     closeFailedPrompt: '読み込みエラー通知を閉じる',
     footer: '{name} · {latin} · ローカル優先。データはあなたのものです。',
   },
+  tabSettings: {
+    title: 'タブ設定',
+    description: 'ブラウザのタブに表示するタイトルとアイコンを設定します。ログインするとアカウントと同期されます。',
+    pageTitle: 'タブタイトル',
+    pageTitleDescription: 'ホームとツールのタブに表示されます。空欄の場合は既定のタイトルを使用します。',
+    pageTitlePlaceholder: '空欄で既定のタイトルを使用',
+    resetTitle: 'タイトルを初期化',
+  },
   workspaceShortcuts: {
     title: 'キーボードショートカット',
     description: 'このショートカットはローカルのホームとツール画面でのみ有効です。入力欄、ダイアログ、方向キーを使う操作が優先されます。',

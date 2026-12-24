@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { STATIC_MODE } from '@/lib/platform/runtime'
 import { useClockFullscreen } from '@/app/shell/use-clock-fullscreen'
 import { useDocumentMetadata, useI18n } from '@/lib/i18n'
+import { workspaceTabTitle } from '@/lib/model/appearance/tab-title'
 
 function loadClockDisplayFullscreen() {
   return import('@/widgets/clock-display-fullscreen')
@@ -46,7 +47,10 @@ function Home({
 }) {
   const { settings, dataReady } = useApp()
   const { t } = useI18n()
-  useDocumentMetadata(t('home.metaTitle'), t('home.metaDescription'))
+  useDocumentMetadata(
+    workspaceTabTitle(settings.appearance.tabTitle, t('home.metaTitle')),
+    t('home.metaDescription'),
+  )
   const showNavOnHome = settings.layout.showNavOnHome
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('appearance')

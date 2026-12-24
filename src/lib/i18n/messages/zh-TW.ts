@@ -1086,6 +1086,14 @@ const messages = {
     closeFailedPrompt: '關閉載入失敗提示',
     footer: '{name} · {latin} · 本機優先，資料只屬於你',
   },
+  tabSettings: {
+    title: '標籤頁設定',
+    description: '自訂瀏覽器分頁顯示的標題與圖示；登入後隨個人帳戶同步。',
+    pageTitle: '分頁標題',
+    pageTitleDescription: '顯示在自己的首頁與工具頁分頁上；留空時使用預設標題。',
+    pageTitlePlaceholder: '留空使用預設標題',
+    resetTitle: '恢復預設標題',
+  },
   workspaceShortcuts: {
     title: '快捷鍵',
     description: '這些按鍵只在首頁與工具頁的本機工作區生效；輸入框、彈窗和需要方向鍵的控件不會觸發切換。',

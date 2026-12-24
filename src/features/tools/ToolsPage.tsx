@@ -28,6 +28,7 @@ import { useToolCards } from './hooks/use-tool-cards'
 import { useToolDragMerge } from './hooks/use-tool-drag-merge'
 import { useToolPages } from './hooks/use-tool-pages'
 import { useDocumentMetadata, useI18n } from '@/lib/i18n'
+import { workspaceTabTitle } from '@/lib/model/appearance/tab-title'
 import type { WorkspaceDirection } from '@/lib/model/workspace/sequence'
 import {
   resolveWorkspaceShortcuts,
@@ -274,8 +275,11 @@ export default function ToolsPage({
   onNavigatePage?: (direction: WorkspaceDirection) => void
 }) {
   const { t } = useI18n()
-  useDocumentMetadata(t('toolsPage.metaTitle'), t('toolsPage.metaDescription'))
-  const { dataReady } = useApp()
+  const { dataReady, settings } = useApp()
+  useDocumentMetadata(
+    workspaceTabTitle(settings.appearance.tabTitle, t('toolsPage.metaTitle')),
+    t('toolsPage.metaDescription'),
+  )
   return dataReady ? (
     <ToolsPageContent onGoHome={onGoHome} onNavigatePage={onNavigatePage} />
   ) : (

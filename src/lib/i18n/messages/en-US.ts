@@ -1192,6 +1192,14 @@ const messages = {
     invalid: 'That key cannot be used as a shortcut. Choose another.',
     hint: 'Select a shortcut and press a new key or combination.',
   },
+  tabSettings: {
+    title: 'Tab settings',
+    description: 'Customize the title and icon shown on your browser tabs. Syncs with your account when signed in.',
+    pageTitle: 'Tab title',
+    pageTitleDescription: 'Shown on your Home and Tools tabs. Leave blank to use the default title.',
+    pageTitlePlaceholder: 'Leave blank for the default title',
+    resetTitle: 'Reset title',
+  },
 } satisfies MessageCatalog
 
 export default messages

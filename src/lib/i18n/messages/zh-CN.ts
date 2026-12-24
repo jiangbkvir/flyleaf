@@ -1262,6 +1262,14 @@ const messages = {
     closeFailedPrompt: '关闭加载失败提示',
     footer: '{name} · {latin} · 本地优先，数据只属于你',
   },
+  tabSettings: {
+    title: '标签页配置',
+    description: '自定义浏览器标签页显示的标题与图标；登录后随个人账号同步。',
+    pageTitle: '标签页标题',
+    pageTitleDescription: '显示在自己的首页与工具页标签上；留空时使用默认标题。',
+    pageTitlePlaceholder: '留空使用默认标题',
+    resetTitle: '恢复默认标题',
+  },
   workspaceShortcuts: {
     title: '快捷键',
     description: '这些按键只在首页与工具页的本机工作区生效；输入框、弹窗和需要方向键的控件不会触发切换。',

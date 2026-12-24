@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FaviconSettingsSection } from '@/features/settings'
+import { TabSettingsSection } from '@/features/settings'
 import { DEFAULT_SETTINGS } from '@/config/defaults'
 import { AppProvider, useApp } from '@/store/app-store'
+import { TAB_TITLE_MAX_LENGTH } from '@/types/tab'
 
 const saveMediaMock = vi.hoisted(() => vi.fn(async (record: unknown) => record))
 const deleteMediaMock = vi.hoisted(() => vi.fn(async () => undefined))
@@ -35,7 +36,16 @@ vi.mock('@/lib/storage/document-store', () => ({
 
 function SettingsProbe() {
   const { settings } = useApp()
-  return <output data-testid="favicon-id">{settings.appearance.favicon?.mediaId ?? ''}</output>
+  return (
+    <>
+      <output data-testid="favicon-id">
+        {settings.appearance.favicon?.mediaId ?? ''}
+      </output>
+      <output data-testid="tab-title">
+        {settings.appearance.tabTitle ?? ''}
+      </output>
+    </>
+  )
 }
 
 beforeEach(() => {
@@ -62,7 +72,54 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('外观设置中的自定义 favicon', () => {
+describe('外观设置中的标签页配置', () => {
+  it('编辑标签页标题、收起空格并恢复默认标题', () => {
+    render(
+      <AppProvider
+        initialData={{
+          settings: DEFAULT_SETTINGS,
+          sites: { schemaVersion: 1, categories: [] },
+          engines: [],
+        }}
+        persist={false}
+      >
+        <TabSettingsSection />
+        <SettingsProbe />
+      </AppProvider>,
+    )
+
+    const input = screen.getByLabelText('标签页标题')
+    fireEvent.change(input, { target: { value: '  我的工作台  ' } })
+    expect(screen.getByTestId('tab-title').textContent).toBe('  我的工作台  ')
+
+    fireEvent.blur(input)
+    expect(screen.getByTestId('tab-title').textContent).toBe('我的工作台')
+
+    fireEvent.click(screen.getByRole('button', { name: '恢复默认标题' }))
+    expect(screen.getByTestId('tab-title')).toHaveTextContent('')
+  })
+
+  it('限制标题长度', () => {
+    render(
+      <AppProvider
+        initialData={{
+          settings: DEFAULT_SETTINGS,
+          sites: { schemaVersion: 1, categories: [] },
+          engines: [],
+        }}
+        persist={false}
+      >
+        <TabSettingsSection />
+        <SettingsProbe />
+      </AppProvider>,
+    )
+
+    const input = screen.getByLabelText('标签页标题')
+    expect(input).toHaveAttribute('maxlength', String(TAB_TITLE_MAX_LENGTH))
+    fireEvent.change(input, { target: { value: '长'.repeat(TAB_TITLE_MAX_LENGTH + 10) } })
+    expect(screen.getByTestId('tab-title').textContent).toBe('长'.repeat(TAB_TITLE_MAX_LENGTH))
+  })
+
   it('上传后写入媒体 ID，恢复默认时删除媒体', async () => {
     render(
       <AppProvider
@@ -73,7 +130,7 @@ describe('外观设置中的自定义 favicon', () => {
         }}
         persist={false}
       >
-        <FaviconSettingsSection />
+        <TabSettingsSection />
         <SettingsProbe />
       </AppProvider>,
     )
@@ -86,7 +143,7 @@ describe('外观设置中的自定义 favicon', () => {
     await waitFor(() => expect(screen.getByTestId('favicon-id')).toHaveTextContent('media_custom_icon'))
     expect(saveMediaMock).toHaveBeenCalledOnce()
 
-    fireEvent.click(screen.getAllByRole('button', { name: '恢复默认图标' })[0])
+    fireEvent.click(screen.getByRole('button', { name: '恢复默认图标' }))
     await waitFor(() => expect(screen.getByTestId('favicon-id')).toHaveTextContent(''))
     expect(deleteMediaMock).toHaveBeenCalledWith('media_custom_icon')
   })
