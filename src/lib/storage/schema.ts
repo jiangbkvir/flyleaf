@@ -86,6 +86,11 @@ export const settingsSchema = z.object({
     fit: z.enum(['cover', 'contain']),
     wallpaper: wallpaperStateSchema,
     favorites: z.array(favoriteWallpaperSchema),
+    favicon: z
+      .object({
+        mediaId: z.string().regex(/^[a-zA-Z0-9_-]+$/).optional(),
+      })
+      .optional(),
   }),
 })
 

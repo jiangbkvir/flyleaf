@@ -1,9 +1,9 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useI18n } from './provider'
 
 export function useDocumentMetadata(title?: string, description?: string) {
   const { locale } = useI18n()
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = locale
     if (!title) return
     document.title = title

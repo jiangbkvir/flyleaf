@@ -6,7 +6,7 @@
 
 | 入口 | 触发条件 | 结果 |
 | --- | --- | --- |
-| 本地 `pre-commit` | `dev` 的每次提交，以及发布脚本允许的 `main` 合并 | 全量 `npm test`，失败即拒绝提交 |
+| 本地 `pre-commit` | 普通 `dev` 提交，以及发布脚本允许的 `main` 合并 | 普通提交运行全量 `npm test`；发布脚本内部提交仅在 Git 树与已验证结果完全一致时复用本次发布前验证，否则拒绝提交 |
 | 本地 `pre-push` | 普通模式只接受当前 `dev` 到 `origin/dev` 的快进推送；发布模式由 `puss.command` 设置专用授权 | 普通推送拒绝 `main`、Tag、其他引用、删除与非快进；发布模式继续校验 `main + dev + Tag` 原子推送 |
 | `Frontend CI` | 面向 `main` 的 PR，或手动触发 | 分别执行“代码检查”“网页构建”“扩展构建”“资源预算与冒烟”“浏览器端到端”；不部署 |
 | 统一 Release | `main` 的 `package.json` 发生变化，且版本严格高于推送前版本 | 代码检查 → 创建或校验 `vX.Y.Z` Tag → 分别打包 → 全部打包成功且 main 版本未前进 → 发布 Cloudflare、GitHub Pages、GitHub Release 与 Chrome 应用商店 |
@@ -26,9 +26,11 @@
 | 产品交互 | 用户可见流程、表单反馈、键盘与只读行为 | Testing Library 组件测试、`e2e/` | 单测全量通过；可见交互变更补 E2E |
 | 工程契约 | 版本源、测试发现、模块边界、组件目录、提交门禁 | `src/test/quality-gates.test.ts`、`scripts/*.test.mjs` | 全量通过 |
 
-本地提交门禁只运行 Vitest，以保证反馈速度；`npm run verify` 与面向 `main` 的 PR／手动 `Frontend CI` 继续执行构建、Lint、Worker 类型检查、扩展构建、预算、E2E 和冒烟。CI 将这些检查拆成独立 Job，便于从 Actions 页面直接定位失败环节。任一层失败都不得通过 `--no-verify`、`.only` 或删除测试绕过。
+本地普通提交门禁只运行 Vitest，以保证反馈速度；`npm run verify` 与面向 `main` 的 PR／手动 `Frontend CI` 继续执行构建、Lint、Worker 类型检查、扩展构建、预算、E2E 和冒烟。CI 将这些检查拆成独立 Job，便于从 Actions 页面直接定位失败环节。任一层失败都不得通过 `--no-verify`、`.only` 或删除测试绕过。
 
-新增业务功能、交互、接口或可配置能力时，必须在同一任务中补充对应单元测试，覆盖正常路径、关键边界与失败路径。没有配套测试的功能改动不得提交或合并。`pre-commit` 的全量 `npm test` 与正式发布前 `./puss.command` 执行的 `npm run verify` 是强制前置条件；任一测试失败都会阻止提交和正式打包发布。
+`./puss.command` 在合并前完整执行一次 `npm run verify` 与扩展构建。脚本创建版本提交或执行 `main` 合并时，会把当前待提交的 Git 树哈希交给 `pre-commit`；只有哈希与本轮已验证代码树一致才复用结果，任何代码变化都会让提交失败并要求重新发布。普通提交不经过这条缓存路径，仍运行全量 `npm test`。
+
+新增业务功能、交互、接口或可配置能力时，必须在同一任务中补充对应单元测试，覆盖正常路径、关键边界与失败路径。没有配套测试的功能改动不得提交或合并。普通提交的全量 `npm test` 与正式发布前 `./puss.command` 执行的 `npm run verify` 是强制前置条件；任一测试失败都会阻止提交和正式打包发布。
 
 GitHub Actions 中的官方 Action 使用 Node.js 24 运行时；artifact 上传与下载固定使用 `actions/upload-artifact@v7` 和 `actions/download-artifact@v8`，避免 GitHub 将 Node.js 20 Action 强制迁移时产生弃用告警。`release-workflows.test.ts` 会校验两个 workflow 不重新引入旧主版本。
 

@@ -26,6 +26,7 @@ RESTORE_UNCOMMITTED_BUMP=0
 BUMP_COMMITTED=0
 TAG_CREATED=0
 USER_CANCELLED=0
+VERIFIED_RELEASE_TREE=""
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
   C_RESET=$'\033[0m'
@@ -83,6 +84,8 @@ usage() {
 说明：
   - 升级版本时，脚本会同步修改 package.json 与 package-lock.json，并创建
     chore(release): 发布 vX.Y.Z 提交。
+  - 合并前只对同一代码树完整验证一次；脚本创建的版本提交与 main 合并提交
+    会复用该结果，代码树不一致时直接停止，不跳过质量门禁。
   - 合并使用 --no-ff 保留 dev 提交历史；推送前会把本地 dev 指向同一个发布合并
     提交，确保远程 dev 与 main 始终保持一致。
   - 合并提交的标题与正文根据本次 dev 提交自动生成，标题包含版本号和主要更新
@@ -159,7 +162,8 @@ cleanup() {
   fi
 
   if [ "$RESTORE_UNCOMMITTED_BUMP" -eq 1 ] && [ "$BUMP_COMMITTED" -ne 1 ]; then
-    git restore --source=HEAD -- package.json package-lock.json >/dev/null 2>&1 || true
+    git restore --source=HEAD --staged --worktree -- \
+      package.json package-lock.json >/dev/null 2>&1 || true
   fi
 
   if [ "$TAG_CREATED" -eq 1 ] && [ "$PUBLISH_SUCCEEDED" -ne 1 ]; then
@@ -447,13 +451,21 @@ fi
 
 if [ "$RESTORE_UNCOMMITTED_BUMP" -eq 1 ]; then
   log "提交版本升级..."
-  git add package.json package-lock.json
-  if ! git commit -m "chore(release): 发布 v$RELEASE_VERSION"; then
+  if ! git add package.json package-lock.json; then
+    die "暂存版本文件失败，已停止发布。"
+  fi
+  VERIFIED_RELEASE_TREE="$(git write-tree)" ||
+    die "计算已验证代码树失败，已停止发布。"
+  if ! PUSS_COMMAND_VERIFIED_TREE="$VERIFIED_RELEASE_TREE" \
+    git commit -m "chore(release): 发布 v$RELEASE_VERSION"; then
     die "创建版本提交失败，已停止发布。"
   fi
   RESTORE_UNCOMMITTED_BUMP=0
   BUMP_COMMITTED=1
 fi
+
+VERIFIED_RELEASE_TREE="$(git rev-parse "HEAD^{tree}")" ||
+  die "读取已验证代码树失败，已停止合并。"
 
 if [ -n "$(git status --porcelain=v1)" ]; then
   die "验证后工作树出现未提交改动，已停止合并。请检查生成文件后重试。"
@@ -487,8 +499,9 @@ if [ "$(git rev-parse HEAD)" != "$ORIGINAL_MAIN" ]; then
   die "本地 main 在切换后发生偏移。"
 fi
 
-if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 git merge --no-ff \
-  -m "$RELEASE_MERGE_MESSAGE" "$DEV"; then
+if ! PUSS_COMMAND_ALLOW_MAIN_COMMIT=1 \
+  PUSS_COMMAND_VERIFIED_TREE="$VERIFIED_RELEASE_TREE" \
+  git merge --no-ff -m "$RELEASE_MERGE_MESSAGE" "$DEV"; then
   die "合并 dev 到 main 失败，请解决可能的分支冲突。"
 fi
 

@@ -25,6 +25,20 @@ EOF
   exit 1
 fi
 
+verified_tree="${PUSS_COMMAND_VERIFIED_TREE:-}"
+if [ -n "$verified_tree" ]; then
+  current_tree="$(git write-tree)"
+  if [ "$current_tree" != "$verified_tree" ]; then
+    cat >&2 <<'EOF'
+提交被拒绝：发布脚本的完整验证结果与当前待提交内容不一致。
+请重新运行 ./puss.command 完成针对当前代码树的完整验证。
+EOF
+    exit 1
+  fi
+  printf '提交前质量门禁：复用发布脚本对同一代码树的完整验证结果。\n'
+  exit 0
+fi
+
 printf '提交前质量门禁：运行全量单元测试...\n'
 if ! npm test; then
   cat >&2 <<'EOF'

@@ -10,8 +10,8 @@
 4. `commit-msg` hook 会调用 `scripts/commit-message.mjs` 校验标题；正文和页脚可选，需要编写时同样使用中文说明，代码、命令、URL、版本号等技术内容可保留英文。
 5. AI 可以在 `dev` 分支创建提交，并且只允许将 `dev` 快进推送到 `origin/dev`；不得直接修改或推送 `main`、主动把 `dev` 合并到 `main`、推送其他分支或 Tag、创建 Release、提交 Chrome 应用商店，或运行 `./puss.command`。
 6. 所有正式发布只能由仓库所有者检查 `dev` 改动后手动运行 `./puss.command` 触发；合并 `dev → main`、版本升级、创建发布 Tag 与推送 `main` 都由该脚本完成。版本升级由脚本交互完成，AI 不手工修改 `package.json` 版本，也不在业务提交中夹带版本升级。
-7. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*` 环境变量来绕过门禁。普通推送门禁只放行 `origin/dev`；发布门禁只由 `./puss.command` 授权。
-8. `pre-commit` 会在每次提交前执行全量 `npm test`。任何失败都必须修复根因；不得提交 `.only`、无条件 `.skip`、空断言或删除失败测试。
+7. 不得使用 `--no-verify`、删除 hooks、修改 `core.hooksPath` 或伪造 `PUSS_COMMAND_ALLOW_*`、`PUSS_COMMAND_VERIFIED_TREE` 环境变量来绕过门禁。普通推送门禁只放行 `origin/dev`；发布门禁只由 `./puss.command` 授权。
+8. `pre-commit` 会为普通本地提交执行全量 `npm test`。`puss.command` 完成一次发布前完整验证后，只有代码树哈希与已验证结果完全一致的内部版本提交和 `main` 合并提交可以复用该结果；哈希不一致时仍会拒绝提交。任何失败都必须修复根因；不得提交 `.only`、无条件 `.skip`、空断言或删除失败测试。
 
 ## 开发前检查
 
@@ -26,7 +26,7 @@
 - 新增业务功能、用户交互、外部接口、数据转换或可配置能力时，必须在同一任务、同一提交中新增对应单元测试；只提交功能实现而没有对应测试的改动视为未完成。
 - 新功能测试至少覆盖正常路径、关键边界和失败路径；涉及持久化、同步、权限或发布流程时，还必须覆盖状态转换和失败关闭行为。
 - 产品交互无法只靠纯函数验证时，除组件单测外还应补充 `npm run test:e2e`；外部接口必须 mock，不能依赖真实服务可用性。
-- 提交前全量 `npm test` 与正式发布前 `npm run verify` 都是硬性前置条件。新增功能缺少对应测试，或任一测试失败时，不得提交、合并到 `main` 或执行发布。
+- 普通提交前全量 `npm test` 与正式发布前 `npm run verify` 都是硬性前置条件。发布脚本只对自己创建且代码树完全一致的内部提交复用本次完整验证，不减少发布前实际执行的验证范围。新增功能缺少对应测试，或任一测试失败时，不得提交、合并到 `main` 或执行发布。
 
 ## 质量要求
 
@@ -60,6 +60,7 @@ npm run build:extension
 - 版本门禁首次启用时，仓库基线统一提升到 `3.0.0`，以确保高于 Chrome 应用商店此前按运行编号生成的 `2.x` 版本；后续版本仍由 `./puss.command` 自动递增。
 - `dev` 上的业务改动应先由 AI 或开发者提交。`puss.command` 发现脏工作树会直接退出，不会代提交。
 - 运行 `./puss.command` 时，代码改动必须交互升级 `patch`、`minor`、`major` 或自定义 `X.Y.Z`；纯文档改动可以选择不升版本。
+- 发布脚本先执行一次 `npm run verify` 和扩展构建，再将已验证的代码树哈希传给自己创建的版本提交与 `main` 合并提交；两次内部提交不再重复运行全量单测。该复用只接受完全一致的 Git 树，不一致会停止发布。
 - 版本提升时，脚本在完整验证后以 `--no-ff` 合并 `dev → main`，按本次 `dev` 提交自动生成包含版本号和主要更新摘要的中文合并标题及完整变更清单，先把本地 `dev` 指向该合并提交，再创建 `vX.Y.Z` 注释 Tag，并使用 `git push --atomic` 同时推送 `main`、`dev` 与 Tag；纯文档选择 `skip` 时生成不带版本号的文档合并说明，原子推送 `main` 与 `dev`，不创建 Tag。
 - `main` 推送后，GitHub Actions 的统一 Release 流程按“版本检查 → 代码检查 → 创建或校验 Tag → 打包 Cloudflare / GitHub Pages / 扩展 → 发布门禁 → 发布 Cloudflare / GitHub Pages / GitHub Release / Chrome 应用商店”执行。所有打包和部署都依赖 Tag Job 成功；三个平台全部打包成功后，发布门禁还会确认 `main` 未前进到更高版本，才会启动部署。
 - 版本未变化时不得重复发布。同名 Tag 已存在但指向其他提交、Tag 与当前 `main` 不一致或 Release 状态冲突时必须失败，不能覆盖 Tag、Release 或手动降低版本号。

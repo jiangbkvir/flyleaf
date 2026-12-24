@@ -8,6 +8,7 @@ import { publicAsset, STATIC_MODE } from '@/lib/platform/runtime'
 import { currentAppPath, NAVIGATE_EVENT } from '@/lib/platform/navigation'
 import { useI18n } from '@/lib/i18n'
 import { WorkspacePage } from './WorkspacePage'
+import { useFaviconSync } from './shell/use-favicon-sync'
 
 function loadPublicPage() {
   return import('@/features/public')
@@ -24,6 +25,11 @@ const PublicPage = lazy(() =>
 const ExtensionAuthPage = lazy(() =>
   loadExtensionAuthPage().then((module) => ({ default: module.ExtensionAuthPage })),
 )
+
+function FaviconSync() {
+  useFaviconSync()
+  return null
+}
 
 function isToolsPath(route: string) {
   const tools = publicAsset('/tools').replace(/\/+$/, '')
@@ -83,6 +89,7 @@ export function Root() {
     <MotionProvider>
       <AppProvider>
         <AccountProvider>
+          <FaviconSync />
           <div className="relative isolate min-h-svh">
             <AccountBackgroundLayer />
             {page}

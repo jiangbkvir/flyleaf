@@ -1,4 +1,5 @@
 import type { ProfilePayload, Settings } from '@/types'
+import { collectFaviconMediaIds } from '@/lib/model/favicon/favicon-media'
 
 const RESERVED_SLUGS = new Set([
   'admin',
@@ -48,6 +49,8 @@ export function customMediaIds(settings: Settings) {
   }
   collect(settings.appearance.wallpaper.id)
   settings.appearance.favorites.forEach((item) => collect(item.id))
+  const faviconId = collectFaviconMediaIds(settings)[0]
+  if (faviconId) ids.add(faviconId)
   return [...ids]
 }
 
@@ -57,19 +60,20 @@ export function stripTransientUrls(payload: ProfilePayload): ProfilePayload {
     wallpaper.kind.startsWith('custom') && wallpaper.url?.startsWith('blob:')
       ? { ...wallpaper, url: undefined, poster: undefined }
       : wallpaper
+  const cleanSettings = {
+    ...payload.settings,
+    appearance: {
+      ...payload.settings.appearance,
+      wallpaper: cleanWallpaper,
+      favorites: payload.settings.appearance.favorites.map((favorite) =>
+        favorite.kind.startsWith('custom') && favorite.url?.startsWith('blob:')
+          ? { ...favorite, url: undefined, poster: undefined }
+          : favorite,
+      ),
+    },
+  }
   return {
     ...payload,
-    settings: {
-      ...payload.settings,
-      appearance: {
-        ...payload.settings.appearance,
-        wallpaper: cleanWallpaper,
-        favorites: payload.settings.appearance.favorites.map((favorite) =>
-          favorite.kind.startsWith('custom') && favorite.url?.startsWith('blob:')
-            ? { ...favorite, url: undefined, poster: undefined }
-            : favorite,
-        ),
-      },
-    },
+    settings: cleanSettings,
   }
 }

@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { WallpaperPreview } from './appearance/WallpaperPreview'
 import { useI18n } from '@/lib/i18n'
 import { accentPresetLabel } from '@/lib/model/appearance/theme-display'
+import { FaviconSettingsSection } from './appearance/FaviconSettingsSection'
 
 export function AppearanceSettings({
   onOpenWallpaper,
@@ -239,6 +240,8 @@ export function AppearanceSettings({
           </SettingsRowList>
         </SettingsCard>
       </SettingsSection>
+
+      <FaviconSettingsSection />
     </div>
   )
 }

@@ -143,14 +143,11 @@ async function downloadCloudMedia(userId: string, id: string, expectedEpoch: num
 
 const objectUrls = new Map<string, string>()
 
-export async function resolveWallpaperUrl(
-  wallpaper: WallpaperState,
+export async function resolveCustomMediaUrl(
+  customId: string,
   accountId?: string,
+  directUrl?: string | null,
 ): Promise<string | null> {
-  if (!wallpaper.id.startsWith('custom:')) {
-    return wallpaper.url ?? null
-  }
-  const customId = wallpaper.id.slice('custom:'.length)
   const objectUrlKey =
     IS_EXTENSION_BUILD && accountId
       ? accountScopedMediaKey(accountId, customId)
@@ -173,7 +170,7 @@ export async function resolveWallpaperUrl(
     return null
   }
   if (!record) {
-    if (wallpaper.url && !wallpaper.url.startsWith('blob:')) return wallpaper.url
+    if (directUrl && !directUrl.startsWith('blob:')) return directUrl
     return STATIC_MODE
       ? null
       : `${IS_EXTENSION_BUILD ? EXTENSION_API_BASE : ''}/api/media/${encodeURIComponent(customId)}`
@@ -183,8 +180,51 @@ export async function resolveWallpaperUrl(
   return url
 }
 
-export function releaseWallpaperUrl(id: string, accountId?: string) {
-  const customId = id.replace(/^custom:/, '')
+export async function resolveCustomMediaBlob(
+  customId: string,
+  accountId?: string,
+): Promise<Blob | null> {
+  const cloudEpoch = accountId ? currentCloudCacheEpoch(accountId) : 0
+  const localRecord = await getMedia(customId)
+  const record =
+    localRecord ??
+    (IS_EXTENSION_BUILD && accountId
+      ? (await getCloudMediaCache(accountId, customId)) ??
+        (await downloadCloudMedia(accountId, customId, cloudEpoch))
+      : null)
+  if (
+    IS_EXTENSION_BUILD &&
+    accountId &&
+    !localRecord &&
+    cloudEpoch !== currentCloudCacheEpoch(accountId)
+  ) {
+    return null
+  }
+  if (record) return record.blob
+  if (STATIC_MODE) return null
+  const url = `${IS_EXTENSION_BUILD ? EXTENSION_API_BASE : ''}/api/media/${encodeURIComponent(customId)}`
+  const response = await fetch(url, {
+    credentials: IS_EXTENSION_BUILD ? 'omit' : 'include',
+    cache: 'no-store',
+  })
+  return response.ok ? response.blob() : null
+}
+
+export async function resolveWallpaperUrl(
+  wallpaper: WallpaperState,
+  accountId?: string,
+): Promise<string | null> {
+  if (!wallpaper.id.startsWith('custom:')) {
+    return wallpaper.url ?? null
+  }
+  return resolveCustomMediaUrl(
+    wallpaper.id.slice('custom:'.length),
+    accountId,
+    wallpaper.url,
+  )
+}
+
+export function releaseCustomMediaUrl(customId: string, accountId?: string) {
   const objectUrlKey =
     IS_EXTENSION_BUILD && accountId
       ? accountScopedMediaKey(accountId, customId)
@@ -194,4 +234,8 @@ export function releaseWallpaperUrl(id: string, accountId?: string) {
     URL.revokeObjectURL(url)
     objectUrls.delete(objectUrlKey)
   }
+}
+
+export function releaseWallpaperUrl(id: string, accountId?: string) {
+  releaseCustomMediaUrl(id.replace(/^custom:/, ''), accountId)
 }
