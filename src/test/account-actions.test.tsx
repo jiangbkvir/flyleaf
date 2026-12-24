@@ -8,6 +8,7 @@ import { LocalizedError } from '@/lib/i18n'
 import { emptyBoard } from '@/lib/model/board/board'
 import { useAccountActions } from '@/store/account/actions'
 import { writeMarker } from '@/store/account/marker'
+import { localSyncSignatures } from '@/store/account/reconcile'
 import type { AccountStatus, PendingResolution } from '@/store/account/types'
 import type { CloudProfile, CloudUser, ProfileMeta, ProfilePayload } from '@/types'
 
@@ -56,10 +57,10 @@ const meta: ProfileMeta = {
   updatedAt: 2_000,
 }
 
-function remoteProfile(updatedAt: number): CloudProfile {
+function remoteProfile(updatedAt: number, data: ProfilePayload = payload): CloudProfile {
   return {
     meta: { ...meta, updatedAt },
-    data: payload,
+    data,
   }
 }
 
@@ -70,7 +71,9 @@ function setup(
   currentUser: CloudUser | null = user,
   lastSignature = '',
   dataReady = true,
+  localData: ProfilePayload = payload,
 ) {
+  const stateRef: MutableRefObject<ProfilePayload> = { current: localData }
   const userRef: MutableRefObject<CloudUser | null> = { current: currentUser }
   const lastSyncedSignatureRef: MutableRefObject<string> = { current: lastSignature }
   const setters = {
@@ -85,11 +88,14 @@ function setup(
   const updateReady = vi.fn<(next: boolean) => void>()
   const applySnapshot = vi.fn<(data: ProfilePayload, nextMeta: ProfileMeta | null) => void>()
   const applyRemote = vi.fn<(remote: CloudProfile) => void>()
-  const performSync = vi.fn<(force?: boolean) => Promise<void>>(async () => undefined)
+  const performSync = vi.fn<(force?: boolean, pullFirst?: boolean) => Promise<void>>(
+    async () => undefined,
+  )
 
   const options: ActionOptions = {
     pending,
     dataReady,
+    stateRef,
     userRef,
     lastSyncedSignatureRef,
     ...setters,
@@ -102,6 +108,7 @@ function setup(
   const hook = renderHook(() => useAccountActions(options))
   return {
     ...hook,
+    stateRef,
     userRef,
     lastSyncedSignatureRef,
     setters,
@@ -204,9 +211,27 @@ describe('useAccountActions 身份与会话', () => {
     expect(lastSyncedSignatureRef.current).toBe('marker-signature')
   })
 
-  it('远端更新时间超出容差时进入 remote-newer 待确认分支', async () => {
-    writeMarker(user.id, { syncedAt: 1_000, signature: 'old-signature' })
+  it('本机无改动且云端更新时自动载入云端，不弹确认框', async () => {
+    writeMarker(user.id, {
+      syncedAt: 1_000,
+      signature: localSyncSignatures(payload).raw,
+    })
     const remote = remoteProfile(3_000)
+    cloudMocks.getMyProfile.mockResolvedValue({ profile: remote })
+    const { result, setters, applyRemote, updateReady } = setup()
+
+    await act(async () => {
+      await result.current.login({ email: user.email, password: 'secret-123' })
+    })
+
+    expect(applyRemote).toHaveBeenCalledWith(remote, true)
+    expect(setters.setPending).not.toHaveBeenCalled()
+    expect(updateReady).toHaveBeenCalledWith(true)
+  })
+
+  it('本机有未同步改动且云端也更新时进入冲突确认', async () => {
+    writeMarker(user.id, { syncedAt: 1_000, signature: 'old-signature' })
+    const remote = remoteProfile(3_000, { ...payload, engines: [] })
     cloudMocks.getMyProfile.mockResolvedValue({ profile: remote })
     const { result, setters, updateReady } = setup()
 
@@ -215,10 +240,40 @@ describe('useAccountActions 身份与会话', () => {
     })
 
     expect(setters.setPending).toHaveBeenCalledWith({
-      reason: 'remote-newer',
+      reason: 'conflict',
       remote,
     })
     expect(updateReady).not.toHaveBeenCalled()
+  })
+
+  it('本机与云端内容一致时直接采用云端版本，不弹确认框', async () => {
+    writeMarker(user.id, { syncedAt: 1_000, signature: 'old-signature' })
+    const remote = remoteProfile(3_000)
+    cloudMocks.getMyProfile.mockResolvedValue({ profile: remote })
+    const { result, setters, applyRemote } = setup()
+
+    await act(async () => {
+      await result.current.login({ email: user.email, password: 'secret-123' })
+    })
+
+    expect(applyRemote).toHaveBeenCalledWith(remote, true)
+    expect(setters.setPending).not.toHaveBeenCalled()
+  })
+
+  it('首次登录发现云端数据时仍保留合并选择', async () => {
+    const remote = remoteProfile(3_000)
+    cloudMocks.getMyProfile.mockResolvedValue({ profile: remote })
+    const { result, setters, applyRemote } = setup()
+
+    await act(async () => {
+      await result.current.login({ email: user.email, password: 'secret-123' })
+    })
+
+    expect(applyRemote).not.toHaveBeenCalled()
+    expect(setters.setPending).toHaveBeenCalledWith({
+      reason: 'first-login',
+      remote,
+    })
   })
 
   it('扩展连接复用认证完成逻辑', async () => {
@@ -292,7 +347,7 @@ describe('useAccountActions 待确认选择', () => {
   it('本地数据未水合时拦截冲突选择与立即同步', async () => {
     const remote = remoteProfile(3_000)
     const { result, setters, applyRemote, performSync } = setup(
-      { reason: 'remote-newer', remote },
+      { reason: 'conflict', remote },
       user,
       '',
       false,
@@ -312,7 +367,7 @@ describe('useAccountActions 待确认选择', () => {
   it('选择云端且有远端资料时直接应用远端', async () => {
     const remote = remoteProfile(3_000)
     const { result, setters, applyRemote, applySnapshot, performSync, updateReady } = setup(
-      { reason: 'remote-newer', remote },
+      { reason: 'conflict', remote },
     )
 
     await act(async () => {
@@ -432,11 +487,11 @@ describe('useAccountActions 资料操作', () => {
     expect(toastMocks.success).toHaveBeenCalledWith('账户信息已更新')
   })
 
-  it('syncNow 总是请求强制同步', async () => {
+  it('syncNow 请求先拉取云端再决定上传或载入', async () => {
     const { result, performSync } = setup()
 
     await result.current.syncNow()
 
-    expect(performSync).toHaveBeenCalledWith(true)
+    expect(performSync).toHaveBeenCalledWith(true, true)
   })
 })

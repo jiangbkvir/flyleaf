@@ -896,15 +896,10 @@ const messages = {
           description:
             '這個帳戶已經有雲端資料。請選擇要保留的版本，避免無意中覆蓋。',
         },
-        'remote-newer': {
-          title: '雲端有新版本',
-          description:
-            '另一台裝置更新了雲端主頁。載入雲端會取代本機資料，使用本機則會覆蓋雲端。',
-        },
         conflict: {
           title: '偵測到同步衝突',
           description:
-            '本機與雲端都發生了變化。請選擇要保留的版本，再繼續自動同步。',
+            '本機有尚未同步的修改，雲端也已被其他裝置更新。請選擇要保留的版本，再繼續自動同步。',
         },
       },
       loadCloud: '載入雲端主頁',
@@ -927,6 +922,7 @@ const messages = {
       syncFailed: '同步失敗',
       syncFailedWithMessage: '雲端同步失敗：{message}',
       cloudUnreachable: '無法連接雲端服務',
+      cloudAutoLoaded: '已自動載入雲端最新版本 v{version}',
     },
   },
   adminNotes: {

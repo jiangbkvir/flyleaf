@@ -1072,15 +1072,10 @@ const messages = {
           description:
             '这个账户已经有云端数据。请选择要保留的版本，避免无意中覆盖。',
         },
-        'remote-newer': {
-          title: '云端有新版本',
-          description:
-            '另一台设备更新了云端主页。载入云端会替换本机数据，使用本机则会覆盖云端。',
-        },
         conflict: {
           title: '检测到同步冲突',
           description:
-            '本机与云端都发生了变化。请选择要保留的版本，再继续自动同步。',
+            '本机有尚未同步的修改，云端也已被其他设备更新。请选择要保留的版本，再继续自动同步。',
         },
       },
       loadCloud: '载入云端主页',
@@ -1103,6 +1098,7 @@ const messages = {
       syncFailed: '同步失败',
       syncFailedWithMessage: '云端同步失败：{message}',
       cloudUnreachable: '无法连接云端服务',
+      cloudAutoLoaded: '已自动载入云端最新版本 v{version}',
     },
   },
   adminNotes: {

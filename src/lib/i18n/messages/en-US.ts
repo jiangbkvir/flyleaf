@@ -974,15 +974,10 @@ const messages = {
           description:
             'This account already has cloud data. Choose which version to keep so nothing is overwritten by accident.',
         },
-        'remote-newer': {
-          title: 'A newer cloud version exists',
-          description:
-            'Another device updated the cloud page. Loading the cloud version replaces local data; using local data overwrites the cloud version.',
-        },
         conflict: {
           title: 'Sync conflict detected',
           description:
-            'Both local and cloud data changed. Choose the version to keep before automatic sync continues.',
+            'This device has unsynced changes, and the cloud was also updated from another device. Choose the version to keep before automatic sync continues.',
         },
       },
       loadCloud: 'Load cloud page',
@@ -1005,6 +1000,7 @@ const messages = {
       syncFailed: 'Sync failed',
       syncFailedWithMessage: 'Cloud sync failed: {message}',
       cloudUnreachable: 'Could not connect to the cloud service',
+      cloudAutoLoaded: 'Automatically loaded the latest cloud version v{version}',
     },
   },
   adminNotes: {
