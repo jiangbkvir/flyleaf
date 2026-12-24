@@ -182,7 +182,7 @@ const messages = {
     staticDeploy: 'Static deployment',
     cloudSync: 'Optional cloud sync',
     staticNotice: 'This is the static build. Settings and data stay in this browser and are not uploaded to a server.',
-    cloudNotice: 'While signed out, data stays on this device. It syncs to your Cloudflare account only after you sign in.',
+    cloudNotice: 'While signed out, data stays on this device. After signing in, you can sync it to the Flyleaf cloud service for cross-device access and public pages.',
     projectLinks: 'Project links',
     githubTitle: 'GitHub repository',
     githubDescription: 'View the source, changelog, and issue tracker',
@@ -198,10 +198,10 @@ const messages = {
     importChrome: 'Import Chrome bookmarks',
     importBrowserBookmarks: 'Import browser bookmarks',
     browserBookmarkHelp: 'The extension can read browser bookmarks and let you choose what to import. Permission is requested only when you use this action and can be revoked in extension details.',
-    storageStatic: 'Settings, search engines, and sites are stored in localStorage; memos, to-dos, tool layouts, and Bing cache are stored in IndexedDB. No sign-in is required.',
-    storageCloud: 'Settings, search engines, and sites are stored in localStorage; memos, to-dos, tool layouts, and Bing cache are stored in IndexedDB. Signing in adds cloud sync.',
+    storageStatic: 'Settings, search engines, sites, memos, to-dos, and tool layouts are stored in this browser. No sign-in is required.',
+    storageCloud: 'Settings, search engines, sites, memos, to-dos, and tool layouts are stored in this browser. Sign in to sync them through the Flyleaf cloud service.',
     chromeHelp: 'Supports bookmark HTML exported from Chrome: Chrome menu → Bookmarks and lists → Export bookmarks. Imported folders become categories and groups. Existing themes, search engines, and layouts are not overwritten.',
-    backupHelp: 'Tool card settings are split into separate files, so a damaged file skips only that card. Older JSON backups remain supported. Backups include settings, search engines, all sites, memos, to-dos, and tool layouts, but not local image or video wallpapers stored in IndexedDB; select those again after importing.',
+    backupHelp: 'Tool card settings are split into separate files, so a damaged file skips only that card. Older JSON backups remain supported. Backups include settings, search engines, all sites, memos, to-dos, and tool layouts, but not image or video wallpapers uploaded to this browser; select those again after importing.',
     loading: 'Local data is still loading. Please wait.',
     warning: 'Backup loaded, but {count} damaged items were skipped.',
     unreadableZip: 'Could not read the ZIP backup.',
@@ -610,9 +610,9 @@ const messages = {
       remoteTitle: 'Use a direct image or video URL',
       remoteUrlLabel: 'Wallpaper URL',
       remoteDescription:
-        'Supports direct http(s) image URLs and MP4 / WebM video URLs. Remote files do not use R2 storage.',
+        'Supports direct http(s) image URLs and MP4 / WebM video URLs. Remote files do not use Flyleaf cloud storage.',
       localDescription:
-        'Local upload: images ≤ {image}; videos ≤ {video} (MP4 / WebM). Files stay in this browser’s IndexedDB and are excluded from JSON backups. After sign-in, only the active media is synced to R2.',
+        'Local upload: images ≤ {image}; videos ≤ {video} (MP4 / WebM). Files stay in this browser and are excluded from JSON backups. After sign-in, the active wallpaper and wallpapers in Favorites sync to Flyleaf cloud storage.',
       emptyTitle: 'No local wallpapers yet',
       emptyDescription: 'Upload an image or a short video to get started',
       localVideo: 'Local video',
@@ -898,7 +898,7 @@ const messages = {
       registerSuccess: 'Account created',
       fallbackError: 'Something went wrong. Please try again.',
       footnote:
-        'You can use all local features without signing in. Signing in is only for multi-device sync and public sharing: settings and bookmarks sync to Cloudflare D1, and uploaded images and videos are stored in R2.',
+        'You can use all local features without signing in. Signing in enables multi-device sync and public sharing: settings and bookmarks sync to the Flyleaf cloud service, and uploaded images and videos are stored in Flyleaf cloud storage.',
     },
     dialog: {
       title: 'Account & cloud',

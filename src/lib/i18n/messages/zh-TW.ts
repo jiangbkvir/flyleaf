@@ -112,7 +112,7 @@ const messages = {
     staticDeploy: '靜態部署',
     cloudSync: '可選雲端同步',
     staticNotice: '目前為靜態版本，設定與資料只保存在本機瀏覽器，不會上傳到伺服器。',
-    cloudNotice: '未登入時資料只保存在本機；登入後才會同步到你的 Cloudflare 帳戶。',
+    cloudNotice: '未登入時資料只保存在本機；登入後可同步到扉頁雲端服務，用於跨裝置使用與公開首頁。',
     projectLinks: '專案入口',
     githubTitle: 'GitHub 開源倉庫',
     githubDescription: '查看原始碼、更新日誌與問題回報',
@@ -128,10 +128,10 @@ const messages = {
     importChrome: '匯入 Chrome 書籤',
     importBrowserBookmarks: '一鍵匯入瀏覽器書籤',
     browserBookmarkHelp: '外掛版可直接讀取瀏覽器書籤，並在匯入前勾選需要的項目。該權限不會自動啟用，隨時可以在擴充功能詳情中撤銷。',
-    storageStatic: '設定、搜尋引擎與網址保存在 localStorage；備忘錄、待辦、工具版面與 Bing 快取保存在 IndexedDB，不需要登入。',
-    storageCloud: '設定、搜尋引擎與網址保存在 localStorage；備忘錄、待辦、工具版面與 Bing 快取保存在 IndexedDB。登入後才會額外同步到雲端。',
+    storageStatic: '設定、搜尋引擎、網址、備忘錄、待辦與工具版面保存在目前瀏覽器，不需要登入。',
+    storageCloud: '設定、搜尋引擎、網址、備忘錄、待辦與工具版面保存在目前瀏覽器；登入後可同步到扉頁雲端服務。',
     chromeHelp: '支援 Chrome 匯出的書籤 HTML：Chrome 選單 → 書籤和清單 → 匯出書籤。匯入後資料夾會轉為分類與群組，只新增書籤，不覆蓋目前主題、搜尋引擎與版面設定。',
-    backupHelp: '備份會依工具拆分卡片設定，個別檔案損壞時只跳過對應卡片，並相容匯入舊版 JSON 備份。備份包含設定、搜尋引擎、全部網址、備忘錄、待辦與工具版面，不包含 IndexedDB 中的本機圖片/影片桌布，匯入後需重新選擇。',
+    backupHelp: '備份會依工具拆分卡片設定，個別檔案損壞時只跳過對應卡片，並相容匯入舊版 JSON 備份。備份包含設定、搜尋引擎、全部網址、備忘錄、待辦與工具版面，不包含本機上傳的圖片、影片桌布，匯入後需重新選擇。',
     loading: '本機資料正在載入，請稍候',
     warning: '備份已讀取，但跳過了 {count} 項損壞內容',
     unreadableZip: '無法讀取 ZIP 備份',
@@ -536,9 +536,9 @@ const messages = {
       remoteTitle: '使用圖片 / 影片直連',
       remoteUrlLabel: '桌布直連',
       remoteDescription:
-        '支援 http(s) 圖片直連與 MP4 / WebM 影片直連；遠端連結不佔用 R2 空間。',
+        '支援 http(s) 圖片直連與 MP4 / WebM 影片直連；遠端連結不佔用扉頁雲端儲存空間。',
       localDescription:
-        '本機上傳：圖片 ≤ {image}，影片 ≤ {video}（MP4 / WebM）。檔案只保存在本機 IndexedDB，不進入 JSON 備份；登入後僅目前使用的媒體會同步到 R2。',
+        '本機上傳：圖片 ≤ {image}，影片 ≤ {video}（MP4 / WebM）。檔案只保存在目前瀏覽器，不進入 JSON 備份；登入後，目前桌布和收藏中的桌布會同步到扉頁雲端儲存。',
       emptyTitle: '還沒有本機桌布',
       emptyDescription: '上傳一張圖片或一段短影片開始',
       localVideo: '本機影片',
@@ -820,7 +820,7 @@ const messages = {
       registerSuccess: '帳戶已建立',
       fallbackError: '操作失敗，請稍後再試',
       footnote:
-        '不登入也能完整使用本機功能。登入只用於多裝置同步與公開分享：設定與網址同步到 Cloudflare D1，上傳的圖片與影片存入 R2。',
+        '不登入也能完整使用本機功能。登入只用於多裝置同步與公開分享：設定與網址會同步到扉頁雲端服務，上傳的圖片與影片會保存在扉頁雲端儲存中。',
     },
     dialog: {
       title: '帳戶與雲端',

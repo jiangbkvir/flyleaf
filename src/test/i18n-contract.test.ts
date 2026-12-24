@@ -231,6 +231,52 @@ describe('核心语言包契约', () => {
   })
 })
 
+describe('对外文案数据归属契约', () => {
+  const misleadingOwnership =
+    /Cloudflare\s*(?:account|账户|帳戶|アカウント)/iu
+  const implementationDetails =
+    /(?:\bD1\b|\bR2\b|localStorage|IndexedDB)/iu
+
+  it('四语公共文案不把云端服务描述为用户 Cloudflare 账户或暴露存储实现', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const [path, leaf] of flattenMessages(coreMessages[locale])) {
+        for (const template of Object.values(leaf.templates)) {
+          expect(template, `${locale} ${path}`).not.toMatch(
+            misleadingOwnership,
+          )
+          expect(template, `${locale} ${path}`).not.toMatch(
+            implementationDetails,
+          )
+        }
+      }
+    }
+  })
+
+  it('四语商店资料使用扉页云端服务表述且不暴露存储实现', () => {
+    const listing = JSON.parse(
+      readFileSync(join(process.cwd(), 'store/listing.json'), 'utf8'),
+    ) as {
+      locales: Record<
+        string,
+        { summary?: string; description?: string }
+      >
+    }
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const entry = listing.locales[locale]
+      expect(entry, locale).toBeDefined()
+      for (const field of ['summary', 'description'] as const) {
+        const value = entry?.[field] ?? ''
+        expect(value.trim(), `${locale} ${field}`).toBeTruthy()
+        expect(value, `${locale} ${field}`).not.toMatch(misleadingOwnership)
+        expect(value, `${locale} ${field}`).not.toMatch(
+          implementationDetails,
+        )
+      }
+    }
+  })
+})
+
 describe('工具页标题显示契约', () => {
   const en = createI18nRuntime('en-US', enUS)
   const zhTWRuntime = createI18nRuntime('zh-TW', zhTW)
